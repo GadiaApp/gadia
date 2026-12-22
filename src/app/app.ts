@@ -1,12 +1,16 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
+
+import { BRAND } from '@core/brand';
 
 @Component({
   selector: 'gadia-root',
   imports: [RouterOutlet],
-  templateUrl: './app.html',
-  styleUrl: './app.css',
+  template: '<router-outlet />',
 })
 export class App {
-  protected readonly title = signal('gadia');
+  constructor() {
+    inject(Title).setTitle(BRAND.name);
+  }
 }
