@@ -15,10 +15,10 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@core/*": ["src/app/core/*"],
-      "@shared/*": ["src/app/shared/*"],
-      "@features/*": ["src/app/features/*"],
-      "@app/*": ["src/app/*"]
+      "@core/*": ["./src/app/core/*"],
+      "@shared/*": ["./src/app/shared/*"],
+      "@features/*": ["./src/app/features/*"],
+      "@app/*": ["./src/app/*"]
     }
   },
   "angularCompilerOptions": {
