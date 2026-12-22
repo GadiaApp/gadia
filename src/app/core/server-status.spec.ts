@@ -28,39 +28,60 @@ describe('ServerStatus', () => {
     http
       .expectOne('/api')
       .flush({ success: true, data: { name: 'gadia', version: '1.2.0' } });
+  const failVersion = (status: number) =>
+    http
+      .expectOne('/api')
+      .flush({ success: false }, { status, statusText: 'Error' });
+  const health = () => http.expectOne('/api/health/ready');
 
   it('is ready when every service answers', () => {
     answerVersion();
-    http.expectOne('/api/health/ready').flush({ success: true, data: {} });
+    health().flush({ success: true, data: {} });
     expect(report).toEqual({ state: 'ready', version: '1.2.0' });
   });
 
   it('is degraded, with its version, when a service is missing', () => {
     answerVersion();
-    http
-      .expectOne('/api/health/ready')
-      .flush(
-        { success: false },
-        { status: 503, statusText: 'Service Unavailable' },
-      );
+    health().flush(
+      { success: false },
+      { status: 503, statusText: 'Service Unavailable' },
+    );
     expect(report).toEqual({ state: 'degraded', version: '1.2.0' });
+  });
+
+  it('is degraded without a database, which also prevents reading the version', () => {
+    failVersion(500);
+    health().flush(
+      { success: false },
+      { status: 503, statusText: 'Service Unavailable' },
+    );
+    expect(report).toEqual({ state: 'degraded', version: null });
+  });
+
+  it('is ready even when the user reached the request limit', () => {
+    failVersion(429);
+    health().flush({ success: true, data: {} });
+    expect(report).toEqual({ state: 'ready', version: null });
   });
 
   it('is unreachable when the network fails', () => {
     http.expectOne('/api').error(new ProgressEvent('error'));
-    expect(report).toEqual({ state: 'unreachable', version: null });
-  });
-
-  it('is unreachable when the connection drops between the two calls', () => {
-    answerVersion();
-    http.expectOne('/api/health/ready').error(new ProgressEvent('error'));
+    health().error(new ProgressEvent('error'));
     expect(report).toEqual({ state: 'unreachable', version: null });
   });
 
   it('is unreachable when a proxy answers in place of the server', () => {
-    http
-      .expectOne('/api')
-      .flush('Bad gateway', { status: 502, statusText: 'Bad Gateway' });
+    failVersion(502);
+    health().flush('Bad gateway', {
+      status: 503,
+      statusText: 'Service Unavailable',
+    });
+    expect(report).toEqual({ state: 'unreachable', version: null });
+  });
+
+  it('is unreachable when a web page answers in place of the server', () => {
+    failVersion(502);
+    health().flush(null);
     expect(report).toEqual({ state: 'unreachable', version: null });
   });
 });

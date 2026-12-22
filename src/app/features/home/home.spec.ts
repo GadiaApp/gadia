@@ -68,4 +68,26 @@ describe('Home', () => {
     answer({ state: 'ready', version: '1.2.0' });
     expect(status()).toBe('Gadia fonctionne.');
   });
+
+  it('keeps the keyboard focus while trying again', () => {
+    document.body.append(page());
+    answer({ state: 'unreachable', version: null });
+    retry()!.focus();
+    retry()!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(retry());
+    expect(retry()!.getAttribute('aria-disabled')).toBe('true');
+
+    retry()!.click();
+    expect(answers.length).toBe(2);
+
+    answer({ state: 'unreachable', version: null });
+    expect(document.activeElement).toBe(retry());
+    expect(retry()!.getAttribute('aria-disabled')).toBe('false');
+
+    retry()!.click();
+    answer({ state: 'ready', version: '1.2.0' });
+    expect(retry()).toBeNull();
+    expect(document.activeElement).toBe(page().querySelector('[role=status]'));
+  });
 });
