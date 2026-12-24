@@ -1,6 +1,11 @@
 import { Routes } from '@angular/router';
 
-import { signedInGuard, signedOutGuard } from '@core/session-guard';
+import {
+  codeGuard,
+  setupGuard,
+  signedInGuard,
+  signedOutGuard,
+} from '@core/session-guard';
 
 export const routes: Routes = [
   {
@@ -23,6 +28,20 @@ export const routes: Routes = [
     canActivate: [signedOutGuard],
     loadComponent: async () =>
       (await import('@features/sign-in/sign-in')).SignIn,
+  },
+  {
+    path: 'verification',
+    title: 'Vérification',
+    canActivate: [codeGuard],
+    loadComponent: async () =>
+      (await import('@features/second-step/second-step')).SecondStep,
+  },
+  {
+    path: 'double-authentification',
+    title: 'Double authentification',
+    canActivate: [setupGuard],
+    loadComponent: async () =>
+      (await import('@features/mfa-setup/mfa-setup')).MfaSetup,
   },
   {
     path: 'activation',

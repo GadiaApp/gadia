@@ -1,0 +1,101 @@
+@if (state()?.isOffered !== false || state()?.isEnabled) {
+  <ae-card heading="Double authentification">
+    @if (problem()) {
+      <ae-banner tone="danger">
+        {{ problem() }}
+        <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+      </ae-banner>
+    }
+    @if (state(); as now) {
+      @if (now.isEnabled) {
+        <p class="flex flex-wrap items-center gap-2">
+          <ae-badge tone="success">Activée</ae-badge>
+          Un code de votre téléphone est demandé à chaque connexion.
+        </p>
+        @if (now.backupCodes <= fewCodes) {
+          <ae-banner tone="warning">
+            @if (now.backupCodes === 0) {
+              Il ne vous reste aucun code de secours.
+            } @else {
+              Il vous reste seulement {{ now.backupCodes }}
+              {{ now.backupCodes === 1 ? "code" : "codes" }} de secours.
+            }
+            Demandez-en de nouveaux.
+          </ae-banner>
+        } @else {
+          <p>Il vous reste {{ now.backupCodes }} codes de secours.</p>
+        }
+        <div class="flex flex-wrap gap-3">
+          <button aeButton [loading]="sending()" (click)="renewing.set(true)">
+            Nouveaux codes de secours
+          </button>
+          @if (!now.isRequired) {
+            <button
+              aeButton
+              variant="danger-quiet"
+              [loading]="sending()"
+              (click)="removing.set(true)"
+            >
+              Retirer
+            </button>
+          }
+        </div>
+        @if (now.isRequired) {
+          <p class="text-content-muted">
+            Votre rôle l’exige : elle ne peut pas être retirée.
+          </p>
+        }
+      } @else {
+        <p>
+          Protégez votre compte avec un code de votre téléphone, demandé après
+          le mot de passe.
+        </p>
+        <div>
+          <a aeButton variant="primary" routerLink="/double-authentification"
+            >Activer la double authentification</a
+          >
+        </div>
+      }
+    } @else if (!problem()) {
+      <ae-skeleton-rows [rows]="2" />
+    }
+  </ae-card>
+}
+<ae-modal heading="Créer de nouveaux codes" [(open)]="renewing">
+  <p>Les codes de secours que vous avez gardés ne marcheront plus.</p>
+  <ng-container aeFooter>
+    <button aeButton (click)="renewing.set(false)">Annuler</button>
+    <button aeButton variant="primary" (click)="renew()">
+      Créer les codes
+    </button>
+  </ng-container>
+</ae-modal>
+<ae-modal heading="Retirer la double authentification" [(open)]="removing">
+  <p>
+    Votre mot de passe suffira pour ouvrir votre compte. Vos autres appareils
+    seront déconnectés.
+  </p>
+  <ng-container aeFooter>
+    <button aeButton (click)="removing.set(false)">Annuler</button>
+    <button aeButton variant="danger" (click)="remove()">
+      Retirer la double authentification
+    </button>
+  </ng-container>
+</ae-modal>
+<ae-modal
+  heading="Vos nouveaux codes de secours"
+  [open]="newCodes().length > 0"
+  (openChange)="$event || newCodes.set([])"
+>
+  @if (newCodes().length) {
+    <div class="flex flex-col gap-5">
+      <p>Gardez-les maintenant : ils ne seront plus affichés.</p>
+      <gadia-backup-codes [codes]="newCodes()" />
+    </div>
+  }
+  <ng-container aeFooter>
+    <button aeButton variant="primary" (click)="newCodes.set([])">
+      Je les ai gardés
+    </button>
+  </ng-container>
+</ae-modal>

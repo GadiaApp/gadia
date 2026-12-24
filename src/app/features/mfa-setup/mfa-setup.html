@@ -1,0 +1,117 @@
+<gadia-auth-layout [heading]="heading()">
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  @switch (part()) {
+    @case ("loading") {
+      @if (problem()) {
+        <button aeButton (click)="load()">Réessayer</button>
+      } @else {
+        <ae-skeleton-rows [rows]="3" />
+      }
+    }
+    @case ("intro") {
+      @if (isRequired()) {
+        <p>
+          Votre rôle donne accès aux données de nombreux élèves. Pour les
+          protéger, Gadia demandera aussi un code de votre téléphone à chaque
+          connexion.
+        </p>
+      } @else {
+        <p>
+          À chaque connexion, Gadia demandera aussi un code de votre téléphone.
+          Quelqu’un qui connaît votre mot de passe ne pourra pas ouvrir votre
+          compte.
+        </p>
+      }
+      <p>
+        Il vous faut une application d’authentification, par exemple Aegis, 2FAS
+        ou Google Authenticator. Beaucoup de gestionnaires de mots de passe
+        conviennent aussi.
+      </p>
+      <button
+        aeButton
+        variant="primary"
+        block
+        [loading]="sending()"
+        (click)="start()"
+      >
+        J’ai une application, commencer
+      </button>
+    }
+    @case ("scan") {
+      <p>Dans l’application, ajoutez un compte et scannez ce QR code.</p>
+      <gadia-qr-code [text]="secret().uri" />
+      <p>
+        Sur ce même téléphone, ou sans appareil photo, recopiez plutôt cette clé
+        :
+        <code class="mt-1 block text-center break-words" data-secret>{{
+          spacedSecret()
+        }}</code>
+      </p>
+      <form
+        class="flex flex-col gap-5"
+        novalidate
+        (submit)="$event.preventDefault(); confirm()"
+      >
+        <ae-field
+          label="Code à 6 chiffres"
+          help="Recopiez le code affiché par l’application. La vérification se lance au sixième chiffre."
+          [error]="codeError()"
+        >
+          <gadia-code-input [(value)]="code" (filled)="confirm()" />
+        </ae-field>
+        <button
+          aeButton
+          variant="primary"
+          block
+          type="submit"
+          [loading]="sending()"
+        >
+          Activer
+        </button>
+      </form>
+    }
+    @case ("codes") {
+      <ae-banner tone="success">
+        La double authentification est activée.
+      </ae-banner>
+      <p>
+        Sans votre téléphone, ces codes seront le seul moyen de vous connecter
+        seul. Ils ne seront plus affichés. Gardez-les ailleurs que sur ce
+        téléphone.
+      </p>
+      <gadia-backup-codes [codes]="backupCodes()" />
+      <ae-checkbox
+        label="Je les ai gardés"
+        [ngModel]="isKept()"
+        (ngModelChange)="isKept.set($event)"
+      />
+      <button
+        aeButton
+        variant="primary"
+        block
+        [disabled]="!isKept()"
+        [loading]="sending()"
+        (click)="finish()"
+      >
+        Continuer
+      </button>
+    }
+  }
+  @if (part() !== "codes") {
+    <p below class="text-center">
+      @if (isRequired()) {
+        <button
+          class="ae-link gadia-text-button"
+          type="button"
+          (click)="signOut()"
+        >
+          Se déconnecter
+        </button>
+      } @else {
+        <a aeLink routerLink="/compte">Revenir à mon compte</a>
+      }
+    </p>
+  }
+</gadia-auth-layout>

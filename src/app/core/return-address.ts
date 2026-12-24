@@ -6,7 +6,20 @@ export const RETURN_KEY = 'retour';
  */
 export function readReturnAddress(value: string | null | undefined): string {
   const isEntrance =
-    /^\/(connexion|activation|mot-de-passe-oublie)([/?#]|$)/.test(value ?? '');
+    /^\/(connexion|activation|mot-de-passe-oublie|verification|double-authentification)([/?#]|$)/.test(
+      value ?? '',
+    );
   const isInside = /^\/(?![/\\])[^\\\p{Cc}]*$/u.test(value ?? '');
   return value && isInside && !isEntrance ? value : '/';
+}
+
+/**
+ * Page to come back to when the session ends on this one. An entrance page keeps the address
+ * that it was given.
+ */
+export function returnAddressFrom(url: string): string {
+  const [, search = ''] = url.split('?');
+  const given = new URLSearchParams(search).get(RETURN_KEY);
+  const own = readReturnAddress(url);
+  return own === '/' ? readReturnAddress(given) : own;
 }

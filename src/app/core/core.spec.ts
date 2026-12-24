@@ -14,6 +14,7 @@ import { CHANNEL_NAME, Session } from './session';
 import { SharedComputer } from './shared-computer';
 
 const PAUL = {
+  step: 'done',
   login: 'paul.martin',
   firstName: 'Paul',
   lastName: 'Martin',

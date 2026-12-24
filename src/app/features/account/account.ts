@@ -17,6 +17,7 @@ import { PageLayout } from '@shared/page-layout';
 import { Activity } from './activity';
 import { ChangePassword } from './change-password';
 import { Devices } from './devices';
+import { SecondStepCard } from './second-step-card';
 
 @Component({
   selector: 'gadia-account',
@@ -27,11 +28,13 @@ import { Devices } from './devices';
     ChangePassword,
     Devices,
     PageLayout,
+    SecondStepCard,
   ],
   template: `
     <gadia-page-layout>
       <h1 class="font-display text-title font-bold">Mon compte</h1>
       <gadia-change-password (changed)="refresh()" />
+      <gadia-second-step-card [version]="version()" (changed)="refresh()" />
       <gadia-devices [version]="version()" (closed)="refresh()" />
       <ae-card heading="Apparence">
         <div>

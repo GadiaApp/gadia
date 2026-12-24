@@ -22,10 +22,11 @@ import { Session } from '@core/session';
 import { PageDown } from '@features/page-down/page-down';
 import { ServerDown } from '@features/server-down/server-down';
 import { injectFocus } from '@shared/focus';
+import { ProofDialog } from '@shared/proof-dialog';
 
 @Component({
   selector: 'gadia-root',
-  imports: [AeToasterOutlet, PageDown, RouterOutlet, ServerDown],
+  imports: [AeToasterOutlet, PageDown, ProofDialog, RouterOutlet, ServerDown],
   template: `
     @switch (session.state()) {
       @case ('leaving') {}
@@ -43,6 +44,7 @@ import { injectFocus } from '@shared/focus';
         } @else {
           <router-outlet />
         }
+        <gadia-proof-dialog />
         <ae-toaster />
       }
     }

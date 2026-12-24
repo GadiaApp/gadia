@@ -1,22 +1,32 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  Injectable,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, map, tap } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from './api-client';
 import { Api } from './api.types';
 import { BrowserPage } from './browser-page';
-import { RETURN_KEY } from './return-address';
+import { RETURN_KEY, returnAddressFrom } from './return-address';
 import { SharedComputer } from './shared-computer';
 
-export type SignedInAccount = Response<'sign_in.show'>;
+type OpenSession = Response<'sign_in.show'>;
+export type SignedInAccount = Extract<OpenSession, { step: 'done' }>;
 export const CHANNEL_NAME = 'gadia-session';
 
 const IDLE_CHECK_MS = 30_000;
 
-/** Who is signed in, said to the other tabs */
+/** Who is signed in, or the step that is missing, said to the other tabs */
 export interface SessionNews {
   login: string | null;
 }
+
+const nameOf = (session: OpenSession | null) =>
+  session?.step === 'done' ? session.login : (session?.step ?? null);
 
 /**
  * The person signed in on this browser. The cookie cannot be read here: only the API knows.
@@ -30,8 +40,16 @@ export class Session {
   private readonly shared = inject(SharedComputer);
   private readonly channel = new BroadcastChannel(CHANNEL_NAME);
 
-  private readonly current = signal<SignedInAccount | null>(null);
-  readonly account = this.current.asReadonly();
+  private readonly current = signal<OpenSession | null>(null);
+
+  /** Null without any session */
+  readonly step = computed(() => this.current()?.step ?? null);
+
+  /** Only known once every step is done */
+  readonly account = computed<SignedInAccount | null>(() => {
+    const session = this.current();
+    return session?.step === 'done' ? session : null;
+  });
   private readonly progress = signal<
     'loading' | 'ready' | 'unavailable' | 'leaving'
   >('loading');
@@ -39,6 +57,7 @@ export class Session {
 
   constructor() {
     const ended = this.api.signedOut.subscribe(() => this.expire());
+    ended.add(this.api.stepMissing.subscribe(() => this.startAgain()));
     ended.add(this.api.answered.subscribe(() => this.shared.extend()));
     const watch = () => {
       if (this.current() && this.shared.isOver()) this.hide('/connexion');
@@ -46,7 +65,7 @@ export class Session {
     const timer = setInterval(watch, IDLE_CHECK_MS);
     document.addEventListener('visibilitychange', watch);
     this.channel.onmessage = ({ data }: MessageEvent<SessionNews>) => {
-      if (data.login !== (this.current()?.login ?? null)) this.page.reload();
+      if (data.login !== nameOf(this.current())) this.page.reload();
     };
     const restored = ({ persisted }: PageTransitionEvent) => {
       if (persisted) this.page.reload();
@@ -102,26 +121,48 @@ export class Session {
     return this.open(answer, input.isShared === true);
   }
 
+  /** The hour of a shared computer has already started, with the password */
+  enterCode(code: string): Observable<void> {
+    const answer = this.api.call('second_step.enter', { body: { code } });
+    return this.keep(answer);
+  }
+
+  /** Reads the session again, once a missing step has been done */
+  refresh(): Observable<void> {
+    return this.keep(this.api.call('sign_in.show'));
+  }
+
   signOut(): Observable<void> {
     return this.api
       .call('sign_in.sign_out')
       .pipe(map(() => this.leave('/connexion')));
   }
 
-  private open(answer: Observable<SignedInAccount>, isShared: boolean) {
+  private open(answer: Observable<OpenSession>, isShared: boolean) {
+    return this.keep(answer.pipe(tap(() => this.shared.start(isShared))));
+  }
+
+  private keep(answer: Observable<OpenSession>): Observable<void> {
     return answer.pipe(
-      tap((account) => {
-        this.shared.start(isShared);
-        this.current.set(account);
-        this.tell(account.login);
+      tap((session) => {
+        this.current.set(session);
+        this.tell(nameOf(session));
       }),
       map(() => undefined),
     );
   }
 
+  /** A role given meanwhile needs a second step: the page loads again and shows it */
+  private startAgain() {
+    this.progress.set('leaving');
+    this.page.reload();
+  }
+
   private expire() {
     if (!this.current()) return;
-    const search = new URLSearchParams({ [RETURN_KEY]: this.router.url });
+    const search = new URLSearchParams({
+      [RETURN_KEY]: returnAddressFrom(this.router.url),
+    });
     this.leave(`/connexion?${search}`);
   }
 
