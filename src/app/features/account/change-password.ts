@@ -8,17 +8,12 @@ import {
   viewChildren,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import {
-  AeBanner,
-  AeButton,
-  AeCard,
-  AeField,
-  AePassword,
-} from '@gadia/aether-ui';
+import { AeBanner, AeButton, AeField, AePassword } from '@gadia/aether-ui';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure, describePasswordProblem } from '@core/error-messages';
 import { Session } from '@core/session';
+import { PageSection } from '@shared/page-section';
 
 const WRONG = 'Ce mot de passe est incorrect.';
 const MAYBE_CHANGED =
@@ -29,13 +24,16 @@ const MAYBE_CHANGED =
   imports: [
     AeBanner,
     AeButton,
-    AeCard,
+    PageSection,
     AeField,
     AePassword,
     ReactiveFormsModule,
   ],
   template: `
-    <ae-card heading="Mot de passe">
+    <gadia-page-section
+      heading="Mot de passe"
+      detail="Vos autres appareils seront déconnectés si vous le changez."
+    >
       @if (problem()) {
         <ae-banner tone="danger">{{ problem() }}</ae-banner>
       } @else if (done()) {
@@ -77,7 +75,7 @@ const MAYBE_CHANGED =
           </button>
         </div>
       </form>
-    </ae-card>
+    </gadia-page-section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

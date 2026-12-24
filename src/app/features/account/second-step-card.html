@@ -1,5 +1,8 @@
 @if (isShown()) {
-  <ae-card heading="Double authentification">
+  <gadia-page-section
+    heading="Double authentification"
+    detail="Un code de votre téléphone, en plus du mot de passe."
+  >
     @if (problem()) {
       <ae-banner tone="danger">
         {{ problem() }}
@@ -59,7 +62,7 @@
     } @else if (!problem()) {
       <ae-skeleton-rows [rows]="2" />
     }
-  </ae-card>
+  </gadia-page-section>
 }
 <ae-modal heading="Créer de nouveaux codes" [(open)]="renewing">
   <p>Les codes de secours que vous avez gardés ne marcheront plus.</p>

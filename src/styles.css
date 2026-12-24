@@ -100,3 +100,190 @@
     animation: none;
   }
 }
+
+/**
+ * Left half of the pages outside the application, a strip above on a phone.
+ */
+.gadia-visual {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 8rem;
+  overflow: hidden;
+  background: var(--color-accent-subtle);
+}
+.gadia-visual__name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.gadia-visual__name p {
+  min-width: 0;
+}
+.gadia-visual__logo {
+  flex: none;
+  max-width: 40%;
+  max-height: 4rem;
+}
+.gadia-week {
+  display: none;
+}
+@media (min-width: 48rem) {
+  .gadia-visual__name {
+    flex: none;
+    flex-direction: column;
+    padding: var(--space-8) var(--space-6) var(--space-6);
+    text-align: center;
+  }
+  .gadia-visual__logo {
+    max-width: 70%;
+    max-height: 6rem;
+  }
+  .gadia-week {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-2);
+    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  }
+}
+.gadia-week__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.gadia-week__day span {
+  flex-basis: 0;
+  border-radius: var(--radius-control);
+}
+.gadia-week .is-a {
+  background: var(--color-accent);
+}
+.gadia-week .is-b {
+  background: var(--color-accent-border);
+}
+.gadia-week .is-c {
+  background: var(--color-surface);
+}
+
+.gadia-below {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-hairline) solid var(--color-border);
+}
+.gadia-below:not(:has(*)) {
+  display: none;
+}
+
+/**
+ * Main menu, in the column of a computer or in the drawer of a phone.
+ */
+.gadia-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.gadia-menu .ae-school__name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gadia-menu .ae-navitem {
+  position: relative;
+}
+.gadia-menu .ae-navitem.is-active::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-2) auto var(--space-2) 0;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+.gadia-column {
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: 16rem;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: var(--space-3);
+  background: var(--sidebar-surface);
+  border-right: var(--stroke-hairline) solid var(--sidebar-border);
+}
+@media (max-width: 63.99rem) {
+  .gadia-column {
+    display: none;
+  }
+}
+.gadia-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/**
+ * What takes the focus stops below the bar, never behind it.
+ */
+html:has(.gadia-topbar) {
+  scroll-padding-top: calc(var(--topbar-height) + var(--space-3));
+}
+
+.gadia-person {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.gadia-drawer {
+  width: min(18rem, 85vw);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-content);
+  background: var(--sidebar-surface);
+  animation: gadia-drawer-in var(--duration-slow) var(--ease-enter);
+}
+.gadia-drawer::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.gadia-drawer__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 100%;
+  padding: var(--space-3);
+}
+html:has(.gadia-drawer[open]) {
+  overflow: hidden;
+}
+@keyframes gadia-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gadia-drawer {
+    animation: none;
+  }
+}
+
+@media print {
+  .gadia-column,
+  .gadia-topbar {
+    display: none;
+  }
+}

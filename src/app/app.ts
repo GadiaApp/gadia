@@ -18,6 +18,7 @@ import {
 import { AeAppearance, AeToasterOutlet } from '@gadia/aether-ui';
 
 import { BRAND } from '@core/brand';
+import { School } from '@core/school';
 import { Session } from '@core/session';
 import { PageDown } from '@features/page-down/page-down';
 import { ServerDown } from '@features/server-down/server-down';
@@ -72,6 +73,7 @@ export class App {
       this.router.initialNavigation();
     });
     this.session.load();
+    inject(School).load();
     this.router.events
       .pipe(takeUntilDestroyed())
       .subscribe((event) => this.follow(event));

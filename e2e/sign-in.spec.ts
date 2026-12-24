@@ -1,4 +1,12 @@
-import { activeLogin, checkScreen, expect, signIn, test } from './school';
+import {
+  activeLogin,
+  checkScreen,
+  expect,
+  signIn,
+  test,
+  openMenu,
+  signOut,
+} from './school';
 
 const heading = (name: string | RegExp) => ({ name, level: 1 }) as const;
 
@@ -31,9 +39,13 @@ test('works with the keyboard only', async ({ page, request, browserName }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.type('une phrase assez courte');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', heading(/^Bonjour/))).toBeFocused();
+  await expect(
+    page.getByRole('heading', heading(/^Tableau de bord/)),
+  ).toBeFocused();
   await page.reload();
-  await expect(page.getByRole('heading', heading(/^Bonjour/))).toBeVisible();
+  await expect(
+    page.getByRole('heading', heading(/^Tableau de bord/)),
+  ).toBeVisible();
   await page.keyboard.press(nextLink);
   await expect(
     page.getByRole('link', { name: 'Aller au contenu' }),
@@ -44,7 +56,12 @@ test('works with the keyboard only', async ({ page, request, browserName }) => {
   await page.keyboard.press(nextLink);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', heading('Mon compte'))).toBeFocused();
-  await page.getByRole('button', { name: 'Se déconnecter' }).focus();
+  await page.getByRole('button', { name: /^Menu de / }).focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('menuitem', { name: 'Mon compte' }),
+  ).toBeFocused();
+  await page.keyboard.press('End');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', heading('Connexion'))).toBeVisible();
 });
@@ -58,7 +75,9 @@ test('leaves nothing on a shared computer', async ({
   await page.goto('/connexion');
   await page.getByText('Ordinateur partagé').click();
   await signIn(page, login);
-  await expect(page.getByRole('heading', heading(/^Bonjour/))).toBeVisible();
+  await expect(
+    page.getByRole('heading', heading(/^Tableau de bord/)),
+  ).toBeVisible();
   const cookies = await context.cookies();
   const session = cookies.find(({ name }) => name.endsWith('gadia_session'));
   expect(session).toMatchObject({
@@ -72,10 +91,11 @@ test('leaves nothing on a shared computer', async ({
   await expect(
     neighbour.getByText('Cet appareil', { exact: true }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Mon compte', exact: true }).click();
+  await openMenu(page);
+  await page.getByRole('menuitem', { name: 'Mon compte' }).click();
   await expect(page.getByText('Cet appareil', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await signOut(page);
   await expect(page.getByRole('heading', heading('Connexion'))).toBeVisible();
   await expect(
     neighbour.getByRole('heading', heading('Connexion')),
@@ -101,7 +121,9 @@ test('keeps what was typed when the network is cut', async ({
   await expect(page.getByText('Gadia ne répond pas.')).toBeVisible();
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByRole('heading', heading(/^Bonjour/))).toBeVisible();
+  await expect(
+    page.getByRole('heading', heading(/^Tableau de bord/)),
+  ).toBeVisible();
   await checkScreen(page);
 });
 

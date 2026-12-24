@@ -6,6 +6,7 @@ import {
   PASSWORD,
   signIn,
   test,
+  signOut,
 } from './school';
 
 test('activates an account with the printed code', async ({ page }) => {
@@ -41,12 +42,12 @@ test('activates an account with the printed code', async ({ page }) => {
     page.getByRole('link', { name: 'Gérer mon compte' }),
   ).toBeVisible();
 
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await signOut(page);
   await signIn(page, login);
   await expect(
     page.getByRole('link', { name: 'Gérer mon compte' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await signOut(page);
   await page.getByRole('link', { name: 'Activer mon compte' }).click();
   await typeCode();
   await expect(page.getByText('Identifiant ou code incorrect.')).toBeVisible();

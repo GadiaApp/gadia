@@ -13,7 +13,6 @@ import {
   AeBadge,
   AeBanner,
   AeButton,
-  AeCard,
   AeFooter,
   AeModal,
   AeSkeletonRows,
@@ -26,6 +25,7 @@ import { describeFailure } from '@core/error-messages';
 import { Session } from '@core/session';
 import { formatMoment } from '@shared/dates';
 import { injectFocus } from '@shared/focus';
+import { PageSection } from '@shared/page-section';
 
 import { describeDevice } from './device-name';
 
@@ -38,7 +38,7 @@ type Device = Response<'my_account.list_sessions'>[number];
     AeBadge,
     AeBanner,
     AeButton,
-    AeCard,
+    PageSection,
     AeFooter,
     AeModal,
     AeSkeletonRows,
@@ -82,7 +82,7 @@ export class Devices {
       next: (devices) => {
         this.problem.set('');
         this.devices.set(devices);
-        if (this.hasClosed) this.focus('[role=heading]');
+        if (this.hasClosed) this.focus('h2');
         this.hasClosed = false;
       },
       error: (failure: ApiFailure) =>

@@ -69,6 +69,14 @@ export async function signIn(page: Page, login: string, password = PASSWORD) {
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
 
+export const openMenu = (page: Page) =>
+  page.getByRole('button', { name: /^Menu de / }).click();
+
+export async function signOut(page: Page) {
+  await openMenu(page);
+  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+}
+
 /**
  * What the application of a phone shows, computed as in RFC 6238. A code is only accepted
  * once: "gap" takes one before or after the present one.

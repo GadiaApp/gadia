@@ -14,7 +14,6 @@ import {
   AeBadge,
   AeBanner,
   AeButton,
-  AeCard,
   AeFooter,
   AeModal,
   AeSkeletonRows,
@@ -29,6 +28,7 @@ import { Proof } from '@core/proof';
 import { Session } from '@core/session';
 import { BackupCodes } from '@shared/backup-codes';
 import { injectFocus } from '@shared/focus';
+import { PageSection } from '@shared/page-section';
 
 const FEW_CODES = 3;
 const ALREADY_REMOVED = 'La double authentification était déjà retirée.';
@@ -47,7 +47,7 @@ const MAYBE_REMOVED =
     AeBadge,
     AeBanner,
     AeButton,
-    AeCard,
+    PageSection,
     AeFooter,
     AeModal,
     AeSkeletonRows,
@@ -55,6 +55,7 @@ const MAYBE_REMOVED =
     RouterLink,
   ],
   templateUrl: './second-step-card.html',
+  host: { '[class.hidden]': '!isShown()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SecondStepCard {
@@ -123,7 +124,7 @@ export class SecondStepCard {
     const call = this.api.call('mfa.remove').pipe(
       tap(() => {
         this.toaster.show('Double authentification retirée');
-        this.focus('[role=heading]');
+        this.focus('h2');
       }),
     );
     this.send(call, MAYBE_REMOVED);

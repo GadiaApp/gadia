@@ -9,6 +9,7 @@ import { AeButton } from '@gadia/aether-ui';
 
 import { BRAND } from '@core/brand';
 import { ServerReport, ServerStatus } from '@core/server-status';
+import { School } from '@core/school';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
 
@@ -40,6 +41,7 @@ const MESSAGES: Record<ServerReport['state'], string> = {
 export class ServerDown {
   private readonly status = inject(ServerStatus);
   private readonly session = inject(Session);
+  private readonly school = inject(School);
 
   /** Null while the server has not answered */
   protected readonly report = signal<ServerReport | null>(null);
@@ -54,6 +56,7 @@ export class ServerDown {
 
   protected retry() {
     this.session.load();
+    this.school.load();
     this.look();
   }
 

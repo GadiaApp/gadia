@@ -42,11 +42,6 @@ import { CodeInput } from '@shared/code-input';
       >
         <ae-field
           [label]="isBackup() ? 'Code de secours' : 'Code à 6 chiffres'"
-          [help]="
-            isBackup()
-              ? undefined
-              : 'La vérification se lance au sixième chiffre.'
-          "
           [error]="error()"
         >
           <gadia-code-input

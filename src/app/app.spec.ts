@@ -75,7 +75,7 @@ describe('App', () => {
       await app.cut('/api');
       await app.cut('/api/health/ready');
       await app.answer(SESSION, PAUL);
-      expect(app.title()).toBe('Bonjour Paul');
+      expect(app.title()).toBe('Tableau de bord');
       expect(document.activeElement).toBe(app.element.querySelector('h1'));
     });
 

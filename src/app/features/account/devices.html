@@ -1,8 +1,7 @@
-<ae-card heading="Mes appareils">
-  <p class="text-content-muted">
-    Si vous ne reconnaissez pas un appareil, déconnectez-le et changez de mot de
-    passe.
-  </p>
+<gadia-page-section
+  heading="Mes appareils"
+  detail="Si vous ne reconnaissez pas un appareil, déconnectez-le et changez de mot de passe."
+>
   @if (problem()) {
     <ae-banner tone="danger">
       {{ problem() }}
@@ -13,7 +12,7 @@
     <ul class="flex flex-col">
       @for (device of list; track device.id) {
         <li
-          class="flex flex-wrap items-center gap-3 border-t border-border py-3"
+          class="flex flex-wrap items-center gap-3 border-t border-border py-3 first:border-t-0 first:pt-0"
         >
           <div class="flex min-w-0 flex-1 basis-[14rem] flex-col gap-1">
             <strong>{{ describeDevice(device.userAgent) }}</strong>
@@ -52,7 +51,7 @@
   } @else if (!problem()) {
     <ae-skeleton-rows [rows]="3" />
   }
-</ae-card>
+</gadia-page-section>
 <ae-modal heading="Déconnecter les autres appareils" [(open)]="confirming">
   <p>Vous resterez connecté sur cet appareil seulement.</p>
   <ng-container aeFooter>
