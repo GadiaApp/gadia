@@ -42,6 +42,17 @@ describe('Layout', () => {
     expect(logos()).toBe(1);
   });
 
+  it('reads the school again once the server is back', async () => {
+    await app.cut('/api/school');
+    await app.cut(SESSION);
+    await app.cut('/api');
+    await app.cut('/api/health/ready');
+    app.school = SCHOOL;
+    await app.click('Réessayer');
+    await app.refuse(SESSION, 401, 'E_SIGNED_OUT');
+    expect(app.text()).toContain('Lycée Jules-Ferry');
+  });
+
   it('shows the initials of a school without a logo', async () => {
     app.school = { ...SCHOOL, logo: null };
     await app.answer(SESSION, PAUL);
@@ -117,6 +128,16 @@ describe('Layout', () => {
   it('signs out once from the menu of the person', async () => {
     await app.answer(SESSION, PAUL);
     app.button('Se déconnecter').click();
+    await app.click('Se déconnecter');
+    await app.answer('/api/auth/logout', null);
+    expect(app.page.open).toHaveBeenCalledOnceWith('/connexion');
+  });
+
+  it('can sign out again after a cut', async () => {
+    await app.answer(SESSION, PAUL);
+    await app.click('Se déconnecter');
+    await app.cut('/api/auth/logout');
+    expect(app.text()).toContain('Vous êtes toujours connecté.');
     await app.click('Se déconnecter');
     await app.answer('/api/auth/logout', null);
     expect(app.page.open).toHaveBeenCalledOnceWith('/connexion');
