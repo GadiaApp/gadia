@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, map, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, exhaustMap, map, tap } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from './api-client';
 import { Api } from './api.types';
@@ -58,6 +58,11 @@ export class Session {
   constructor() {
     const ended = this.api.signedOut.subscribe(() => this.expire());
     ended.add(this.api.stepMissing.subscribe(() => this.startAgain()));
+    ended.add(
+      this.api.rightMissing
+        .pipe(exhaustMap(() => this.refresh().pipe(catchError(() => EMPTY))))
+        .subscribe(),
+    );
     ended.add(this.api.answered.subscribe(() => this.shared.extend()));
     const watch = () => {
       if (this.current() && this.shared.isOver()) this.hide('/connexion');

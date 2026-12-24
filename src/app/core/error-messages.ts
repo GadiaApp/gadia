@@ -11,6 +11,19 @@ const TEXTS: Record<string, string> = {
   E_WRONG_SECOND_STEP:
     'Ce code est incorrect ou a déjà servi. Attendez le suivant.',
   E_MFA_MISSING: 'La double authentification n’est pas activée.',
+  E_RIGHT_MISSING:
+    'Vous n’avez plus ce droit. Le menu montre ce que vous pouvez faire.',
+  E_PERSON_NOT_FOUND: 'Cette personne n’existe pas, ou vous ne la voyez plus.',
+  E_GROUP_NOT_FOUND: 'Cette classe n’existe pas, ou vous ne la voyez plus.',
+  E_STAFF_ACCOUNT:
+    'Seul un administrateur gère les comptes de ceux qui travaillent ici.',
+  E_OUT_OF_SCOPE:
+    'Ce compte montre aussi un élève que vous ne suivez pas. Demandez à la direction.',
+  E_OWN_FAMILY:
+    'C’est vous ou votre famille : demandez à un collègue de le faire.',
+  E_ACCOUNT_DISABLED:
+    'Ce compte est désactivé. Réactivez-le avant de créer un code.',
+  E_ACCOUNT_NOT_FOUND: 'Cette personne n’a pas de compte.',
   E_WRONG_ORIGIN:
     'Gadia est ouvert à une adresse inhabituelle. Utilisez l’adresse donnée par votre établissement.',
 };

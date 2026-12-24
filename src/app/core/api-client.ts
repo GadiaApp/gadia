@@ -34,6 +34,9 @@ const ROUTES = {
   'mfa.remove': ['DELETE', '/api/account/mfa'],
   'activation.check': ['POST', '/api/auth/activation/check'],
   'activation.activate': ['POST', '/api/auth/activation'],
+  'groups.index': ['GET', '/api/groups'],
+  'people.index': ['GET', '/api/people'],
+  'accounts.issue_codes': ['POST', '/api/accounts/codes'],
   'my_account.change_password': ['POST', '/api/account/password'],
   'my_account.list_sessions': ['GET', '/api/account/sessions'],
   'my_account.close_session': ['DELETE', '/api/account/sessions/:id'],
@@ -64,7 +67,7 @@ type Arguments<Name extends RouteName> =
 
 interface RawInput {
   params?: Record<string, string | number>;
-  query?: Record<string, string | null | undefined>;
+  query?: Record<string, string | number | null | undefined>;
   body?: object;
 }
 
@@ -80,6 +83,8 @@ export class ApiFailure extends Error {
     readonly retryAfter: number | null = null,
     /** Proof to give before trying again */
     readonly needs: 'code' | 'password' | null = null,
+    /** Who stops a change about several people */
+    readonly personId: string | null = null,
   ) {
     super(code || kind);
   }
@@ -102,6 +107,7 @@ function readFailure(error: unknown): ApiFailure {
     body.error.fields ?? [],
     wait > 0 ? wait : null,
     body.error.needs ?? null,
+    body.error.personId ?? null,
   );
 }
 
@@ -113,6 +119,7 @@ export class ApiClient {
   private readonly http = inject(HttpClient);
   private readonly closed = new Subject<void>();
   private readonly unfinished = new Subject<void>();
+  private readonly refusals = new Subject<void>();
   private readonly answers = new Subject<void>();
 
   /** The API says that nobody is signed in any more */
@@ -120,6 +127,9 @@ export class ApiClient {
 
   /** The API wants the second step before anything else */
   readonly stepMissing = this.unfinished.asObservable();
+
+  /** The API refuses an action that the page thought allowed */
+  readonly rightMissing = this.refusals.asObservable();
 
   /** The API has accepted a call: it has seen the person */
   readonly answered = this.answers.asObservable();
@@ -134,8 +144,8 @@ export class ApiClient {
       encodeURIComponent(params[key]),
     );
     const search = Object.fromEntries(
-      Object.entries(query).filter((entry): entry is [string, string] =>
-        Boolean(entry[1]),
+      Object.entries(query).filter(
+        (entry): entry is [string, string | number] => Boolean(entry[1]),
       ),
     );
     return this.http
@@ -151,6 +161,7 @@ export class ApiClient {
           const failure = readFailure(error);
           if (failure.code === 'E_SIGNED_OUT') this.closed.next();
           if (failure.code === 'E_MFA_REQUIRED') this.unfinished.next();
+          if (failure.code === 'E_RIGHT_MISSING') this.refusals.next();
           return throwError(() => failure);
         }),
       );

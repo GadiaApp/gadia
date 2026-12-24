@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AeNavItem, IconName } from '@gadia/aether-ui';
+
+import { Abilities, Action } from '@core/abilities';
 
 import { SchoolBrand } from './school-brand';
 
@@ -8,9 +15,20 @@ interface Entry {
   address: string;
   icon: IconName;
   label: string;
+
+  /** Without it, the page is for everybody */
+  action?: Action;
 }
 
-const ENTRIES: Entry[] = [{ address: '/', icon: 'house', label: 'Accueil' }];
+const ENTRIES: Entry[] = [
+  { address: '/', icon: 'house', label: 'Accueil' },
+  {
+    address: '/personnes',
+    icon: 'users',
+    label: 'Personnes',
+    action: 'family_account.manage',
+  },
+];
 
 /**
  * The school, then the pages of the application. Shown in the column of a computer and in the
@@ -22,7 +40,7 @@ const ENTRIES: Entry[] = [{ address: '/', icon: 'house', label: 'Accueil' }];
   template: `
     <gadia-school-brand class="px-2" />
     <nav aria-label="Navigation principale" class="ae-navgroup">
-      @for (entry of entries; track entry.address) {
+      @for (entry of entries(); track entry.address) {
         <a
           #here="routerLinkActive"
           aeNavItem
@@ -40,5 +58,8 @@ const ENTRIES: Entry[] = [{ address: '/', icon: 'house', label: 'Accueil' }];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainMenu {
-  protected readonly entries = ENTRIES;
+  private readonly abilities = inject(Abilities);
+  protected readonly entries = computed(() =>
+    ENTRIES.filter(({ action }) => !action || this.abilities.can(action)),
+  );
 }

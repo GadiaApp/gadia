@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { abilityGuard } from '@core/abilities';
+import { codeSheetsGuard } from '@core/code-sheets';
 import { keptCodesGuard } from '@core/kept-codes';
 import {
   codeGuard,
@@ -60,6 +62,28 @@ export const routes: Routes = [
     loadComponent: async () =>
       (await import('@features/forgotten-password/forgotten-password'))
         .ForgottenPassword,
+  },
+  {
+    path: 'personnes',
+    title: 'Personnes',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'family_account.manage' },
+    loadComponent: async () => (await import('@features/people/people')).People,
+  },
+  {
+    path: 'personnes/codes',
+    title: 'Codes à imprimer',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [codeSheetsGuard],
+    data: { action: 'family_account.manage' },
+    loadComponent: async () => (await import('@features/codes/codes')).Codes,
+  },
+  {
+    path: 'acces-refuse',
+    title: 'Accès refusé',
+    canActivate: [signedInGuard],
+    loadComponent: async () =>
+      (await import('@features/refused/refused')).Refused,
   },
   {
     path: '**',

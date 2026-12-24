@@ -1,0 +1,191 @@
+<gadia-page-layout>
+  <h1 class="font-display text-title font-bold">Personnes</h1>
+  <search class="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <ae-field label="Nom">
+      <ae-search-field
+        label="Rechercher par nom"
+        placeholder="Deux lettres au moins"
+        [value]="search() ?? ''"
+        (valueChange)="type($event)"
+      />
+    </ae-field>
+    <ae-field label="Classe ou groupe">
+      <select
+        #group
+        aeInput
+        [value]="groupId() ?? ''"
+        (change)="filter('classe', group.value)"
+      >
+        <option value="">Toutes</option>
+        @for (one of groups(); track one.id) {
+          <option [value]="one.id" [selected]="one.id === groupId()">
+            {{ one.name }}
+          </option>
+        }
+      </select>
+    </ae-field>
+    <ae-field label="Type">
+      <select #kindField aeInput (change)="filter('type', kindField.value)">
+        <option value="">Tous</option>
+        @for (one of kinds; track one[0]) {
+          <option [value]="one[0]" [selected]="one[0] === kind()">
+            {{ one[1] }}
+          </option>
+        }
+      </select>
+    </ae-field>
+    <ae-field label="Compte">
+      <select #stateField aeInput (change)="filter('etat', stateField.value)">
+        <option value="">Tous</option>
+        @for (one of states; track one[0]) {
+          <option [value]="one[0]" [selected]="one[0] === state()">
+            {{ one[1].label }}
+          </option>
+        }
+      </select>
+    </ae-field>
+  </search>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (found(); as list) {
+    <div class="flex flex-wrap items-center gap-3">
+      <p role="status" class="mr-auto">
+        {{ list.total }} {{ list.total > 1 ? "personnes" : "personne" }}
+      </p>
+      @if (isFiltered() && list.total > 0) {
+        <button aeButton [loading]="gathering()" (click)="chooseAll()">
+          {{
+            list.total > 1 ? "Choisir les " + list.total : "Choisir la personne"
+          }}
+        </button>
+      }
+    </div>
+    @if (!list.people.length) {
+      <ae-empty-state icon="users" heading="Personne ne correspond">
+        Vérifiez le nom, ou retirez un filtre.
+      </ae-empty-state>
+    } @else if (isWide()) {
+      <ae-data-table
+        label="Personnes"
+        selectable
+        [columns]="columns"
+        [rows]="list.people"
+        [rowName]="listedName"
+        [selected]="chosenIds()"
+        (selectedChange)="choose($event)"
+      >
+        <ng-template aeCell="name" let-person>
+          <strong>{{ listedName(person) }}</strong>
+        </ng-template>
+        <ng-template aeCell="roles" let-person>{{
+          describeRoles(person)
+        }}</ng-template>
+        <ng-template aeCell="account" let-person>
+          <ae-badge [tone]="stateOf(person.account).tone">{{
+            stateOf(person.account).label
+          }}</ae-badge>
+        </ng-template>
+      </ae-data-table>
+    } @else {
+      <ul class="ae-card gap-0" aria-label="Personnes">
+        @for (person of list.people; track person.id) {
+          <li
+            class="flex items-center gap-3 border-t border-border py-3 first:border-t-0 first:pt-0"
+          >
+            <ae-checkbox
+              [aria-label]="'Sélectionner ' + listedName(person)"
+              [value]="chosen().has(person.id)"
+              (valueChange)="toggle(person, $event)"
+            />
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              <strong>{{ listedName(person) }}</strong>
+              <span class="text-small text-content-muted">{{
+                describeRoles(person)
+              }}</span>
+              <span
+                ><ae-badge [tone]="stateOf(person.account).tone">{{
+                  stateOf(person.account).label
+                }}</ae-badge></span
+              >
+            </div>
+          </li>
+        }
+      </ul>
+    }
+    @if (pages() > 1) {
+      <ae-pagination
+        [pages]="pages()"
+        [page]="pageNumber()"
+        (pageChange)="filter('page', $event)"
+      />
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+  <ae-bulk-action-bar [count]="chosen().size" (cleared)="clear()">
+    <button
+      aeButton
+      variant="primary"
+      size="sm"
+      icon="printer"
+      (click)="confirming.set(true)"
+    >
+      Créer les codes
+    </button>
+  </ae-bulk-action-bar>
+</gadia-page-layout>
+<ae-modal heading="Créer des codes d’activation" [(open)]="confirming">
+  @if (counts(); as count) {
+    <div class="flex flex-col gap-4">
+      <p>
+        {{
+          count.total > 1
+            ? count.total + " codes seront créés, un par personne."
+            : "Un code sera créé."
+        }}
+        Vous pourrez les imprimer juste après, une seule fois.
+      </p>
+      @if (count.pending) {
+        <p>Les codes déjà donnés à ces personnes ne marcheront plus.</p>
+      }
+      @if (count.active) {
+        <ae-banner tone="warning">
+          {{
+            count.active > 1
+              ? count.active + " comptes sont déjà actifs."
+              : "Un compte est déjà actif."
+          }}
+          Le mot de passe actuel marche encore tant que le nouveau code n’a pas
+          servi.
+          <button aeActions aeButton size="sm" (click)="keepNeverActivated()">
+            Garder les comptes jamais activés
+          </button>
+        </ae-banner>
+      }
+      @if (count.disabled) {
+        <ae-banner tone="danger">
+          Un compte désactivé ne peut pas recevoir de code :
+          {{ count.disabled }} dans cette sélection.
+          <button aeActions aeButton size="sm" (click)="keepNeverActivated()">
+            Garder les comptes jamais activés
+          </button>
+        </ae-banner>
+      }
+    </div>
+  }
+  <ng-container aeFooter>
+    <button aeButton (click)="confirming.set(false)">Annuler</button>
+    <button
+      aeButton
+      variant="primary"
+      [disabled]="counts().disabled > 0"
+      (click)="createCodes()"
+    >
+      Créer les codes
+    </button>
+  </ng-container>
+</ae-modal>

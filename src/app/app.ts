@@ -17,6 +17,7 @@ import {
 } from '@angular/router';
 import { AeAppearance, AeToasterOutlet } from '@gadia/aether-ui';
 
+import { Abilities, Action, refuse } from '@core/abilities';
 import { BRAND } from '@core/brand';
 import { School } from '@core/school';
 import { Session } from '@core/session';
@@ -55,6 +56,7 @@ import { ProofDialog } from '@shared/proof-dialog';
 export class App {
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
+  private readonly abilities = inject(Abilities);
   private readonly focus = injectFocus();
 
   /** The first page is not announced: the browser already does it */
@@ -72,11 +74,23 @@ export class App {
       start.destroy();
       this.router.initialNavigation();
     });
+    effect(() => this.leaveRefusedPage());
     this.session.load();
     inject(School).load();
     this.router.events
       .pipe(takeUntilDestroyed())
       .subscribe((event) => this.follow(event));
+  }
+
+  /** A right removed during the work closes the page that needs it */
+  private leaveRefusedPage() {
+    if (!this.session.account()) return;
+    let route = this.router.routerState.snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    const action = route.data['action'] as Action | undefined;
+    if (!action || this.abilities.can(action)) return;
+    const { redirectTo, navigationBehaviorOptions } = refuse(this.router);
+    this.router.navigateByUrl(redirectTo, navigationBehaviorOptions);
   }
 
   private follow(event: Event) {

@@ -287,3 +287,52 @@ html:has(.gadia-drawer[open]) {
     display: none;
   }
 }
+
+/**
+ * A page of paper: one for each person, or one for each class.
+ */
+.gadia-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: var(--stroke-hairline) solid var(--color-border);
+  border-radius: var(--radius-card);
+  overflow-wrap: anywhere;
+}
+.gadia-sheet__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+}
+.gadia-sheet__facts dt {
+  color: var(--color-content-muted);
+}
+.gadia-sheet__facts dd {
+  font-weight: var(--weight-bold);
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 20mm;
+  }
+  [data-print]:has(.gadia-sheet) {
+    display: block;
+  }
+  .gadia-sheet {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .gadia-sheet > * + * {
+    margin-top: 6mm;
+  }
+  .gadia-sheet + .gadia-sheet {
+    break-before: page;
+  }
+  .gadia-sheet tr {
+    break-inside: avoid;
+  }
+}
