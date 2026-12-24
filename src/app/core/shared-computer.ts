@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 const KEY = 'gadia-shared-until';
 
 /**
- * One hour, as on the server, and a minute to be sure that the server has closed the session
+ * One hour, as on the server, and a minute because their clocks do not start together
  */
 const IDLE_MS = 61 * 60_000;
 
@@ -22,9 +22,9 @@ export class SharedComputer {
     localStorage.removeItem(KEY);
   }
 
-  /** The server has just seen the person */
+  /** The server has just seen the person. Once the hour is over, it is too late. */
   extend() {
-    if (localStorage.getItem(KEY)) this.postpone();
+    if (localStorage.getItem(KEY) && !this.isOver()) this.postpone();
   }
 
   isOver(): boolean {

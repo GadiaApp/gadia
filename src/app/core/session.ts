@@ -41,7 +41,7 @@ export class Session {
     const ended = this.api.signedOut.subscribe(() => this.expire());
     ended.add(this.api.answered.subscribe(() => this.shared.extend()));
     const watch = () => {
-      if (this.current() && this.shared.isOver()) this.leave('/connexion');
+      if (this.current() && this.shared.isOver()) this.hide('/connexion');
     };
     const timer = setInterval(watch, IDLE_CHECK_MS);
     document.addEventListener('visibilitychange', watch);
@@ -63,6 +63,25 @@ export class Session {
 
   /** Asks who is signed in. Without an answer, nobody is sent to the sign-in page. */
   load() {
+    if (this.shared.isOver()) this.closeForgotten();
+    else this.identify();
+  }
+
+  /**
+   * The hour of a shared computer is over, but the server may count it differently: it closes
+   * the session before anything is shown. Without its answer, nothing is.
+   */
+  private closeForgotten() {
+    this.api.call('sign_in.sign_out').subscribe({
+      next: () => {
+        this.shared.stop();
+        this.identify();
+      },
+      error: () => this.progress.set('unavailable'),
+    });
+  }
+
+  private identify() {
     this.api.call('sign_in.show').subscribe({
       next: (account) => {
         this.current.set(account);
@@ -106,10 +125,14 @@ export class Session {
     this.leave(`/connexion?${search}`);
   }
 
-  /** The pages disappear at once, before the browser has loaded the next one */
   private leave(address: string) {
-    this.progress.set('leaving');
     this.shared.stop();
+    this.hide(address);
+  }
+
+  /** The pages disappear at once, before the browser has loaded the next one */
+  private hide(address: string) {
+    this.progress.set('leaving');
     this.current.set(null);
     this.tell(null);
     this.page.open(address);

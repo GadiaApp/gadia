@@ -11,6 +11,7 @@ import { BrowserPage } from './browser-page';
 import { describeFailure, describePasswordProblem } from './error-messages';
 import { readReturnAddress } from './return-address';
 import { CHANNEL_NAME, Session } from './session';
+import { SharedComputer } from './shared-computer';
 
 const PAUL = {
   login: 'paul.martin',
@@ -195,9 +196,25 @@ describe('core', () => {
         jasmine.clock().tick(3 * 60_000);
         expect(page.open).toHaveBeenCalledOnceWith('/connexion');
         expect(session.account()).toBeNull();
+        expect(TestBed.inject(SharedComputer).isOver()).toBeTrue();
       } finally {
         jasmine.clock().uninstall();
       }
+    });
+
+    it('closes a forgotten session on the server before anything else', () => {
+      localStorage.setItem('gadia-shared-until', String(Date.now() - 1));
+      const session = TestBed.inject(Session);
+      session.load();
+      http.expectOne('/api/auth/logout').error(new ProgressEvent('error'));
+      expect(session.state()).toBe('unavailable');
+
+      session.load();
+      http.expectOne('/api/auth/logout').flush({ success: true, data: null });
+      refuse('/api/auth/session', 401, 'E_SIGNED_OUT');
+      expect(session.state()).toBe('ready');
+      expect(session.account()).toBeNull();
+      expect(localStorage.length).toBe(0);
     });
 
     it('stays on a personal computer', () => {
