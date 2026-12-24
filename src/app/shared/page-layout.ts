@@ -26,7 +26,7 @@ import { Session } from '@core/session';
       >Aller au contenu</a
     >
     <header
-      class="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2"
+      class="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-1"
     >
       <a
         routerLink="/"
@@ -42,7 +42,7 @@ import { Session } from '@core/session';
           routerLinkActive
           ariaCurrentWhenActive="page"
         >
-          Mon compte
+          <span class="max-sm:sr-only">Mon compte</span>
         </a>
       }
       <button
@@ -52,7 +52,7 @@ import { Session } from '@core/session';
         [loading]="leaving()"
         (click)="signOut()"
       >
-        Se déconnecter
+        <span class="max-sm:sr-only">Se déconnecter</span>
       </button>
     </header>
     <main

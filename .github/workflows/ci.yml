@@ -21,7 +21,40 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      - run: bun run api:types:check
       - run: bun run format:check
       - run: bun run lint
-      - run: bun run test --watch=false --browsers=ChromeHeadless
+      - run: bun run test
       - run: bun run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: gadia
+          # Throwaway database, reachable only from this job
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: gadia_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gadia"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bunx playwright install --with-deps chromium firefox webkit
+      - run: bun run e2e
+        env:
+          E2E_ALL: 1
+          DB_PASSWORD: unused

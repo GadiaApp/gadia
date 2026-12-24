@@ -5,22 +5,29 @@ import {
   effect,
   inject,
   Injector,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import {
+  NavigationEnd,
+  NavigationError,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
 import { AeAppearance, AeToasterOutlet } from '@gadia/aether-ui';
 import { filter, map, pairwise } from 'rxjs';
 
 import { BRAND } from '@core/brand';
 import { Session } from '@core/session';
+import { PageDown } from '@features/page-down/page-down';
 import { ServerDown } from '@features/server-down/server-down';
 
 const pathOf = (url: string) => url.split(/[?#]/)[0];
 
 @Component({
   selector: 'gadia-root',
-  imports: [AeToasterOutlet, RouterOutlet, ServerDown],
+  imports: [AeToasterOutlet, PageDown, RouterOutlet, ServerDown],
   template: `
     @switch (session.state()) {
       @case ('loading') {
@@ -32,7 +39,11 @@ const pathOf = (url: string) => url.split(/[?#]/)[0];
         <gadia-server-down />
       }
       @case ('ready') {
-        <router-outlet />
+        @if (missingPage(); as address) {
+          <gadia-page-down [address]="address" />
+        } @else {
+          <router-outlet />
+        }
       }
     }
     <ae-toaster />
@@ -44,6 +55,9 @@ export class App {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
+  /** Address of the page that could not be downloaded */
+  protected readonly missingPage = signal<string | null>(null);
+
   constructor() {
     inject(AeAppearance);
     inject(Title).setTitle(BRAND.name);
@@ -53,6 +67,15 @@ export class App {
       this.router.initialNavigation();
     });
     this.session.load();
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationError),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ url }) => {
+        this.missingPage.set(url);
+        this.announcePage();
+      });
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),

@@ -83,6 +83,23 @@ describe('App', () => {
       expect(app.title()).toBe('Page introuvable');
     });
 
+    it('says that a page could not be downloaded, then opens it again', async () => {
+      await startSignedOut('/connexion');
+      const router = TestBed.inject(Router);
+      router.resetConfig([
+        {
+          path: 'activation',
+          loadComponent: () => Promise.reject(new Error('Failed to fetch')),
+        },
+        ...router.config,
+      ]);
+      await app.click('Activer mon compte');
+      expect(app.title()).toBe('Page indisponible');
+      expect(document.activeElement).toBe(app.element.querySelector('h1'));
+      await app.click('Réessayer');
+      expect(app.page.open).toHaveBeenCalledOnceWith('/activation');
+    });
+
     it('moves the focus to the title of the new page', async () => {
       await startSignedOut('/connexion');
       await app.click('Mot de passe oublié');

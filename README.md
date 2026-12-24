@@ -1,59 +1,51 @@
 # Gadia
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.1.3.
+Web application of Gadia, an open-source school-life software. It talks to
+[gadia-api](https://github.com/GadiaApp/gadia-api) and uses the components of
+[aether-ui](https://github.com/GadiaApp/aether-ui).
 
-## Development server
+## Development
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Needs Node 24 and bun. The API must listen on `http://localhost:3333`, with
+`APP_URL=http://localhost:4200`.
 
 ```bash
-ng generate component component-name
+bun install
+bun start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+The application is then on `http://localhost:4200`.
+
+## Types of the API
+
+`src/app/core/api.types.ts` is copied from `gadia-api`, at the revision written in
+`apiRevision` of `package.json`. After a change of this revision:
 
 ```bash
-ng generate --help
+bun run api:types
 ```
 
-## Building
-
-To build the project run:
+## Checks
 
 ```bash
-ng build
+bun run format:check
+bun run lint
+bun run test
+bun run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+The end-to-end tests drive the built application with the real API and a fictional school.
+They empty the database `gadia_e2e`, so give them a throwaway server:
 
 ```bash
-ng test
+docker run -d --name gadia-e2e-db -p 127.0.0.1:55439:5432 -e POSTGRES_USER=gadia \
+  -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=gadia_e2e postgres:18
+bunx playwright install chromium
+bun run build && DB_PORT=55439 DB_PASSWORD=unused bun run e2e
 ```
 
-## Running end-to-end tests
+`E2E_ALL=1` adds Firefox and WebKit.
 
-For end-to-end (e2e) testing, run:
+## Licence
 
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+AGPL-3.0-only

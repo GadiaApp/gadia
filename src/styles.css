@@ -21,3 +21,11 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/**
+ * On a narrow phone, a long button takes two lines instead of leaving the screen. To remove
+ * once aether-ui does it.
+ */
+.ae-btn {
+  white-space: normal;
+}

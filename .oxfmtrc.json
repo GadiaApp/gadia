@@ -8,5 +8,5 @@
       "language": "angular-html"
     }
   ],
-  "ignorePatterns": ["*.md", "bun.lock", "src/app/core/api.types.ts"]
+  "ignorePatterns": ["*.md", "bun.lock", "src/app/core/api.types.ts", ".e2e"]
 }

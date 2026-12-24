@@ -9,6 +9,7 @@ import {
   TitleStrategy,
   withComponentInputBinding,
   withDisabledInitialNavigation,
+  withRouterConfig,
 } from '@angular/router';
 
 import { TabTitle } from '@core/tab-title';
@@ -26,6 +27,7 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withDisabledInitialNavigation(),
+      withRouterConfig({ resolveNavigationPromiseOnError: true }),
     ),
     provideHttpClient(),
     { provide: TitleStrategy, useExisting: TabTitle },
