@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { abilityGuard } from '@core/abilities';
 import { codeSheetsGuard } from '@core/code-sheets';
 import { keptCodesGuard } from '@core/kept-codes';
+import { unsavedGuard } from '@core/unsaved-work';
 import {
   codeGuard,
   setupGuard,
@@ -77,6 +78,15 @@ export const routes: Routes = [
     canDeactivate: [codeSheetsGuard],
     data: { action: 'family_account.manage' },
     loadComponent: async () => (await import('@features/codes/codes')).Codes,
+  },
+  {
+    path: 'personnes/:id',
+    title: 'Fiche',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    data: { action: 'family_account.manage' },
+    loadComponent: async () =>
+      (await import('@features/person/person')).PersonPage,
   },
   {
     path: 'acces-refuse',

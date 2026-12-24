@@ -1,0 +1,121 @@
+<div class="flex flex-col gap-4">
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  @if (known(); as person) {
+    <p class="flex flex-wrap items-center gap-3">
+      <strong>{{ listedName(person) }}</strong>
+      <span class="text-content-muted">{{ describe(person) }}</span>
+      <button aeButton type="button" size="sm" (click)="known.set(null)">
+        Changer
+      </button>
+    </p>
+  } @else {
+    @if (isNew()) {
+      <div class="grid gap-5 sm:grid-cols-2" [formGroup]="form">
+        <ae-field label="Prénom">
+          <input
+            aeInput
+            type="text"
+            autocomplete="off"
+            formControlName="firstName"
+          />
+        </ae-field>
+        <ae-field label="Nom de famille">
+          <input
+            aeInput
+            type="text"
+            autocomplete="off"
+            formControlName="lastName"
+          />
+        </ae-field>
+        <ae-field label="Adresse e-mail" help="Facultatif">
+          <input
+            aeInput
+            type="email"
+            autocomplete="off"
+            formControlName="contactEmail"
+          />
+        </ae-field>
+        <ae-field label="Téléphone" help="Facultatif">
+          <input
+            aeInput
+            type="tel"
+            autocomplete="off"
+            formControlName="phone"
+          />
+        </ae-field>
+      </div>
+    } @else {
+      <ae-field label="Personne">
+        <ae-search-field
+          label="Rechercher une personne"
+          placeholder="Deux lettres au moins"
+          [value]="text()"
+          (valueChange)="text.set($event ?? '')"
+          (keydown.enter)="$event.preventDefault()"
+        />
+      </ae-field>
+    }
+    @if (shown(); as people) {
+      <p role="status" [class.sr-only]="!isNew() && people.length">
+        @if (isNew()) {
+          {{
+            people.length
+              ? "Ces personnes ont déjà un nom proche. Choisissez-en une si c’est elle."
+              : "Personne d’autre ne porte ce nom."
+          }}
+        } @else {
+          {{
+            people.length
+              ? people.length + " résultats"
+              : "Personne ne correspond."
+          }}
+        }
+      </p>
+      @if (people.length) {
+        <ul class="flex flex-col gap-2" aria-label="Personnes trouvées">
+          @for (person of people; track person.id) {
+            <li>
+              <button
+                aeButton
+                type="button"
+                class="w-full justify-start"
+                (click)="known.set(person)"
+              >
+                {{ listedName(person) }} – {{ describe(person) }}
+              </button>
+            </li>
+          }
+        </ul>
+        @if (hasMore()) {
+          <p class="text-content-muted">
+            D’autres personnes correspondent : précisez le nom.
+          </p>
+        }
+        @if (isNew()) {
+          <ae-checkbox
+            label="Ce n’est aucune de ces personnes"
+            [value]="isSomebodyElse()"
+            (valueChange)="isSomebodyElse.set($event)"
+          />
+        }
+      }
+    }
+    <div>
+      <button
+        aeButton
+        type="button"
+        variant="quiet"
+        size="sm"
+        (click)="isNew.set(!isNew())"
+      >
+        {{
+          isNew()
+            ? "Chercher une personne connue"
+            : "Créer une nouvelle personne"
+        }}
+      </button>
+    </div>
+  }
+</div>

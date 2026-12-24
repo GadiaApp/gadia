@@ -20,6 +20,11 @@ export class BrowserPage {
     });
   }
 
+  /** Tells whether the person accepted */
+  ask(question: string) {
+    return confirm(question);
+  }
+
   print() {
     print();
   }

@@ -28,6 +28,7 @@ export class TestApp {
     'open',
     'reload',
     'print',
+    'ask',
     'copy',
     'confirmLeaving',
   ]);

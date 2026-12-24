@@ -24,6 +24,15 @@ const TEXTS: Record<string, string> = {
   E_ACCOUNT_DISABLED:
     'Ce compte est désactivé. Réactivez-le avant de créer un code.',
   E_ACCOUNT_NOT_FOUND: 'Cette personne n’a pas de compte.',
+  E_PUPIL_NOT_FOUND: 'Cet élève n’existe pas, ou vous ne le voyez plus.',
+  E_LAST_ADMIN:
+    'C’est le dernier administrateur : nommez-en un autre avant de continuer.',
+  E_LINK_OVERLAP:
+    'Cette personne est déjà responsable, ou un changement est déjà prévu plus tard.',
+  E_LINK_NOT_FOUND: 'Cette personne n’est plus responsable de cet élève.',
+  E_LINK_SELF: 'Un élève ne peut pas être son propre responsable.',
+  E_LINK_DATES: 'Cette date est déjà passée.',
+  E_BIRTH_DATE: 'Seul un élève a une date de naissance.',
   E_WRONG_ORIGIN:
     'Gadia est ouvert à une adresse inhabituelle. Utilisez l’adresse donnée par votre établissement.',
 };
@@ -39,6 +48,26 @@ const PASSWORD_RULES: Record<string, string> = {
     'Ce mot de passe contient votre nom ou votre identifiant. Choisissez-en un autre.',
 };
 
+const FIELD_NAMES: Record<string, string> = {
+  firstName: 'prénom',
+  lastName: 'nom de famille',
+  usageName: 'nom d’usage',
+  birthDate: 'date de naissance',
+  contactEmail: 'adresse e-mail',
+  phone: 'téléphone',
+  postalAddress: 'adresse postale',
+  from: 'date',
+};
+
+/** The path of a field can start with the object that holds it: "person.phone" */
+function describeFields({ fields }: ApiFailure) {
+  const names = fields.map(
+    ({ field }) => FIELD_NAMES[field.split('.').at(-1)!],
+  );
+  const known = [...new Set(names.filter(Boolean))];
+  return known.length ? `À corriger : ${known.join(', ')}.` : UNKNOWN;
+}
+
 const describeWait = (seconds: number) => {
   const minutes = Math.ceil(seconds / 60);
   const [count, unit] =
@@ -53,7 +82,17 @@ export function describeFailure(failure: ApiFailure): string {
   if (failure.kind === 'unreachable') return UNREACHABLE;
   if (failure.retryAfter !== null)
     return `Trop de tentatives. Réessayez dans ${describeWait(failure.retryAfter)}.`;
+  if (failure.code === 'VALIDATION_ERROR') return describeFields(failure);
   return TEXTS[failure.code] ?? UNKNOWN;
+}
+
+/**
+ * Why the API would refuse a change, before it is tried. Null when it is allowed.
+ */
+export function describeBlock(code: string | null): string | null {
+  if (code === null) return null;
+  if (code === 'E_RIGHT_MISSING') return 'Vous n’avez pas ce droit.';
+  return TEXTS[code] ?? UNKNOWN;
 }
 
 /**

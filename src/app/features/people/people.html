@@ -84,7 +84,9 @@
         (selectedChange)="choose($event)"
       >
         <ng-template aeCell="name" let-person>
-          <strong>{{ listedName(person) }}</strong>
+          <a aeLink [routerLink]="['/personnes', person.id]">{{
+            listedName(person)
+          }}</a>
         </ng-template>
         <ng-template aeCell="roles" let-person>{{
           describeRoles(person)
@@ -107,7 +109,9 @@
               (valueChange)="toggle(person, $event)"
             />
             <div class="flex min-w-0 flex-1 flex-col gap-1">
-              <strong>{{ listedName(person) }}</strong>
+              <a aeLink [routerLink]="['/personnes', person.id]">{{
+                listedName(person)
+              }}</a>
               <span class="text-small text-content-muted">{{
                 describeRoles(person)
               }}</span>

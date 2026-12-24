@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AeActions,
   AeBadge,
@@ -23,6 +23,7 @@ import {
   AeField,
   AeFooter,
   AeInput,
+  AeLink,
   AeModal,
   AePagination,
   AeSearchField,
@@ -77,11 +78,13 @@ const known = <Key extends string>(
     AeField,
     AeFooter,
     AeInput,
+    AeLink,
     AeModal,
     AePagination,
     AeSearchField,
     AeSkeletonRows,
     PageLayout,
+    RouterLink,
   ],
   templateUrl: './people.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,76 @@
+<gadia-page-section
+  heading="Coordonnées"
+  detail="Seules les personnes chargées des fiches les voient en entier."
+>
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  @if (person().record && !block()) {
+    <form
+      class="grid gap-5 sm:grid-cols-2"
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="save()"
+    >
+      <ae-field label="Prénom" [error]="nameError()">
+        <input
+          aeInput
+          type="text"
+          autocomplete="off"
+          formControlName="firstName"
+        />
+      </ae-field>
+      <ae-field label="Nom de famille">
+        <input
+          aeInput
+          type="text"
+          autocomplete="off"
+          formControlName="lastName"
+        />
+      </ae-field>
+      <ae-field
+        label="Nom d’usage"
+        help="S’il existe, il remplace le nom de famille à l’écran."
+      >
+        <input
+          aeInput
+          type="text"
+          autocomplete="off"
+          formControlName="usageName"
+        />
+      </ae-field>
+      @if (isPupil()) {
+        <ae-field label="Date de naissance">
+          <input aeInput type="date" formControlName="birthDate" />
+        </ae-field>
+      }
+      <ae-field label="Adresse e-mail">
+        <input
+          aeInput
+          type="email"
+          autocomplete="off"
+          formControlName="contactEmail"
+        />
+      </ae-field>
+      <ae-field label="Téléphone">
+        <input aeInput type="tel" autocomplete="off" formControlName="phone" />
+      </ae-field>
+      <ae-field class="sm:col-span-2" label="Adresse postale">
+        <textarea aeInput rows="3" formControlName="postalAddress"></textarea>
+      </ae-field>
+      <ae-checkbox
+        class="sm:col-span-2"
+        label="Coordonnées confidentielles"
+        hint="Les autres familles et les enseignants ne les voient pas."
+        formControlName="isContactConfidential"
+      />
+      <div class="sm:col-span-2">
+        <button aeButton variant="primary" type="submit" [loading]="sending()">
+          Enregistrer
+        </button>
+      </div>
+    </form>
+  } @else {
+    <p class="text-content-muted">{{ block() }}</p>
+  }
+</gadia-page-section>
