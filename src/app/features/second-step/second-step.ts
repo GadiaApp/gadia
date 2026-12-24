@@ -10,7 +10,7 @@ import { Router } from '@angular/router';
 import { AeBanner, AeButton, AeField } from '@gadia/aether-ui';
 
 import { ApiFailure } from '@core/api-client';
-import { describeFailure } from '@core/error-messages';
+import { describeFailure, WRONG_BACKUP_CODE } from '@core/error-messages';
 import { readReturnAddress } from '@core/return-address';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
@@ -32,7 +32,7 @@ import { CodeInput } from '@shared/code-input';
         {{
           isBackup()
             ? 'Recopiez un des codes de secours que vous avez gardés. Chacun sert une seule fois.'
-            : 'Ouvrez votre application d’authentification et recopiez le code de Gadia.'
+            : 'Ouvrez votre application d’authentification et recopiez le code de Gadia. Vous avez dix minutes.'
         }}
       </p>
       <form
@@ -144,9 +144,12 @@ export class SecondStep {
   private fail(failure: ApiFailure) {
     this.sending.set(false);
     if (failure.code === 'E_WRONG_SECOND_STEP')
-      this.error.set(describeFailure(failure));
+      this.error.set(
+        this.isBackup() ? WRONG_BACKUP_CODE : describeFailure(failure),
+      );
     else this.problem.set(describeFailure(failure));
     if (failure.kind === 'refused') this.field().clear();
     this.field().focus();
+    if (failure.kind === 'unreachable') this.field().selectAll();
   }
 }

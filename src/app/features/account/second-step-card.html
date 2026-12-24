@@ -1,4 +1,4 @@
-@if (state()?.isOffered !== false || state()?.isEnabled) {
+@if (isShown()) {
   <ae-card heading="Double authentification">
     @if (problem()) {
       <ae-banner tone="danger">
@@ -84,8 +84,8 @@
 </ae-modal>
 <ae-modal
   heading="Vos nouveaux codes de secours"
+  [dismissible]="false"
   [open]="newCodes().length > 0"
-  (openChange)="$event || newCodes.set([])"
 >
   @if (newCodes().length) {
     <div class="flex flex-col gap-5">
@@ -94,7 +94,7 @@
     </div>
   }
   <ng-container aeFooter>
-    <button aeButton variant="primary" (click)="newCodes.set([])">
+    <button aeButton variant="primary" (click)="keep()">
       Je les ai gardés
     </button>
   </ng-container>

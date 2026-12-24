@@ -10,6 +10,13 @@ export class BrowserPage {
     location.assign(address);
   }
 
+  /** The browser asks before it closes or reloads the page, while this is true */
+  confirmLeaving(isNeeded: () => boolean) {
+    window.addEventListener('beforeunload', (event) => {
+      if (isNeeded()) event.preventDefault();
+    });
+  }
+
   print() {
     print();
   }

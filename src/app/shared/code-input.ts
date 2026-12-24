@@ -53,12 +53,14 @@ const KINDS = {
         [attr.inputmode]="kind() === 'digits' ? 'numeric' : 'text'"
         [attr.autocomplete]="rules().autocomplete"
         [value]="value()"
-        (input)="read()"
-        (focus)="moveTo(value().length)"
+        (input)="read($event)"
+        (paste)="paste($event)"
+        (focus)="enter()"
         (blur)="active.set(null)"
         (click)="pick($event)"
         (keydown)="walk($event)"
-        (keyup)="follow()"
+        (keyup.home)="follow()"
+        (keyup.end)="follow()"
       />
     </div>
   `,
@@ -96,8 +98,32 @@ export class CodeInput {
     this.value.set('');
   }
 
-  /** Spaces and dashes of a pasted code are dropped */
-  protected read() {
+  /** The next character replaces the whole code */
+  selectAll() {
+    this.control().nativeElement.setSelectionRange(0, this.value().length);
+    this.active.set(0);
+  }
+
+  protected enter() {
+    if (this.value().length === this.rules().length) this.selectAll();
+    else this.moveTo(this.value().length);
+  }
+
+  /** A whole code takes the place of what was typed, wherever the cursor is */
+  protected paste(event: ClipboardEvent) {
+    const { length, refused } = this.rules();
+    const text = event.clipboardData?.getData('text').replace(refused, '');
+    if (text?.length !== length) return;
+    event.preventDefault();
+    this.control().nativeElement.value = text;
+    this.read(event);
+  }
+
+  /**
+   * Spaces and dashes are dropped. After an erased character, nothing is selected: the next
+   * one takes its place.
+   */
+  protected read(event: Event) {
     const { nativeElement: control } = this.control();
     const { length, refused } = this.rules();
     const caret = control.selectionStart ?? control.value.length;
@@ -105,6 +131,12 @@ export class CodeInput {
     const text = control.value.replace(refused, '').slice(0, length);
     if (control.value !== text) control.value = text;
     this.value.set(text);
+    const { inputType } = event as InputEvent;
+    if (inputType?.startsWith('delete')) {
+      control.setSelectionRange(before.length, before.length);
+      this.active.set(Math.min(before.length, length - 1));
+      return;
+    }
     this.moveTo(before.length);
     if (text.length === length) this.filled.emit(text);
   }

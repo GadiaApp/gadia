@@ -27,6 +27,7 @@ export class TestApp {
     'reload',
     'print',
     'copy',
+    'confirmLeaving',
   ]);
   readonly http: HttpTestingController;
   readonly fixture: ComponentFixture<App>;

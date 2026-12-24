@@ -87,6 +87,8 @@ describe('second step', () => {
       await app.cut(ENTER);
       expect(app.text()).toContain('Gadia ne répond pas.');
       expect(app.field(CODE).value).toBe('222222');
+      expect(app.field(CODE).selectionStart).toBe(0);
+      expect(app.field(CODE).selectionEnd).toBe(6);
       await app.click('Vérifier');
       await app.refuse(ENTER, 429, 'E_TOO_MANY_ATTEMPTS', { wait: 120 });
       expect(app.text()).toContain('Réessayez dans 2 minutes.');
@@ -101,6 +103,12 @@ describe('second step', () => {
       await app.click('Vérifier');
       const sent = app.http.expectOne(ENTER);
       expect(sent.request.body).toEqual({ code: '7kqm2xfh89' });
+      sent.flush(
+        { success: false, error: { code: 'E_WRONG_SECOND_STEP' } },
+        { status: 401, statusText: 'Refused' },
+      );
+      await app.settle();
+      expect(app.text()).toContain('utilisez-en un autre');
     });
 
     it('empties the boxes at once when the kind of code changes', async () => {
@@ -133,7 +141,7 @@ describe('second step', () => {
       await app.settle();
       await app.refuse(ENTER, 401, 'E_SIGNED_OUT');
       expect(app.page.open).toHaveBeenCalledOnceWith(
-        '/connexion?retour=%2Fcompte',
+        '/connexion?retour=%2Fcompte&expire=oui',
       );
     });
 
@@ -192,6 +200,23 @@ describe('second step', () => {
       expect(app.text()).toContain('peut-être déjà activée');
     });
 
+    it('does not let the codes be lost', async () => {
+      await open(PAUL, '/compte');
+      for (const url of [MFA, DEVICES, EVENTS]) app.http.expectOne(url);
+      await go('/double-authentification');
+      await scan();
+      app.type(CODE, '123456');
+      await app.settle();
+      await go('/compte');
+      expect(address()).toBe('/double-authentification');
+      await app.answer(CONFIRM, { backupCodes: BACKUP });
+      await go('/compte');
+      expect(address()).toBe('/double-authentification');
+      expect(app.text()).toContain('Gardez d’abord vos codes de secours');
+      const [isNeeded] = app.page.confirmLeaving.calls.mostRecent().args;
+      expect(isNeeded()).toBeTrue();
+    });
+
     it('has nothing to do twice', async () => {
       await open(PAUL, '/double-authentification');
       await app.answer(MFA, ON);
@@ -208,7 +233,16 @@ describe('second step', () => {
       await app.answer(EVENTS, { events: [], next: null });
     };
 
-    it('is not shown to a pupil', async () => {
+    it('is not shown to a pupil, even while it is being read', async () => {
+      await app.answer(SESSION, { ...PAUL, roles: ['pupil'] });
+      await go('/compte');
+      expect(app.text()).not.toContain('Double authentification');
+      for (const url of [DEVICES, EVENTS]) app.http.expectOne(url);
+      await app.cut(MFA);
+      expect(app.text()).not.toContain('Double authentification');
+    });
+
+    it('is not shown when it is not offered', async () => {
       await start({ ...OFF, isOffered: false });
       expect(app.text()).not.toContain('Double authentification');
     });
@@ -273,6 +307,48 @@ describe('second step', () => {
       await app.answer(RENEW, { backupCodes: BACKUP });
       expect(app.text()).toContain('ABCDE-FGHJK');
       for (const url of [MFA, DEVICES, EVENTS]) app.http.expectOne(url);
+    });
+
+    it('keeps the new codes on the screen until they are kept', async () => {
+      await start(ON);
+      await app.click('Nouveaux codes de secours');
+      await app.click('Créer les codes');
+      await app.answer(RENEW, { backupCodes: BACKUP });
+      for (const url of [MFA, DEVICES, EVENTS]) app.http.expectOne(url);
+      const dialog = app.element.querySelector('dialog[open]')!;
+      dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+      expect(dialog.querySelector('[aria-label=Fermer]')).toBeNull();
+      await go('/');
+      expect(address()).toBe('/compte');
+      await app.click('Je les ai gardés');
+      await go('/');
+      expect(address()).toBe('/');
+    });
+
+    it('forgets the change when the page is left', async () => {
+      await start(ON);
+      await app.click('Nouveaux codes de secours');
+      await app.click('Créer les codes');
+      await app.refuse(RENEW, 403, 'E_PROOF_REQUIRED', { needs: 'code' });
+      await go('/');
+      expect(address()).toBe('/');
+      expect(app.text()).not.toContain('Cette action est protégée');
+    });
+
+    it('reads the state again when an answer is lost', async () => {
+      await start(ON);
+      await app.click('Nouveaux codes de secours');
+      await app.click('Créer les codes');
+      await app.cut(RENEW);
+      expect(app.text()).toContain(
+        'Vos anciens codes ne marchent peut-être plus',
+      );
+      await app.answer(MFA, ON);
+      await app.click('Retirer');
+      await app.click('Retirer la double authentification');
+      await app.refuse(MFA, 409, 'E_MFA_MISSING');
+      expect(app.text()).toContain('était déjà retirée');
+      await app.answer(MFA, OFF);
     });
 
     it('is asked again when a role needs it meanwhile', async () => {

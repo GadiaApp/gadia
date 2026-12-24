@@ -11,7 +11,7 @@ import { Observable, map, tap } from 'rxjs';
 import { ApiClient, ApiFailure, Response } from './api-client';
 import { Api } from './api.types';
 import { BrowserPage } from './browser-page';
-import { RETURN_KEY, returnAddressFrom } from './return-address';
+import { EXPIRED_KEY, RETURN_KEY, returnAddressFrom } from './return-address';
 import { SharedComputer } from './shared-computer';
 
 type OpenSession = Response<'sign_in.show'>;
@@ -159,10 +159,12 @@ export class Session {
   }
 
   private expire() {
-    if (!this.current()) return;
+    const step = this.step();
+    if (!step) return;
     const search = new URLSearchParams({
       [RETURN_KEY]: returnAddressFrom(this.router.url),
     });
+    if (step === 'code') search.set(EXPIRED_KEY, 'oui');
     this.leave(`/connexion?${search}`);
   }
 

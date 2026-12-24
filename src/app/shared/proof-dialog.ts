@@ -18,7 +18,7 @@ import {
 } from '@gadia/aether-ui';
 
 import { ApiFailure } from '@core/api-client';
-import { describeFailure } from '@core/error-messages';
+import { describeFailure, WRONG_BACKUP_CODE } from '@core/error-messages';
 import { Proof } from '@core/proof';
 
 import { CodeInput } from './code-input';
@@ -152,9 +152,12 @@ export class ProofDialog {
     if (failure.code === 'E_WRONG_CREDENTIALS' && isPassword)
       this.error.set('Ce mot de passe est incorrect.');
     else if (failure.code === 'E_WRONG_SECOND_STEP')
-      this.error.set(describeFailure(failure));
+      this.error.set(
+        this.isBackup() ? WRONG_BACKUP_CODE : describeFailure(failure),
+      );
     else this.problem.set(describeFailure(failure));
     this.field()?.focus();
+    if (failure.kind === 'unreachable') this.code()?.selectAll();
   }
 
   private clear() {

@@ -94,6 +94,40 @@ describe('CodeInput', () => {
     expect(active()).toBe(5);
   });
 
+  it('puts a digit back in the place of the one erased', () => {
+    type('12945');
+    for (let step = 0; step < 3; step++) press('ArrowLeft');
+    control.setRangeText('', 2, 3, 'end');
+    const inputType = 'deleteContentBackward';
+    control.dispatchEvent(new InputEvent('input', { inputType }));
+    control.dispatchEvent(new KeyboardEvent('keyup', { key: 'Backspace' }));
+    type('3');
+    expect(boxes().join('')).toBe('12345');
+  });
+
+  it('replaces everything when a whole code is pasted', () => {
+    type('12');
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text', '345 678');
+    control.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, cancelable: true }),
+    );
+    fixture.detectChanges();
+    expect(boxes().join('')).toBe('345678');
+    expect(fixture.componentInstance.filled).toEqual(['345678']);
+  });
+
+  it('starts again on a full field that gets the focus', () => {
+    type('123456');
+    control.blur();
+    control.dispatchEvent(new Event('blur'));
+    control.focus();
+    control.dispatchEvent(new Event('focus'));
+    type('7');
+    expect(boxes().join('')).toBe('7');
+    expect(fixture.componentInstance.filled.length).toBe(1);
+  });
+
   it('opens the box that is touched, or the first empty one', () => {
     type('1234');
     const touch = (index: number) => {

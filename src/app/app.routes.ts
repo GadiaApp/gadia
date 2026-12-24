@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { keptCodesGuard } from '@core/kept-codes';
 import {
   codeGuard,
   setupGuard,
@@ -19,6 +20,7 @@ export const routes: Routes = [
     path: 'compte',
     title: 'Mon compte',
     canActivate: [signedInGuard],
+    canDeactivate: [keptCodesGuard],
     loadComponent: async () =>
       (await import('@features/account/account')).AccountPage,
   },
@@ -40,6 +42,7 @@ export const routes: Routes = [
     path: 'double-authentification',
     title: 'Double authentification',
     canActivate: [setupGuard],
+    canDeactivate: [keptCodesGuard],
     loadComponent: async () =>
       (await import('@features/mfa-setup/mfa-setup')).MfaSetup,
   },

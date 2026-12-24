@@ -89,11 +89,14 @@
  * Only the backup codes are printed, not the page around them.
  */
 @media print {
-  body:has([data-print]) * {
-    visibility: hidden;
+  body:has([data-print])
+    *:not(:has([data-print]), [data-print], [data-print] *) {
+    display: none !important;
   }
-  [data-print],
-  [data-print] * {
-    visibility: visible !important;
+  body:has([data-print]) :has([data-print]) {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    animation: none;
   }
 }

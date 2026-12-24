@@ -18,10 +18,11 @@ import {
   AeLink,
   AeSkeletonRows,
 } from '@gadia/aether-ui';
-import { finalize, Observable } from 'rxjs';
+import { finalize, Observable, tap } from 'rxjs';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
+import { KeptCodes } from '@core/kept-codes';
 import { Proof } from '@core/proof';
 import { readReturnAddress } from '@core/return-address';
 import { Session } from '@core/session';
@@ -39,7 +40,9 @@ const HEADINGS = {
   codes: 'Gardez vos codes de secours',
 };
 const MAYBE_DONE =
-  'La double authentification est peut-être déjà activée. Rechargez la page pour le savoir.';
+  'La double authentification est peut-être déjà activée. Rechargez la page. Si elle l’est, créez de nouveaux codes de secours dans « Mon compte ».';
+const WRONG =
+  'Ce code est incorrect. Vérifiez l’heure de votre téléphone. Si l’application contient plusieurs fois Gadia, gardez la dernière ajoutée.';
 
 /**
  * Adds a second step in three times: why, the QR code with the first code, then the backup
@@ -66,6 +69,7 @@ const MAYBE_DONE =
 })
 export class MfaSetup implements OnInit {
   private readonly api = inject(ApiClient);
+  private readonly keptCodes = inject(KeptCodes);
   private readonly proof = inject(Proof);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
@@ -123,7 +127,11 @@ export class MfaSetup implements OnInit {
       return;
     }
     const call = this.api.call('mfa.confirm', { body: { code } });
-    this.send(this.proof.before(call), ({ backupCodes }) => {
+    const change = this.proof.before(call).pipe(
+      tap({ subscribe: () => this.keptCodes.areAwaited.set(true) }),
+      finalize(() => this.keptCodes.areAwaited.set(this.part() === 'codes')),
+    );
+    this.send(change, ({ backupCodes }) => {
       this.secret.set({ secret: '', uri: '' });
       this.backupCodes.set(backupCodes);
       this.go('codes');
@@ -132,13 +140,14 @@ export class MfaSetup implements OnInit {
 
   /** The API opens the other pages as soon as the second step exists: the session is read again */
   protected finish() {
-    this.send(this.session.refresh(), () =>
+    this.send(this.session.refresh(), () => {
+      this.keptCodes.areAwaited.set(false);
       this.router.navigateByUrl(
         this.isFromAccount
           ? '/compte'
           : readReturnAddress(this.returnAddress()),
-      ),
-    );
+      );
+    });
   }
 
   protected signOut() {
@@ -170,11 +179,12 @@ export class MfaSetup implements OnInit {
     const isWrong = failure.code === 'E_WRONG_SECOND_STEP';
     if (failure.code === 'E_MFA_EXISTS' || (isWrong && this.isAnswerLost))
       this.problem.set(MAYBE_DONE);
-    else if (isWrong) this.codeError.set(describeFailure(failure));
+    else if (isWrong) this.codeError.set(WRONG);
     else this.problem.set(describeFailure(failure));
     if (this.part() !== 'scan') return;
     if (failure.kind === 'unreachable') this.isAnswerLost = true;
     else this.field()?.clear();
     this.field()?.focus();
+    if (failure.kind === 'unreachable') this.field()?.selectAll();
   }
 }

@@ -1,6 +1,10 @@
 <gadia-auth-layout heading="Connexion">
   @if (problem()) {
     <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  } @else if (expired()) {
+    <ae-banner tone="warning">
+      Le délai pour donner le code est passé. Connectez-vous de nouveau.
+    </ae-banner>
   } @else if (returnAddress()) {
     <ae-banner>Connectez-vous pour continuer.</ae-banner>
   }

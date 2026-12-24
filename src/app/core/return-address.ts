@@ -1,5 +1,8 @@
 export const RETURN_KEY = 'retour';
 
+/** The code was awaited for too long */
+export const EXPIRED_KEY = 'expire';
+
 /**
  * Page asked before signing in. Anybody can write this address in a link: only a path of this
  * application is followed, and never one made for those who are signed out.

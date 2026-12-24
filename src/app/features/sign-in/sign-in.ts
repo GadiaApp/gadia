@@ -50,6 +50,10 @@ export class SignIn {
     alias: 'retour',
   });
 
+  readonly expired = input<string | undefined>(undefined, {
+    alias: 'expire',
+  });
+
   protected readonly form = new FormGroup({
     login: new FormControl('', { nonNullable: true }),
     password: new FormControl('', { nonNullable: true }),

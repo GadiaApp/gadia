@@ -1,6 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
 import {
   catchError,
+  filter,
   Observable,
   Subject,
   switchMap,
@@ -12,12 +15,22 @@ import { ApiClient, ApiFailure } from './api-client';
 
 /**
  * Asks who the person is before a grave change, when the API wants it, then makes the change.
+ * Leaving the page is giving up.
  */
 @Injectable({ providedIn: 'root' })
 export class Proof {
   private readonly api = inject(ApiClient);
   private readonly asked = signal<ApiFailure['needs']>(null);
   private waiting = new Subject<void>();
+
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationStart),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.giveUp());
+  }
 
   /** What the window asks for, or null when it is closed */
   readonly needs = this.asked.asReadonly();
