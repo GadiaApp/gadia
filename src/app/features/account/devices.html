@@ -1,0 +1,71 @@
+<ae-card heading="Mes appareils">
+  <p class="text-content-muted">
+    Si vous ne reconnaissez pas un appareil, déconnectez-le et changez de mot de
+    passe.
+  </p>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (devices(); as list) {
+    <ul class="flex flex-col">
+      @for (device of list; track device.id) {
+        <li
+          class="flex flex-wrap items-center gap-3 border-t border-border py-3"
+        >
+          <div class="flex min-w-0 flex-1 basis-[14rem] flex-col gap-1">
+            <strong>{{ describeDevice(device.userAgent) }}</strong>
+            <span class="text-small text-content-muted">
+              Dernière activité le {{ formatMoment(device.lastSeenAt) }}
+            </span>
+            @if (device.isCurrent || device.isShared) {
+              <span class="flex flex-wrap gap-2">
+                @if (device.isCurrent) {
+                  <ae-badge tone="success">Cet appareil</ae-badge>
+                }
+                @if (device.isShared) {
+                  <ae-badge>Ordinateur partagé</ae-badge>
+                }
+              </span>
+            }
+          </div>
+          <button
+            aeButton
+            [loading]="closing() === device.id"
+            [attr.aria-label]="
+              'Déconnecter ' + describeDevice(device.userAgent)
+            "
+            (click)="close(device)"
+          >
+            Déconnecter
+          </button>
+        </li>
+      }
+    </ul>
+    @if (hasOthers()) {
+      <div>
+        <button aeButton variant="danger-quiet" (click)="confirming.set(true)">
+          Déconnecter tous les autres appareils
+        </button>
+      </div>
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="3" />
+  }
+</ae-card>
+<ae-modal heading="Déconnecter les autres appareils" [(open)]="confirming">
+  <p>Vous resterez connecté sur cet appareil seulement.</p>
+  <ng-container aeFooter>
+    <button aeButton (click)="confirming.set(false)">Annuler</button>
+    <button
+      aeButton
+      variant="danger"
+      [loading]="closing() === 'others'"
+      (click)="closeOthers()"
+    >
+      Déconnecter les appareils
+    </button>
+  </ng-container>
+</ae-modal>

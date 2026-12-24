@@ -1,1 +1,23 @@
 @import "tailwindcss";
+@import "@gadia/aether-ui/aether.css";
+@import "@gadia/aether-ui/tailwind.css";
+
+/**
+ * Only appears when the server is slow: a flash at each start would be worse than nothing
+ */
+.gadia-late {
+  animation: gadia-appear 0s 600ms both;
+}
+@keyframes gadia-appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+.gadia-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
