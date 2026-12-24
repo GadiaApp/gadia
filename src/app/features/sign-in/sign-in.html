@@ -1,0 +1,50 @@
+<gadia-auth-layout heading="Connexion">
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  } @else if (returnAddress()) {
+    <ae-banner>Connectez-vous pour continuer.</ae-banner>
+  }
+  <form
+    class="flex flex-col gap-5"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+  >
+    <ae-field label="Identifiant" [error]="loginError()">
+      <input
+        #login
+        aeInput
+        type="text"
+        autocomplete="username"
+        autocapitalize="none"
+        autocorrect="off"
+        spellcheck="false"
+        formControlName="login"
+      />
+    </ae-field>
+    <ae-field label="Mot de passe" [error]="passwordError()">
+      <ae-password autocomplete="current-password" formControlName="password" />
+    </ae-field>
+    <ae-checkbox
+      label="Ordinateur partagé"
+      hint="Vous serez déconnecté après une heure sans activité."
+      formControlName="isShared"
+    />
+    <button
+      aeButton
+      variant="primary"
+      block
+      type="submit"
+      [loading]="sending()"
+    >
+      Se connecter
+    </button>
+  </form>
+  <p class="text-center">
+    <a aeLink routerLink="/mot-de-passe-oublie">Mot de passe oublié</a>
+  </p>
+  <p below class="text-center">
+    Première connexion ?
+    <a aeLink routerLink="/activation">Activer mon compte</a>
+  </p>
+</gadia-auth-layout>

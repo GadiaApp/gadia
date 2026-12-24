@@ -10,5 +10,5 @@
     "no-eval": "error",
     "typescript/consistent-type-imports": "off"
   },
-  "ignorePatterns": ["dist", ".angular"]
+  "ignorePatterns": ["dist", ".angular", ".e2e"]
 }

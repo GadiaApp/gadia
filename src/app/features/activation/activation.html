@@ -1,0 +1,94 @@
+<gadia-auth-layout [heading]="heading()">
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  @if (firstName() === null) {
+    <p>
+      Recopiez l’identifiant et le code écrits sur la feuille donnée par votre
+      établissement.
+    </p>
+    <form
+      class="flex flex-col gap-5"
+      novalidate
+      [formGroup]="identity"
+      (ngSubmit)="check()"
+    >
+      <ae-field label="Identifiant" [error]="loginError()">
+        <input
+          #login
+          aeInput
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          formControlName="login"
+        />
+      </ae-field>
+      <ae-field
+        label="Code"
+        help="Les espaces, les tirets et les majuscules ne comptent pas."
+        [error]="codeError()"
+      >
+        <input
+          #code
+          aeInput
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          autocorrect="off"
+          spellcheck="false"
+          formControlName="code"
+        />
+      </ae-field>
+      <button
+        aeButton
+        variant="primary"
+        block
+        type="submit"
+        [loading]="sending()"
+      >
+        Vérifier le code
+      </button>
+    </form>
+  } @else {
+    <p>Choisissez le mot de passe que vous utiliserez pour vous connecter.</p>
+    <form
+      class="flex flex-col gap-5"
+      novalidate
+      [formGroup]="choice"
+      (ngSubmit)="activate()"
+    >
+      <input
+        hidden
+        type="text"
+        autocomplete="username"
+        [value]="identity.controls.login.value"
+      />
+      <ae-field
+        label="Mot de passe"
+        help="12 caractères au moins. Une phrase courte convient très bien."
+        [error]="passwordError()"
+      >
+        <ae-password autocomplete="new-password" formControlName="password" />
+      </ae-field>
+      <ae-checkbox
+        label="Ordinateur partagé"
+        hint="Vous serez déconnecté après une heure sans activité."
+        formControlName="isShared"
+      />
+      <button
+        aeButton
+        variant="primary"
+        block
+        type="submit"
+        [loading]="sending()"
+      >
+        Activer mon compte
+      </button>
+    </form>
+  }
+  <p class="text-center">
+    <a aeLink routerLink="/connexion">Revenir à la connexion</a>
+  </p>
+</gadia-auth-layout>
