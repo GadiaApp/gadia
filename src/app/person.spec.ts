@@ -276,7 +276,10 @@ describe('Person', () => {
       });
       await type('Téléphone', '07');
       await app.click('Enregistrer');
-      await app.answer('/api/staff/people/lea', null);
+      const change = app.http.expectOne('/api/staff/people/lea');
+      expect(change.request.body).toEqual({ phone: '07' });
+      change.flush({ success: true, data: null });
+      await app.settle();
       await reload();
     });
   });
