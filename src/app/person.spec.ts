@@ -359,5 +359,28 @@ describe('Person', () => {
       await app.settle();
       await reload();
     });
+
+    it('searches again when the name changes after the answer', async () => {
+      await open();
+      await app.click('Ajouter un responsable');
+      await access('Accès complet');
+      await inWindow('Créer une nouvelle personne');
+      const write = async (name: string, value: string) => {
+        const field = app.element.querySelector<HTMLInputElement>(
+          `dialog[open] input[formcontrolname="${name}"]`,
+        )!;
+        field.value = value;
+        field.dispatchEvent(new Event('input'));
+        await app.settle();
+      };
+      await write('firstName', 'Zoé');
+      await write('lastName', 'Aubert');
+      await found('Zoé Aubert', []);
+      await write('lastName', 'Martin');
+      await inWindow('Enregistrer');
+      app.http.expectNone(`${FILE}/guardians`);
+      await found('Zoé Martin', [{ ...HUGO, id: 'zoe' }]);
+      expect(app.text()).toContain('Ces personnes ont déjà un nom proche');
+    });
   });
 });
