@@ -24,6 +24,13 @@ const ROUTES = {
   'sign_in.show': ['GET', '/api/auth/session'],
   'sign_in.sign_in': ['POST', '/api/auth/login'],
   'sign_in.sign_out': ['POST', '/api/auth/logout'],
+  'second_step.enter': ['POST', '/api/auth/mfa/code'],
+  'mfa.prove': ['POST', '/api/auth/proof'],
+  'mfa.show': ['GET', '/api/account/mfa'],
+  'mfa.start': ['POST', '/api/account/mfa'],
+  'mfa.confirm': ['POST', '/api/account/mfa/confirm'],
+  'mfa.renew_backup_codes': ['POST', '/api/account/mfa/backup-codes'],
+  'mfa.remove': ['DELETE', '/api/account/mfa'],
   'activation.check': ['POST', '/api/auth/activation/check'],
   'activation.activate': ['POST', '/api/auth/activation'],
   'my_account.change_password': ['POST', '/api/account/password'],
@@ -70,6 +77,8 @@ export class ApiFailure extends Error {
     readonly fields: { field: string; rule: string }[] = [],
     /** Time to wait before the next try, in seconds */
     readonly retryAfter: number | null = null,
+    /** Proof to give before trying again */
+    readonly needs: 'code' | 'password' | null = null,
   ) {
     super(code || kind);
   }
@@ -91,6 +100,7 @@ function readFailure(error: unknown): ApiFailure {
     body.error.code,
     body.error.fields ?? [],
     wait > 0 ? wait : null,
+    body.error.needs ?? null,
   );
 }
 
@@ -101,10 +111,14 @@ function readFailure(error: unknown): ApiFailure {
 export class ApiClient {
   private readonly http = inject(HttpClient);
   private readonly closed = new Subject<void>();
+  private readonly unfinished = new Subject<void>();
   private readonly answers = new Subject<void>();
 
   /** The API says that nobody is signed in any more */
   readonly signedOut = this.closed.asObservable();
+
+  /** The API wants the second step before anything else */
+  readonly stepMissing = this.unfinished.asObservable();
 
   /** The API has accepted a call: it has seen the person */
   readonly answered = this.answers.asObservable();
@@ -135,6 +149,7 @@ export class ApiClient {
         catchError((error: unknown) => {
           const failure = readFailure(error);
           if (failure.code === 'E_SIGNED_OUT') this.closed.next();
+          if (failure.code === 'E_MFA_REQUIRED') this.unfinished.next();
           return throwError(() => failure);
         }),
       );

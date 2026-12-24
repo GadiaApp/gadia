@@ -8,9 +8,15 @@ const TEXTS: Record<string, string> = {
   E_WRONG_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
   E_WRONG_CODE:
     'Identifiant ou code incorrect. Si le code a expiré, demandez-en un autre.',
+  E_WRONG_SECOND_STEP:
+    'Ce code est incorrect ou a déjà servi. Attendez le suivant.',
+  E_MFA_MISSING: 'La double authentification n’est pas activée.',
   E_WRONG_ORIGIN:
     'Gadia est ouvert à une adresse inhabituelle. Utilisez l’adresse donnée par votre établissement.',
 };
+
+export const WRONG_BACKUP_CODE =
+  'Ce code de secours est incorrect ou a déjà servi. Vérifiez-le, ou utilisez-en un autre.';
 
 const PASSWORD_RULES: Record<string, string> = {
   too_short: 'Ce mot de passe est trop court. Il faut 12 caractères au moins.',

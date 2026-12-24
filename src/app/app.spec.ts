@@ -13,6 +13,13 @@ const ACTIVATE = '/api/auth/activation';
 const DEVICES = '/api/account/sessions';
 const EVENTS = '/api/account/events';
 const PASSWORD = '/api/account/password';
+const MFA = '/api/account/mfa';
+const NO_MFA = {
+  isEnabled: false,
+  isRequired: false,
+  isOffered: false,
+  backupCodes: 0,
+};
 
 const DEVICE = {
   id: 'here',
@@ -271,10 +278,12 @@ describe('App', () => {
     const open = async (next: string | null = null) => {
       await app.answer(SESSION, PAUL);
       await go('/compte');
+      await app.answer(MFA, NO_MFA);
       await app.answer(DEVICES, [DEVICE, OTHER]);
       await app.answer(EVENTS, { events: [EVENT], next });
     };
     const refreshed = async () => {
+      await app.answer(MFA, NO_MFA);
       await app.answer(DEVICES, [DEVICE]);
       await app.answer(EVENTS, { events: [EVENT], next: null });
     };
@@ -363,6 +372,7 @@ describe('App', () => {
       await open('before-e1');
       await app.click(CLOSE_OTHER);
       await app.answer(`${DEVICES}/other`, null);
+      await app.answer(MFA, NO_MFA);
       await app.answer(DEVICES, [DEVICE]);
       await app.cut(EVENTS);
       await app.click('Réessayer');

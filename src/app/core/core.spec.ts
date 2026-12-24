@@ -14,6 +14,7 @@ import { CHANNEL_NAME, Session } from './session';
 import { SharedComputer } from './shared-computer';
 
 const PAUL = {
+  step: 'done',
   login: 'paul.martin',
   firstName: 'Paul',
   lastName: 'Martin',
@@ -137,6 +138,15 @@ describe('core', () => {
       const session = start();
       expect(session.account()?.firstName).toBe('Paul');
       expect(session.state()).toBe('ready');
+    });
+
+    it('gives no account before the last step', () => {
+      const session = TestBed.inject(Session);
+      session.load();
+      const data = { step: 'setup', firstName: 'Paul' };
+      http.expectOne('/api/auth/session').flush({ success: true, data });
+      expect(session.step()).toBe('setup');
+      expect(session.account()).toBeNull();
     });
 
     it('does not take a silent server for a signed out person', () => {

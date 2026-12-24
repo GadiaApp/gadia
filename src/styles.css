@@ -31,15 +31,72 @@
 }
 
 /**
+ * Button that looks like a link. To remove once aether-ui does it.
+ */
+.gadia-text-button {
+  min-height: 24px;
+  background: none;
+  border: 0;
+}
+
+/**
  * Large enough for a finger. To remove once aether-ui does it.
  */
 @media (pointer: coarse) {
   .ae-btn,
+  .gadia-text-button,
   .ae-segment__item {
     min-height: 44px;
   }
   .ae-iconbtn {
     min-width: 44px;
     min-height: 44px;
+  }
+}
+
+/**
+ * Field of CodeInput: invisible, above the boxes that show what it contains.
+ */
+.ae-input.gadia-code-field {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+}
+[data-box] {
+  border-radius: var(--field-radius);
+}
+.gadia-code-half {
+  margin-left: var(--space-2);
+}
+.gadia-code-active {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--color-accent-subtle);
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
+}
+.gadia-code-empty::after {
+  content: "";
+  width: 2px;
+  height: 1.25rem;
+  background: currentColor;
+}
+.ae-field.is-invalid [data-box] {
+  border-color: var(--field-border-error);
+}
+
+/**
+ * Only the backup codes are printed, not the page around them.
+ */
+@media print {
+  body:has([data-print])
+    *:not(:has([data-print]), [data-print], [data-print] *) {
+    display: none !important;
+  }
+  body:has([data-print]) :has([data-print]) {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    animation: none;
   }
 }

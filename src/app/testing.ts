@@ -11,6 +11,7 @@ import { App } from './app';
 import { appConfig } from './app.config';
 
 export const PAUL = {
+  step: 'done',
   login: 'paul.martin',
   firstName: 'Paul',
   lastName: 'Martin',
@@ -24,6 +25,9 @@ export class TestApp {
   readonly page = jasmine.createSpyObj<BrowserPage>('BrowserPage', [
     'open',
     'reload',
+    'print',
+    'copy',
+    'confirmLeaving',
   ]);
   readonly http: HttpTestingController;
   readonly fixture: ComponentFixture<App>;
@@ -65,18 +69,25 @@ export class TestApp {
     url: string,
     status: number,
     code: string,
-    more: { rule?: string; wait?: number } = {},
+    more: { rule?: string; wait?: number; needs?: string } = {},
   ) {
     const fields = more.rule ? [{ field: 'password', rule: more.rule }] : [];
     const headers: Record<string, string> = more.wait
       ? { 'Retry-After': String(more.wait) }
       : {};
-    this.http
-      .expectOne(url)
-      .flush(
-        { success: false, error: { status, code, message: 'Refused', fields } },
-        { status, statusText: 'Refused', headers },
-      );
+    this.http.expectOne(url).flush(
+      {
+        success: false,
+        error: {
+          status,
+          code,
+          message: 'Refused',
+          fields,
+          needs: more.needs,
+        },
+      },
+      { status, statusText: 'Refused', headers },
+    );
     await this.settle();
   }
 
