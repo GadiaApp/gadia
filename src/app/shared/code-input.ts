@@ -90,6 +90,12 @@ export class CodeInput {
     this.control().nativeElement.focus();
   }
 
+  /** Empties the boxes without waiting for the page to be drawn again */
+  clear() {
+    this.control().nativeElement.value = '';
+    this.value.set('');
+  }
+
   /** Spaces and dashes of a pasted code are dropped */
   protected read() {
     const { nativeElement: control } = this.control();

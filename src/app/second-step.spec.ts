@@ -103,6 +103,23 @@ describe('second step', () => {
       expect(sent.request.body).toEqual({ code: '7kqm2xfh89' });
     });
 
+    it('empties the boxes at once when the kind of code changes', async () => {
+      await start();
+      app.type(CODE, '1234');
+      await app.settle();
+      const field = app.field(CODE);
+      app.button('Utiliser un code de secours').click();
+      field.setRangeText(
+        '7',
+        field.selectionStart!,
+        field.selectionEnd!,
+        'end',
+      );
+      field.dispatchEvent(new Event('input'));
+      await app.settle();
+      expect(app.field('Code de secours').value).toBe('7');
+    });
+
     it('goes back to the sign-in by closing the session', async () => {
       await start();
       await app.click('Revenir à la connexion');

@@ -174,7 +174,7 @@ export class MfaSetup implements OnInit {
     else this.problem.set(describeFailure(failure));
     if (this.part() !== 'scan') return;
     if (failure.kind === 'unreachable') this.isAnswerLost = true;
-    else this.code.set('');
+    else this.field()?.clear();
     this.field()?.focus();
   }
 }

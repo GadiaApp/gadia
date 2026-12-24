@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -115,7 +116,7 @@ export class ProofDialog {
   constructor() {
     effect(() => {
       this.proof.needs();
-      this.clear();
+      untracked(() => this.clear());
       this.isBackup.set(false);
     });
     effect(() => this.field()?.focus());
@@ -147,7 +148,7 @@ export class ProofDialog {
 
   private fail(failure: ApiFailure, isPassword: boolean) {
     this.sending.set(false);
-    if (failure.kind === 'refused') this.typed.set('');
+    if (failure.kind === 'refused') this.clear();
     if (failure.code === 'E_WRONG_CREDENTIALS' && isPassword)
       this.error.set('Ce mot de passe est incorrect.');
     else if (failure.code === 'E_WRONG_SECOND_STEP')
@@ -157,6 +158,7 @@ export class ProofDialog {
   }
 
   private clear() {
+    this.code()?.clear();
     this.typed.set('');
     this.error.set('');
     this.problem.set('');

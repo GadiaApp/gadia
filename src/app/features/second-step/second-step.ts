@@ -112,8 +112,8 @@ export class SecondStep {
 
   protected swap() {
     this.isBackup.update((isBackup) => !isBackup);
-    this.code.set('');
     this.error.set('');
+    this.field().clear();
     this.field().focus();
   }
 
@@ -146,7 +146,7 @@ export class SecondStep {
     if (failure.code === 'E_WRONG_SECOND_STEP')
       this.error.set(describeFailure(failure));
     else this.problem.set(describeFailure(failure));
-    if (failure.kind === 'refused') this.code.set('');
+    if (failure.kind === 'refused') this.field().clear();
     this.field().focus();
   }
 }
