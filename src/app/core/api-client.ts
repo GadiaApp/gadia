@@ -1,0 +1,143 @@
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpResponse,
+} from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import {
+  Observable,
+  Subject,
+  catchError,
+  map,
+  throwError,
+  timeout,
+} from 'rxjs';
+
+import { Answer, Api, ApiError } from './api.types';
+
+const TIMEOUT_MS = 15_000;
+
+/**
+ * Routes used by the application. An address that the API does not know does not compile.
+ */
+const ROUTES = {
+  'sign_in.show': ['GET', '/api/auth/session'],
+  'sign_in.sign_in': ['POST', '/api/auth/login'],
+  'sign_in.sign_out': ['POST', '/api/auth/logout'],
+  'activation.check': ['POST', '/api/auth/activation/check'],
+  'activation.activate': ['POST', '/api/auth/activation'],
+  'my_account.change_password': ['POST', '/api/account/password'],
+  'my_account.list_sessions': ['GET', '/api/account/sessions'],
+  'my_account.close_session': ['DELETE', '/api/account/sessions/:id'],
+  'my_account.close_other_sessions': ['DELETE', '/api/account/sessions'],
+  'my_account.list_events': ['GET', '/api/account/events'],
+} as const satisfies {
+  [Name in keyof Api]?: readonly [Api[Name]['method'], Api[Name]['url']];
+};
+
+export type RouteName = keyof typeof ROUTES;
+export type Response<Name extends RouteName> = Api[Name]['response'];
+
+type Part = 'params' | 'query' | 'body';
+type IsOptional<Value> = Record<never, never> extends Value ? true : false;
+type Input<Name extends RouteName> = {
+  [
+    Key in Part as IsOptional<Api[Name][Key]> extends true ? never : Key
+  ]: Api[Name][Key];
+} & {
+  [
+    Key in Part as IsOptional<Api[Name][Key]> extends true ? Key : never
+  ]?: Api[Name][Key];
+};
+type Arguments<Name extends RouteName> =
+  IsOptional<Input<Name>> extends true
+    ? [input?: Input<Name>]
+    : [input: Input<Name>];
+
+interface RawInput {
+  params?: Record<string, string | number>;
+  query?: Record<string, string | null | undefined>;
+  body?: object;
+}
+
+/**
+ * Why a call failed: refused by the API, or never answered by it.
+ */
+export class ApiFailure extends Error {
+  constructor(
+    readonly kind: 'refused' | 'unreachable',
+    readonly code = '',
+    readonly fields: { field: string; rule: string }[] = [],
+    /** Time to wait before the next try, in seconds */
+    readonly retryAfter: number | null = null,
+  ) {
+    super(code || kind);
+  }
+}
+
+/**
+ * A proxy or another site can answer in place of the API: only its own shape is trusted.
+ */
+function readFailure(error: unknown): ApiFailure {
+  if (error instanceof ApiFailure) return error;
+  if (!(error instanceof HttpErrorResponse))
+    return new ApiFailure('unreachable');
+  const body = error.error as Partial<ApiError> | null;
+  if (body?.success !== false || !body.error?.code)
+    return new ApiFailure('unreachable');
+  const wait = Number(error.headers.get('Retry-After'));
+  return new ApiFailure(
+    'refused',
+    body.error.code,
+    body.error.fields ?? [],
+    wait > 0 ? wait : null,
+  );
+}
+
+/**
+ * The only way to talk to the API.
+ */
+@Injectable({ providedIn: 'root' })
+export class ApiClient {
+  private readonly http = inject(HttpClient);
+  private readonly closed = new Subject<void>();
+
+  /** The API says that nobody is signed in any more */
+  readonly signedOut = this.closed.asObservable();
+
+  call<Name extends RouteName>(
+    name: Name,
+    ...[input]: Arguments<Name>
+  ): Observable<Response<Name>> {
+    const [method, pattern] = ROUTES[name];
+    const { params = {}, query = {}, body } = (input ?? {}) as RawInput;
+    const url = pattern.replace(/:(\w+)/g, (_, key: string) =>
+      encodeURIComponent(params[key]),
+    );
+    const search = Object.fromEntries(
+      Object.entries(query).filter((entry): entry is [string, string] =>
+        Boolean(entry[1]),
+      ),
+    );
+    return this.http
+      .request<Answer<Response<Name>> | null>(method, url, {
+        body,
+        params: search,
+        observe: 'response',
+      })
+      .pipe(
+        timeout(TIMEOUT_MS),
+        map((response) => this.readData(response)),
+        catchError((error: unknown) => {
+          const failure = readFailure(error);
+          if (failure.code === 'E_SIGNED_OUT') this.closed.next();
+          return throwError(() => failure);
+        }),
+      );
+  }
+
+  private readData<Data>({ body }: HttpResponse<Answer<Data> | null>) {
+    if (body?.success !== true) throw new ApiFailure('unreachable');
+    return body.data;
+  }
+}

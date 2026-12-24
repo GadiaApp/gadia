@@ -2,6 +2,11 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 80,
   "sortPackageJson": false,
-  "associations": [{ "files": ["src/**/*.html"], "language": "angular-html" }],
-  "ignorePatterns": ["*.md", "bun.lock"]
+  "associations": [
+    {
+      "files": ["src/**/*.html"],
+      "language": "angular-html"
+    }
+  ],
+  "ignorePatterns": ["*.md", "bun.lock", "src/app/core/api.types.ts"]
 }
