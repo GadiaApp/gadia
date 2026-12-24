@@ -70,10 +70,10 @@ export class Session {
     const timer = setInterval(watch, IDLE_CHECK_MS);
     document.addEventListener('visibilitychange', watch);
     this.channel.onmessage = ({ data }: MessageEvent<SessionNews>) => {
-      if (data.login !== nameOf(this.current())) this.page.reload();
+      if (data.login !== nameOf(this.current())) this.startAgain();
     };
     const restored = ({ persisted }: PageTransitionEvent) => {
-      if (persisted) this.page.reload();
+      if (persisted) this.startAgain();
     };
     window.addEventListener('pageshow', restored);
     inject(DestroyRef).onDestroy(() => {
@@ -157,7 +157,10 @@ export class Session {
     );
   }
 
-  /** A role given meanwhile needs a second step: the page loads again and shows it */
+  /**
+   * The session is no longer the one shown, or misses a second step: the page empties at once,
+   * then loads again
+   */
   private startAgain() {
     this.progress.set('leaving');
     this.page.reload();

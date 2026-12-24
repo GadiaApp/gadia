@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AeBadge, AeButton, AeCard, AeFooter } from '@gadia/aether-ui';
 
+import { Abilities } from '@core/abilities';
 import { Session } from '@core/session';
 import { PageLayout } from '@shared/page-layout';
 import { ROLE_NAMES } from '@shared/roles';
@@ -28,6 +29,15 @@ import { ROLE_NAMES } from '@shared/roles';
             </ul>
             <a aeFooter aeButton routerLink="/compte">Gérer mon compte</a>
           </ae-card>
+          @if (abilities.can('family_account.manage')) {
+            <ae-card class="xl:col-span-3" heading="Personnes">
+              <p>
+                Retrouvez un élève ou un responsable, et imprimez les codes
+                d’une classe.
+              </p>
+              <a aeFooter aeButton routerLink="/personnes">Ouvrir la liste</a>
+            </ae-card>
+          }
         </div>
       }
     </gadia-page-layout>
@@ -36,5 +46,6 @@ import { ROLE_NAMES } from '@shared/roles';
 })
 export class Home {
   protected readonly session = inject(Session);
+  protected readonly abilities = inject(Abilities);
   protected readonly names = ROLE_NAMES;
 }

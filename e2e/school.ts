@@ -159,6 +159,12 @@ export async function checkScreen(page: Page) {
     });
   }
   await page.setViewportSize({ width: 320, height: 700 });
+  await page.evaluate(
+    () =>
+      new Promise((drawn) =>
+        setTimeout(() => requestAnimationFrame(drawn), 50),
+      ),
+  );
   const wrong = await page.evaluate(() => {
     const nameOf = (one: Element) =>
       `${one.tagName} ${one.textContent?.trim()}`;

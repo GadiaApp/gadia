@@ -48,7 +48,8 @@
   .ae-segment__item {
     min-height: 44px;
   }
-  .ae-iconbtn {
+  .ae-iconbtn,
+  .ae-pagination__item {
     min-width: 44px;
     min-height: 44px;
   }
@@ -289,6 +290,18 @@ html:has(.gadia-drawer[open]) {
 }
 
 /**
+ * Stays in sight under a long list, without hiding the line that has the focus.
+ */
+ae-bulk-action-bar {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 5;
+}
+html:has(.ae-actionbar) {
+  scroll-padding-bottom: 6rem;
+}
+
+/**
  * A page of paper: one for each person, or one for each class.
  */
 .gadia-sheet {
@@ -334,5 +347,9 @@ html:has(.gadia-drawer[open]) {
   }
   .gadia-sheet tr {
     break-inside: avoid;
+  }
+  .gadia-sheet :is(th, td) {
+    height: auto;
+    padding: 1.2mm 2mm;
   }
 }

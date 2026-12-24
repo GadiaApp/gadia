@@ -57,7 +57,12 @@
         {{ list.total }} {{ list.total > 1 ? "personnes" : "personne" }}
       </p>
       @if (isFiltered() && list.total > 0) {
-        <button aeButton [loading]="gathering()" (click)="chooseAll()">
+        <button
+          aeButton
+          [loading]="gathering()"
+          [disabled]="loading()"
+          (click)="chooseAll()"
+        >
           {{
             list.total > 1 ? "Choisir les " + list.total : "Choisir la personne"
           }}

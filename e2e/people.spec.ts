@@ -5,11 +5,12 @@ import {
   PASSWORD,
   setUpSecondStep,
   signIn,
+  signOut,
   test,
 } from './school';
 
 const heading = (name: string | RegExp) => ({ name, level: 1 }) as const;
-const WIDTH = 595;
+const A4 = /\/MediaBox \[0 0 59[45][.\d]* 84[12]/;
 
 test('prints the codes of a class, and a pupil uses one', async ({
   page,
@@ -31,10 +32,12 @@ test('prints the codes of a class, and a pupil uses one', async ({
   await page.getByLabel('Rechercher par nom').fill('');
   await page.getByLabel('Classe ou groupe').selectOption({ label: '2de B' });
   await page.getByLabel('Type').selectOption('Élèves');
-  await page.getByLabel('Compte').selectOption('Sans compte');
-  await expect(page).toHaveURL(/classe=.*type=pupil.*etat=none/);
+  const listed = page.waitForResponse(/status=pending/);
+  await page.getByLabel('Compte').selectOption('Jamais activé');
+  await listed;
+  await expect(page).toHaveURL(/classe=.*type=pupil.*etat=pending/);
   await page.getByRole('button', { name: /^Choisir (les|la) / }).click();
-  await expect(page.getByText(/sélectionnés?$/)).toBeVisible();
+  await expect(page.getByText(/\d+ sélectionnés?/)).toBeVisible();
   await checkScreen(page);
   await page.getByRole('button', { name: 'Créer les codes' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -54,7 +57,7 @@ test('prints the codes of a class, and a pupil uses one', async ({
     const pdf = await page.pdf({ preferCSSPageSize: true });
     const pages = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? [];
     expect(pages).toHaveLength(await sheets.count());
-    expect(pdf.toString('latin1')).toContain(`[0 0 ${WIDTH}`);
+    expect(pdf.toString('latin1')).toMatch(A4);
   }
   const [pupilLogin, code] = await sheets
     .first()
@@ -91,4 +94,35 @@ test('prints the codes of a class, and a pupil uses one', async ({
   ).toBeVisible();
   await checkScreen(pupil);
   await context.close();
+});
+
+test('empties the sheets when the session closes in another tab', async ({
+  page,
+  context,
+  request,
+}) => {
+  const login = await activeLogin(request, 'louise.boyer');
+  await page.goto('/personnes?recherche=martin');
+  await signIn(page, login);
+  await setUpSecondStep(page);
+  await page
+    .getByRole('checkbox', { name: 'Sélectionner Martin Léa' })
+    .press('Space');
+  await page.getByRole('button', { name: 'Créer les codes' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Créer les codes' })
+    .click();
+  await expect(page.locator('gadia-code-sheet')).toHaveCount(1);
+  let questions = 0;
+  page.on('dialog', (dialog) => {
+    questions++;
+    dialog.dismiss();
+  });
+  const other = await context.newPage();
+  await other.goto('/');
+  await signOut(other);
+  await expect(page.getByRole('heading', heading('Connexion'))).toBeVisible();
+  await expect(page.locator('gadia-code-sheet')).toHaveCount(0);
+  expect(questions).toBe(0);
 });
