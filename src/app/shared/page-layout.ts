@@ -8,16 +8,17 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AeButton, AeToaster } from '@gadia/aether-ui';
 
 import { ApiFailure } from '@core/api-client';
-import { BRAND } from '@core/brand';
 import { describeFailure } from '@core/error-messages';
 import { Session } from '@core/session';
+
+import { Logo } from './logo';
 
 /**
  * Page of somebody who is signed in: the header, then the content.
  */
 @Component({
   selector: 'gadia-page-layout',
-  imports: [AeButton, RouterLink, RouterLinkActive],
+  imports: [AeButton, Logo, RouterLink, RouterLinkActive],
   template: `
     <a
       class="gadia-skip"
@@ -30,9 +31,9 @@ import { Session } from '@core/session';
     >
       <a
         routerLink="/"
-        class="mr-auto flex min-h-11 items-center font-display text-subheading font-bold text-content no-underline"
-        >{{ name }}</a
-      >
+        class="mr-auto flex min-h-11 items-center text-content no-underline"
+        ><gadia-logo class="h-[2rem]"
+      /></a>
       @if (session.account(); as account) {
         <a
           aeButton
@@ -69,7 +70,6 @@ import { Session } from '@core/session';
 export class PageLayout {
   protected readonly session = inject(Session);
   private readonly toaster = inject(AeToaster);
-  protected readonly name = BRAND.name;
   protected readonly leaving = signal(false);
 
   protected signOut() {

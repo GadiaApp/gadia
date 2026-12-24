@@ -72,6 +72,18 @@ describe('App', () => {
       expect(document.title).toBe('Connexion – Gadia');
     });
 
+    it('shows the logo, with the name read aloud', async () => {
+      const nameOf = () =>
+        app.element.querySelector('svg[role=img]')?.getAttribute('aria-label');
+      await startSignedOut('/connexion');
+      expect(nameOf()).toBe('Gadia');
+      app.type('Identifiant', 'paul.martin');
+      app.type('Mot de passe', 'une phrase courte');
+      await app.click('Se connecter');
+      await app.answer(LOGIN, PAUL);
+      expect(nameOf()).toBe('Gadia');
+    });
+
     it('does not ask a signed in person to sign in', async () => {
       await app.answer(SESSION, PAUL);
       await go('/connexion');
