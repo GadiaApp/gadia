@@ -12,7 +12,6 @@ import {
   AeActions,
   AeBanner,
   AeButton,
-  AeCard,
   AeSkeletonRows,
 } from '@gadia/aether-ui';
 
@@ -22,6 +21,7 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { formatMoment } from '@shared/dates';
 import { injectFocus } from '@shared/focus';
+import { PageSection } from '@shared/page-section';
 
 import { describeDevice } from './device-name';
 
@@ -55,17 +55,23 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
   right_lent: 'Droit prêté',
   right_returned: 'Droit rendu',
   setting_changed: 'Réglage modifié',
+  school_changed: 'Nom ou logo de l’établissement modifié',
 };
 
 @Component({
   selector: 'gadia-activity',
-  imports: [AeActions, AeBanner, AeButton, AeCard, AeSkeletonRows],
+  imports: [AeActions, AeBanner, AeButton, PageSection, AeSkeletonRows],
   template: `
-    <ae-card heading="Activité récente">
+    <gadia-page-section
+      heading="Activité récente"
+      detail="Ce qui s’est passé sur votre compte."
+    >
       @if (events(); as list) {
         <ul class="flex flex-col">
           @for (event of list; track event.id) {
-            <li class="flex flex-col gap-1 border-t border-border py-3">
+            <li
+              class="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 first:pt-0"
+            >
               <span>
                 <strong>{{ names[event.kind] }}</strong>
                 @if (event.isByOther) {
@@ -106,7 +112,7 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
           </button>
         </div>
       }
-    </ae-card>
+    </gadia-page-section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

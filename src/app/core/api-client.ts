@@ -21,6 +21,7 @@ const TIMEOUT_MS = 15_000;
  * Routes used by the application. An address that the API does not know does not compile.
  */
 const ROUTES = {
+  'school.show': ['GET', '/api/school'],
   'sign_in.show': ['GET', '/api/auth/session'],
   'sign_in.sign_in': ['POST', '/api/auth/login'],
   'sign_in.sign_out': ['POST', '/api/auth/logout'],

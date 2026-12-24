@@ -23,7 +23,7 @@ import { AuthLayout } from '@shared/auth-layout';
       <a aeButton block variant="primary" routerLink="/activation"
         >Utiliser mon code</a
       >
-      <p class="text-center">
+      <p below class="text-center">
         <a aeLink routerLink="/connexion">Revenir à la connexion</a>
       </p>
     </gadia-auth-layout>

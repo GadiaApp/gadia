@@ -21,6 +21,9 @@ const PAUL = {
   roles: ['guardian'],
 };
 
+/** A call left without an answer fails long after its test, during another one */
+const LEFT_OPEN = { error: () => undefined };
+
 describe('core', () => {
   let http: HttpTestingController;
   let page: jasmine.SpyObj<BrowserPage>;
@@ -78,7 +81,7 @@ describe('core', () => {
       expect(answer).toBeNull();
       api
         .call('my_account.list_events', { query: { before: 'x' } })
-        .subscribe();
+        .subscribe(LEFT_OPEN);
       http.expectOne('/api/account/events?before=x');
     });
 
@@ -175,7 +178,7 @@ describe('core', () => {
       session.signOut().subscribe({ error: () => undefined });
       http.expectOne('/api/auth/logout').error(new ProgressEvent('error'));
       expect(session.account()).not.toBeNull();
-      session.signOut().subscribe();
+      session.signOut().subscribe(LEFT_OPEN);
       http.expectOne('/api/auth/logout').flush({ success: true, data: null });
       expect(session.account()).toBeNull();
       expect(page.open).toHaveBeenCalledOnceWith('/connexion');
@@ -196,10 +199,12 @@ describe('core', () => {
       try {
         const session = TestBed.inject(Session);
         const body = { login: 'paul.martin', password: 'x', isShared: true };
-        session.signIn(body).subscribe();
+        session.signIn(body).subscribe(LEFT_OPEN);
         http.expectOne('/api/auth/login').flush({ success: true, data: PAUL });
         jasmine.clock().tick(50 * 60_000);
-        TestBed.inject(ApiClient).call('my_account.list_sessions').subscribe();
+        TestBed.inject(ApiClient)
+          .call('my_account.list_sessions')
+          .subscribe(LEFT_OPEN);
         http.expectOne(SESSIONS).flush({ success: true, data: [] });
         jasmine.clock().tick(59 * 60_000);
         expect(page.open).not.toHaveBeenCalled();
@@ -243,7 +248,7 @@ describe('core', () => {
       const other = new BroadcastChannel(CHANNEL_NAME);
       const news: unknown[] = [];
       other.onmessage = ({ data }) => news.push(data);
-      session.signOut().subscribe();
+      session.signOut().subscribe(LEFT_OPEN);
       http.expectOne('/api/auth/logout').flush({ success: true, data: null });
       await new Promise((resolve) => setTimeout(resolve, 50));
       other.close();

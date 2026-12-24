@@ -1,23 +1,30 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-import { Logo } from './logo';
+import { AuthVisual } from './auth-visual';
 
 /**
- * Page of somebody who is not signed in: one narrow card.
+ * Page outside the application: one wide card, the school on the left and the content on the
+ * right. What is marked "below" comes last, after a line.
  */
 @Component({
   selector: 'gadia-auth-layout',
-  imports: [Logo],
+  imports: [AuthVisual],
   template: `
-    <main
-      class="mx-auto flex min-h-dvh max-w-[28rem] flex-col justify-center gap-6 px-4 py-6"
-    >
-      <gadia-logo class="h-[3rem] self-center" />
-      <div class="ae-card gap-5">
-        <h1 class="font-display text-heading font-bold">{{ heading() }}</h1>
-        <ng-content />
+    <main class="flex min-h-dvh items-center justify-center p-4 md:p-6">
+      <div
+        class="grid w-full max-w-[56rem] overflow-hidden rounded-surface border border-border bg-surface shadow-raised md:min-h-[36rem] md:grid-cols-2"
+      >
+        <gadia-auth-visual />
+        <div
+          class="flex min-w-0 flex-col justify-center gap-5 px-5 py-6 md:p-8"
+        >
+          <h1 class="font-display text-heading font-bold">{{ heading() }}</h1>
+          <ng-content />
+          <div class="gadia-below">
+            <ng-content select="[below]" />
+          </div>
+        </div>
       </div>
-      <ng-content select="[below]" />
     </main>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

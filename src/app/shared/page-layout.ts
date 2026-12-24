@@ -1,24 +1,26 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  signal,
-} from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
-import { AeButton, AeToaster } from '@gadia/aether-ui';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { ApiFailure } from '@core/api-client';
-import { describeFailure } from '@core/error-messages';
-import { Session } from '@core/session';
-
-import { Logo } from './logo';
+import { MainMenu } from './main-menu';
+import { MenuDrawer } from './menu-drawer';
+import { PersonMenu } from './person-menu';
+import { SchoolBrand } from './school-brand';
+import { ThemeButton } from './theme-button';
 
 /**
- * Page of somebody who is signed in: the header, then the content.
+ * Page of somebody who is signed in: the menu on the left, a bar above the content. The whole
+ * page scrolls while both stay in place, so that it can still be printed.
  */
 @Component({
   selector: 'gadia-page-layout',
-  imports: [AeButton, Logo, RouterLink, RouterLinkActive],
+  imports: [
+    MainMenu,
+    MenuDrawer,
+    PersonMenu,
+    RouterLink,
+    SchoolBrand,
+    ThemeButton,
+  ],
   template: `
     <a
       class="gadia-skip"
@@ -26,62 +28,32 @@ import { Logo } from './logo';
       (click)="$event.preventDefault(); content.focus()"
       >Aller au contenu</a
     >
-    <header
-      class="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-1"
-    >
-      <a
-        routerLink="/"
-        class="mr-auto flex min-h-11 items-center text-content no-underline"
-        ><gadia-logo class="h-[2rem]"
-      /></a>
-      @if (session.account(); as account) {
-        <a
-          aeButton
-          variant="quiet"
-          icon="user-circle"
-          routerLink="/compte"
-          routerLinkActive
-          ariaCurrentWhenActive="page"
+    <div class="flex min-h-dvh">
+      <gadia-main-menu class="gadia-column" />
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="ae-topbar gadia-topbar">
+          <gadia-menu-drawer class="lg:hidden" />
+          <a
+            routerLink="/"
+            class="flex min-w-0 text-content no-underline lg:hidden"
+            ><gadia-school-brand
+          /></a>
+          <div class="ml-auto flex flex-none items-center gap-2">
+            <gadia-theme-button />
+            <gadia-person-menu />
+          </div>
+        </header>
+        <main
+          #content
+          id="content"
+          tabindex="-1"
+          class="mx-auto flex w-full max-w-[72rem] flex-col gap-6 px-4 py-6 outline-none md:px-6"
         >
-          <span class="max-sm:sr-only">Mon compte</span>
-        </a>
-      }
-      <button
-        aeButton
-        variant="quiet"
-        icon="sign-out"
-        [loading]="leaving()"
-        (click)="signOut()"
-      >
-        <span class="max-sm:sr-only">Se déconnecter</span>
-      </button>
-    </header>
-    <main
-      #content
-      id="content"
-      tabindex="-1"
-      class="mx-auto flex max-w-[56rem] flex-col gap-6 px-4 py-6 outline-none"
-    >
-      <ng-content />
-    </main>
+          <ng-content />
+        </main>
+      </div>
+    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PageLayout {
-  protected readonly session = inject(Session);
-  private readonly toaster = inject(AeToaster);
-  protected readonly leaving = signal(false);
-
-  protected signOut() {
-    this.leaving.set(true);
-    this.session.signOut().subscribe({
-      error: (failure: ApiFailure) => {
-        this.leaving.set(false);
-        this.toaster.show(
-          `Vous êtes toujours connecté. ${describeFailure(failure)}`,
-          { tone: 'danger' },
-        );
-      },
-    });
-  }
-}
+export class PageLayout {}

@@ -29,6 +29,10 @@ export class TestApp {
     'copy',
     'confirmLeaving',
   ]);
+  school: { name: string | null; logo: string | null } = {
+    name: null,
+    logo: null,
+  };
   readonly http: HttpTestingController;
   readonly fixture: ComponentFixture<App>;
   readonly element: HTMLElement;
@@ -54,6 +58,8 @@ export class TestApp {
    * API, that only the test gives.
    */
   async settle() {
+    for (const request of this.http.match('/api/school'))
+      request.flush({ success: true, data: this.school });
     const router = TestBed.inject(Router);
     do await new Promise((resolve) => setTimeout(resolve, 20));
     while (router.currentNavigation());

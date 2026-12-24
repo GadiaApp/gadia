@@ -24,7 +24,7 @@ import { AuthLayout } from '@shared/auth-layout';
         coupée, ou Gadia vient d’être mis à jour. Réessayez.
       </p>
       <button aeButton block (click)="page.open(address())">Réessayer</button>
-      <p class="text-center">
+      <p below class="text-center">
         <a aeLink routerLink="/">Revenir à l’accueil</a>
       </p>
     </gadia-auth-layout>

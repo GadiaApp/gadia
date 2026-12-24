@@ -6,13 +6,13 @@ import {
 } from '@angular/core';
 import {
   AeAppearance,
-  AeCard,
   AeSegmentedControl,
   ChoiceOption,
   Theme,
 } from '@gadia/aether-ui';
 
 import { PageLayout } from '@shared/page-layout';
+import { PageSection } from '@shared/page-section';
 
 import { Activity } from './activity';
 import { ChangePassword } from './change-password';
@@ -23,7 +23,7 @@ import { SecondStepCard } from './second-step-card';
   selector: 'gadia-account',
   imports: [
     Activity,
-    AeCard,
+    PageSection,
     AeSegmentedControl,
     ChangePassword,
     Devices,
@@ -36,7 +36,10 @@ import { SecondStepCard } from './second-step-card';
       <gadia-change-password (changed)="refresh()" />
       <gadia-second-step-card [version]="version()" (changed)="refresh()" />
       <gadia-devices [version]="version()" (closed)="refresh()" />
-      <ae-card heading="Apparence">
+      <gadia-page-section
+        heading="Apparence"
+        detail="Sur cet appareil seulement."
+      >
         <div>
           <ae-segmented-control
             label="Apparence"
@@ -44,7 +47,7 @@ import { SecondStepCard } from './second-step-card';
             [(value)]="appearance.theme"
           />
         </div>
-      </ae-card>
+      </gadia-page-section>
       <gadia-activity [version]="version()" />
     </gadia-page-layout>
   `,
