@@ -57,7 +57,7 @@
       >
         <ae-field
           label="Code à 6 chiffres"
-          help="Recopiez le code affiché par l’application. La vérification se lance au sixième chiffre."
+          help="Recopiez le code affiché par l’application."
           [error]="codeError()"
         >
           <gadia-code-input [(value)]="code" (filled)="confirm()" />

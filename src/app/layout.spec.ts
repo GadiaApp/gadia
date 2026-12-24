@@ -75,18 +75,6 @@ describe('Layout', () => {
     expect(initialsOf('Collège')).toBe('C');
   });
 
-  it('names the space after the most useful role', async () => {
-    await app.answer(SESSION, { ...PAUL, roles: ['teacher', 'management'] });
-    expect(app.title()?.replace(/\s+/g, ' ')).toBe(
-      'Tableau de bord – Espace direction',
-    );
-  });
-
-  it('names no space for somebody without a role', async () => {
-    await app.answer(SESSION, { ...PAUL, roles: [] });
-    expect(app.title()).toBe('Tableau de bord');
-  });
-
   it('marks the present page in the menu', async () => {
     await app.answer(SESSION, PAUL);
     const current = () =>

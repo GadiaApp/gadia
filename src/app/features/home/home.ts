@@ -4,7 +4,7 @@ import { AeBadge, AeButton, AeCard, AeFooter } from '@gadia/aether-ui';
 
 import { Session } from '@core/session';
 import { PageLayout } from '@shared/page-layout';
-import { ROLE_NAMES, spaceOf } from '@shared/roles';
+import { ROLE_NAMES } from '@shared/roles';
 
 @Component({
   selector: 'gadia-home',
@@ -13,12 +13,7 @@ import { ROLE_NAMES, spaceOf } from '@shared/roles';
     <gadia-page-layout>
       @if (session.account(); as account) {
         <div class="flex flex-col gap-1">
-          <h1 class="font-display text-title font-bold">
-            Tableau de bord
-            @if (spaceOf(account.roles); as space) {
-              – Espace {{ space }}
-            }
-          </h1>
+          <h1 class="font-display text-title font-bold">Tableau de bord</h1>
           <p class="text-content-muted">Bonjour {{ account.firstName }}</p>
         </div>
         <div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-8">
@@ -42,5 +37,4 @@ import { ROLE_NAMES, spaceOf } from '@shared/roles';
 export class Home {
   protected readonly session = inject(Session);
   protected readonly names = ROLE_NAMES;
-  protected readonly spaceOf = spaceOf;
 }
