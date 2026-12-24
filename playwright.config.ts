@@ -4,7 +4,7 @@ const URL = 'http://127.0.0.1:3399';
 const phone = { viewport: { width: 360, height: 740 }, hasTouch: true };
 
 /**
- * Chromium at each change. The two others are slower: E2E_ALL=1 adds them.
+ * Chromium on the computer of a developer. The CI adds the two others, with E2E_ALL=1.
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -37,7 +37,7 @@ export default defineConfig({
   webServer: {
     command: 'bash e2e/start-server.sh',
     url: `${URL}/api/health/ready`,
-    timeout: 180_000,
+    timeout: 300_000,
     reuseExistingServer: false,
   },
 });

@@ -2,6 +2,8 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
+import { formatMoment } from '@shared/dates';
+
 import { PAUL, TestApp } from './testing';
 
 const SESSION = '/api/auth/session';
@@ -30,6 +32,9 @@ const EVENT = {
   createdAt: '2026-12-02T08:00:00.000Z',
 };
 
+const CLOSE_THIS = 'Déconnecter cet appareil, Firefox sur Windows';
+const CLOSE_OTHER = `Déconnecter Appareil inconnu, dernière activité le ${formatMoment(OTHER.lastSeenAt)}`;
+
 describe('App', () => {
   let app: TestApp;
 
@@ -48,6 +53,7 @@ describe('App', () => {
   afterEach(() => {
     app.http.verify();
     app.element.remove();
+    localStorage.clear();
   });
 
   describe('start', () => {
@@ -63,6 +69,7 @@ describe('App', () => {
       await app.cut('/api/health/ready');
       await app.answer(SESSION, PAUL);
       expect(app.title()).toBe('Bonjour Paul');
+      expect(document.activeElement).toBe(app.element.querySelector('h1'));
     });
 
     it('asks to sign in, then goes back to the page', async () => {
@@ -110,6 +117,8 @@ describe('App', () => {
       expect(document.activeElement).toBe(app.element.querySelector('h1'));
       await app.click('Réessayer');
       expect(app.page.open).toHaveBeenCalledOnceWith('/activation');
+      await go('/mot-de-passe-oublie');
+      expect(app.title()).toBe('Mot de passe oublié');
     });
 
     it('moves the focus to the title of the new page', async () => {
@@ -241,6 +250,23 @@ describe('App', () => {
     });
   });
 
+  describe('activation, when the answer is lost', () => {
+    it('says that the account may already be active', async () => {
+      await startSignedOut('/activation');
+      app.type('Identifiant', 'paul.martin');
+      app.type('Code', 'abcd');
+      await app.click('Vérifier le code');
+      await app.answer(CHECK, { firstName: 'Paul' });
+      app.type('Mot de passe', 'une phrase courte');
+      await app.click('Activer mon compte');
+      await app.cut(ACTIVATE);
+      await app.click('Activer mon compte');
+      await app.refuse(ACTIVATE, 401, 'E_WRONG_CODE');
+      expect(app.text()).toContain('Votre compte est peut-être déjà activé.');
+      expect(app.text()).not.toContain('incorrect');
+    });
+  });
+
   describe('account', () => {
     const open = async (next: string | null = null) => {
       await app.answer(SESSION, PAUL);
@@ -298,19 +324,66 @@ describe('App', () => {
       expect(app.page.open).not.toHaveBeenCalled();
     });
 
+    it('says that a lost change may have been made', async () => {
+      await open();
+      app.type('Mot de passe actuel', 'une phrase courte');
+      app.type('Nouveau mot de passe', 'une autre phrase');
+      await app.click('Changer le mot de passe');
+      await app.cut(PASSWORD);
+      await app.click('Changer le mot de passe');
+      await app.refuse(PASSWORD, 401, 'E_WRONG_CREDENTIALS');
+      expect(app.text()).toContain('a peut-être déjà été changé');
+    });
+
+    it('hides everything as soon as the session is over', async () => {
+      await open();
+      await app.click(CLOSE_OTHER);
+      await app.refuse(`${DEVICES}/other`, 401, 'E_SIGNED_OUT');
+      expect(app.page.open).toHaveBeenCalledOnceWith(
+        '/connexion?retour=%2Fcompte',
+      );
+      expect(app.text()).not.toContain('Firefox');
+      expect(app.text()).not.toContain('Une erreur');
+    });
+
+    it('reads the same part of the activity again after a cut', async () => {
+      await open('before-e1');
+      await app.click('Voir la suite');
+      await app.cut(`${EVENTS}?before=before-e1`);
+      app.button('Réessayer').click();
+      await app.click('Réessayer');
+      await app.answer(`${EVENTS}?before=before-e1`, {
+        events: [{ ...EVENT, id: 'e2', kind: 'signed_out' }],
+        next: null,
+      });
+      expect(document.activeElement?.textContent).toContain('Déconnexion');
+    });
+
+    it('reads the new activity again when a refresh is cut', async () => {
+      await open('before-e1');
+      await app.click(CLOSE_OTHER);
+      await app.answer(`${DEVICES}/other`, null);
+      await app.answer(DEVICES, [DEVICE]);
+      await app.cut(EVENTS);
+      await app.click('Réessayer');
+      await app.answer(EVENTS, { events: [EVENT], next: null });
+    });
+
     it('closes one device', async () => {
       await open();
-      await app.click('Déconnecter Appareil inconnu');
+      await app.click(CLOSE_OTHER);
       await app.answer(`${DEVICES}/other`, null);
       await refreshed();
       expect(app.text()).not.toContain('Appareil inconnu');
+      expect(document.activeElement?.textContent?.trim()).toBe('Mes appareils');
     });
 
     it('signs out when this device is closed', async () => {
       await open();
-      await app.click('Déconnecter Firefox sur Windows');
+      await app.click(CLOSE_THIS);
       await app.answer('/api/auth/logout', null);
-      app.http.match(() => true);
+      expect(app.text()).not.toContain('Firefox');
+      expect(app.text()).not.toContain('Appareil déconnecté');
       expect(app.page.open).toHaveBeenCalledOnceWith('/connexion');
     });
 

@@ -101,9 +101,13 @@ function readFailure(error: unknown): ApiFailure {
 export class ApiClient {
   private readonly http = inject(HttpClient);
   private readonly closed = new Subject<void>();
+  private readonly answers = new Subject<void>();
 
   /** The API says that nobody is signed in any more */
   readonly signedOut = this.closed.asObservable();
+
+  /** The API has accepted a call: it has seen the person */
+  readonly answered = this.answers.asObservable();
 
   call<Name extends RouteName>(
     name: Name,
@@ -138,6 +142,7 @@ export class ApiClient {
 
   private readData<Data>({ body }: HttpResponse<Answer<Data> | null>) {
     if (body?.success !== true) throw new ApiFailure('unreachable');
+    this.answers.next();
     return body.data;
   }
 }

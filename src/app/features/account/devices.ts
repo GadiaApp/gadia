@@ -25,6 +25,7 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Session } from '@core/session';
 import { formatMoment } from '@shared/dates';
+import { injectFocus } from '@shared/focus';
 
 import { describeDevice } from './device-name';
 
@@ -49,6 +50,11 @@ export class Devices {
   private readonly api = inject(ApiClient);
   private readonly session = inject(Session);
   private readonly toaster = inject(AeToaster);
+
+  private readonly focus = injectFocus();
+
+  /** The button that was used disappears with the next list */
+  private hasClosed = false;
 
   readonly version = input(0);
   readonly closed = output<void>();
@@ -76,10 +82,20 @@ export class Devices {
       next: (devices) => {
         this.problem.set('');
         this.devices.set(devices);
+        if (this.hasClosed) this.focus('[role=heading]');
+        this.hasClosed = false;
       },
       error: (failure: ApiFailure) =>
         this.problem.set(describeFailure(failure)),
     });
+  }
+
+  /** Two devices can have the same name */
+  protected nameButton({ userAgent, lastSeenAt, isCurrent }: Device) {
+    const name = describeDevice(userAgent);
+    return isCurrent
+      ? `Déconnecter cet appareil, ${name}`
+      : `Déconnecter ${name}, dernière activité le ${formatMoment(lastSeenAt)}`;
   }
 
   /** Closing this very device is signing out */
@@ -90,7 +106,9 @@ export class Devices {
       ? this.session.signOut()
       : this.api.call('my_account.close_session', { params: { id } });
     call.subscribe({
-      next: () => this.finish('Appareil déconnecté'),
+      next: () => {
+        if (!isCurrent) this.finish('Appareil déconnecté');
+      },
       error: (failure: ApiFailure) => {
         if (failure.code === 'E_SESSION_NOT_FOUND')
           this.finish('Cet appareil était déjà déconnecté');
@@ -109,6 +127,7 @@ export class Devices {
   }
 
   private finish(text: string) {
+    this.hasClosed = true;
     this.stop();
     this.toaster.show(text);
     this.closed.emit();

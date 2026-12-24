@@ -41,6 +41,12 @@ test('works with the keyboard only', async ({ page, request, browserName }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
   await expect(page).toHaveURL('/');
+  await page.keyboard.press(nextLink);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', heading('Mon compte'))).toBeFocused();
+  await page.getByRole('button', { name: 'Se déconnecter' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', heading('Connexion'))).toBeVisible();
 });
 
 test('leaves nothing on a shared computer', async ({
@@ -156,6 +162,7 @@ test('says that a page could not be downloaded', async ({ page, context }) => {
     page.getByRole('heading', heading('Page indisponible')),
   ).toBeVisible();
   await context.setOffline(false);
+  await checkScreen(page);
   await page.getByRole('button', { name: 'Réessayer' }).click();
   await expect(
     page.getByRole('heading', heading('Activer mon compte')),

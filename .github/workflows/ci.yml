@@ -35,7 +35,6 @@ jobs:
         image: postgres:18
         env:
           POSTGRES_USER: gadia
-          # Throwaway database, reachable only from this job
           POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: gadia_e2e
         ports: ["5432:5432"]
@@ -58,3 +57,10 @@ jobs:
         env:
           E2E_ALL: 1
           DB_PASSWORD: unused
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: end-to-end-traces
+          path: .e2e/results
+          include-hidden-files: true
+          retention-days: 7

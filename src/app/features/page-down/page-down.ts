@@ -4,7 +4,8 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { AeButton } from '@gadia/aether-ui';
+import { RouterLink } from '@angular/router';
+import { AeButton, AeLink } from '@gadia/aether-ui';
 
 import { BrowserPage } from '@core/browser-page';
 import { AuthLayout } from '@shared/auth-layout';
@@ -15,14 +16,17 @@ import { AuthLayout } from '@shared/auth-layout';
  */
 @Component({
   selector: 'gadia-page-down',
-  imports: [AeButton, AuthLayout],
+  imports: [AeButton, AeLink, AuthLayout, RouterLink],
   template: `
     <gadia-auth-layout heading="Page indisponible">
       <p>
-        La page n’a pas pu être téléchargée. Vérifiez votre connexion, puis
-        réessayez.
+        La page n’a pas pu être téléchargée. Votre connexion est peut-être
+        coupée, ou Gadia vient d’être mis à jour. Réessayez.
       </p>
       <button aeButton block (click)="page.open(address())">Réessayer</button>
+      <p class="text-center">
+        <a aeLink routerLink="/">Revenir à l’accueil</a>
+      </p>
     </gadia-auth-layout>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

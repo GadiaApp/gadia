@@ -29,3 +29,17 @@
 .ae-btn {
   white-space: normal;
 }
+
+/**
+ * Large enough for a finger. To remove once aether-ui does it.
+ */
+@media (pointer: coarse) {
+  .ae-btn,
+  .ae-segment__item {
+    min-height: 44px;
+  }
+  .ae-iconbtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

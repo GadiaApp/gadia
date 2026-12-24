@@ -1,11 +1,9 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
   inject,
-  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -25,6 +23,10 @@ import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure, describePasswordProblem } from '@core/error-messages';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
+import { injectFocus } from '@shared/focus';
+
+const MAYBE_ACTIVE =
+  'Votre compte est peut-être déjà activé. Essayez de vous connecter avec le mot de passe que vous venez de choisir.';
 
 /**
  * First sign-in, or a forgotten password: the printed code, then a password. The code only
@@ -51,8 +53,10 @@ export class Activation {
   private readonly api = inject(ApiClient);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
-  private readonly injector = inject(Injector);
-  private readonly element: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly focus = injectFocus();
+
+  /** The answer of the last activation never came: the account may be active */
+  private isAnswerLost = false;
 
   protected readonly identity = new FormGroup({
     login: new FormControl('', { nonNullable: true }),
@@ -129,7 +133,10 @@ export class Activation {
       this.password()?.focus();
       return;
     }
-    this.problem.set(describeFailure(failure));
+    const mayBeActive = this.isAnswerLost && failure.code === 'E_WRONG_CODE';
+    this.problem.set(mayBeActive ? MAYBE_ACTIVE : describeFailure(failure));
+    if (failure.kind === 'unreachable')
+      this.isAnswerLost = this.firstName() !== null;
     if (failure.code !== 'E_WRONG_CODE') return;
     this.identity.controls.code.reset();
     if (this.firstName() === null) this.code()?.nativeElement.focus();
@@ -141,12 +148,8 @@ export class Activation {
 
   /** The title says which step this is: it is read aloud at each change */
   private go(firstName: string | null) {
+    this.isAnswerLost = false;
     this.firstName.set(firstName);
-    const focus = () => {
-      const title = this.element.querySelector('h1');
-      title?.setAttribute('tabindex', '-1');
-      title?.focus();
-    };
-    afterNextRender({ read: focus }, { injector: this.injector });
+    this.focus('h1');
   }
 }

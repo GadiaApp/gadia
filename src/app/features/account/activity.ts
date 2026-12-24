@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import {
   AeActions,
@@ -14,9 +16,12 @@ import {
   AeSkeletonRows,
 } from '@gadia/aether-ui';
 
+import { Subscription } from 'rxjs';
+
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { formatMoment } from '@shared/dates';
+import { injectFocus } from '@shared/focus';
 
 import { describeDevice } from './device-name';
 
@@ -79,13 +84,19 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
       @if (problem()) {
         <ae-banner tone="danger">
           {{ problem() }}
-          <button aeActions aeButton size="sm" (click)="load(next())">
+          <button
+            aeActions
+            aeButton
+            size="sm"
+            [loading]="loading()"
+            (click)="read(part)"
+          >
             Réessayer
           </button>
         </ae-banner>
       } @else if (next()) {
         <div>
-          <button aeButton [loading]="loading()" (click)="load(next())">
+          <button aeButton [loading]="loading()" (click)="read(next())">
             Voir la suite
           </button>
         </div>
@@ -96,6 +107,7 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
 })
 export class Activity {
   private readonly api = inject(ApiClient);
+  private readonly focus = injectFocus();
   readonly version = input(0);
 
   /** Null until the first answer */
@@ -107,27 +119,43 @@ export class Activity {
   protected readonly describeDevice = describeDevice;
   protected readonly formatMoment = formatMoment;
 
+  /** Part of the list being read, null for its beginning */
+  protected part: string | null = null;
+  private pending = Subscription.EMPTY;
+
   constructor() {
     effect(() => {
       this.version();
       this.load(null);
     });
+    inject(DestroyRef).onDestroy(() => this.pending.unsubscribe());
   }
 
-  protected load(before: string | null) {
+  /** Two quick taps only ask once */
+  protected read(part: string | null) {
+    if (!this.loading()) this.load(part);
+  }
+
+  /** A new reading of the beginning replaces the one in progress */
+  private load(part: string | null) {
+    this.pending.unsubscribe();
+    this.part = part;
     this.loading.set(true);
-    this.api.call('my_account.list_events', { query: { before } }).subscribe({
-      next: ({ events, next }) => {
-        this.loading.set(false);
-        this.problem.set('');
-        const known = before ? (this.events() ?? []) : [];
-        this.events.set([...known, ...events]);
-        this.next.set(next);
-      },
-      error: (failure: ApiFailure) => {
-        this.loading.set(false);
-        this.problem.set(describeFailure(failure));
-      },
-    });
+    this.pending = this.api
+      .call('my_account.list_events', { query: { before: part } })
+      .subscribe({
+        next: ({ events, next }) => {
+          this.loading.set(false);
+          this.problem.set('');
+          const known = part ? untracked(() => this.events() ?? []) : [];
+          this.events.set([...known, ...events]);
+          this.next.set(next);
+          if (part) this.focus(`li:nth-child(${known.length + 1})`);
+        },
+        error: (failure: ApiFailure) => {
+          this.loading.set(false);
+          this.problem.set(describeFailure(failure));
+        },
+      });
   }
 }

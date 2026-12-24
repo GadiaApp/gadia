@@ -1,35 +1,34 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   effect,
   inject,
-  Injector,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import {
+  Event,
   NavigationEnd,
   NavigationError,
+  NavigationSkipped,
   Router,
   RouterOutlet,
 } from '@angular/router';
 import { AeAppearance, AeToasterOutlet } from '@gadia/aether-ui';
-import { filter, map, pairwise } from 'rxjs';
 
 import { BRAND } from '@core/brand';
 import { Session } from '@core/session';
 import { PageDown } from '@features/page-down/page-down';
 import { ServerDown } from '@features/server-down/server-down';
-
-const pathOf = (url: string) => url.split(/[?#]/)[0];
+import { injectFocus } from '@shared/focus';
 
 @Component({
   selector: 'gadia-root',
   imports: [AeToasterOutlet, PageDown, RouterOutlet, ServerDown],
   template: `
     @switch (session.state()) {
+      @case ('leaving') {}
       @case ('loading') {
         <p class="gadia-late p-6 text-center" role="status">
           Connexion au serveur…
@@ -44,16 +43,19 @@ const pathOf = (url: string) => url.split(/[?#]/)[0];
         } @else {
           <router-outlet />
         }
+        <ae-toaster />
       }
     }
-    <ae-toaster />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
-  private readonly injector = inject(Injector);
+  private readonly focus = injectFocus();
+
+  /** The first page is not announced: the browser already does it */
+  private lastPath: string | null = null;
 
   /** Address of the page that could not be downloaded */
   protected readonly missingPage = signal<string | null>(null);
@@ -62,41 +64,28 @@ export class App {
     inject(AeAppearance);
     inject(Title).setTitle(BRAND.name);
     const start = effect(() => {
+      if (this.session.state() === 'unavailable') this.lastPath = '';
       if (this.session.state() !== 'ready') return;
       start.destroy();
       this.router.initialNavigation();
     });
     this.session.load();
     this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationError),
-        takeUntilDestroyed(),
-      )
-      .subscribe(({ url }) => {
-        this.missingPage.set(url);
-        this.announcePage();
-      });
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        map(({ urlAfterRedirects }) => pathOf(urlAfterRedirects)),
-        pairwise(),
-        filter(([before, after]) => before !== after),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => this.announcePage());
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => this.follow(event));
   }
 
-  /**
-   * Without a page load, the focus would stay on a link that is gone, and a screen reader
-   * would say nothing
-   */
-  private announcePage() {
-    const focus = () => {
-      const title = document.querySelector('h1');
-      title?.setAttribute('tabindex', '-1');
-      title?.focus();
-    };
-    afterNextRender({ read: focus }, { injector: this.injector });
+  private follow(event: Event) {
+    if (event instanceof NavigationError) {
+      this.missingPage.set(event.url);
+      this.focus('h1');
+    }
+    if (event instanceof NavigationEnd || event instanceof NavigationSkipped)
+      this.missingPage.set(null);
+    if (event instanceof NavigationEnd) {
+      const path = event.urlAfterRedirects.split(/[?#]/)[0];
+      if (this.lastPath !== null && this.lastPath !== path) this.focus('h1');
+      this.lastPath = path;
+    }
   }
 }

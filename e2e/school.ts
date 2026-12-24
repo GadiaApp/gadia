@@ -61,7 +61,7 @@ export async function signIn(page: Page, login: string, password = PASSWORD) {
 
 /**
  * Checks what a machine can check: accessibility in both themes, nothing wider than the
- * smallest phone, and controls large enough for a finger.
+ * smallest phone, and controls of 44 pixels for a finger.
  */
 export async function checkScreen(page: Page) {
   const size = page.viewportSize()!;
@@ -87,9 +87,9 @@ export async function checkScreen(page: Page) {
     const isSmall = (one: Element) => {
       const target = one.closest('label') ?? one;
       const { width, height } = target.getBoundingClientRect();
-      return (
-        one.matches('button, input, .ae-button') && width > 1 && height < 24
-      );
+      const minimum = matchMedia('(pointer: coarse)').matches ? 44 : 24;
+      const isControl = one.matches('button, input, .ae-btn');
+      return isControl && width > 1 && height < minimum;
     };
     return {
       wide: shown.filter(isWide).map(nameOf),

@@ -36,7 +36,10 @@ describe('core', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
 
   const refuse = (
     url: string,
@@ -177,6 +180,37 @@ describe('core', () => {
       expect(page.reload).toHaveBeenCalledTimes(2);
     });
 
+    it('leaves a shared computer after an hour without activity', () => {
+      jasmine.clock().install().mockDate(new Date('2026-12-24T08:00:00Z'));
+      try {
+        const session = TestBed.inject(Session);
+        const body = { login: 'paul.martin', password: 'x', isShared: true };
+        session.signIn(body).subscribe();
+        http.expectOne('/api/auth/login').flush({ success: true, data: PAUL });
+        jasmine.clock().tick(50 * 60_000);
+        TestBed.inject(ApiClient).call('my_account.list_sessions').subscribe();
+        http.expectOne(SESSIONS).flush({ success: true, data: [] });
+        jasmine.clock().tick(59 * 60_000);
+        expect(page.open).not.toHaveBeenCalled();
+        jasmine.clock().tick(3 * 60_000);
+        expect(page.open).toHaveBeenCalledOnceWith('/connexion');
+        expect(session.account()).toBeNull();
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('stays on a personal computer', () => {
+      jasmine.clock().install().mockDate(new Date('2026-12-24T08:00:00Z'));
+      try {
+        start();
+        jasmine.clock().tick(5 * 3_600_000);
+        expect(page.open).not.toHaveBeenCalled();
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
     it('tells the other tabs', async () => {
       const session = start();
       const other = new BroadcastChannel(CHANNEL_NAME);
@@ -215,6 +249,8 @@ describe('core', () => {
       '/a\\b',
       '/\t/x',
       'javascript:alert(1)',
+      '/connexion?retour=/connexion',
+      '/activation',
     ];
     for (const address of refused) expect(readReturnAddress(address)).toBe('/');
   });
@@ -227,6 +263,7 @@ describe('core', () => {
     );
     expect(refused('E_TOO_MANY_ATTEMPTS', 61)).toContain('2\u00a0minutes');
     expect(refused('E_TOO_MANY_ATTEMPTS', 20)).toContain('1\u00a0minute.');
+    expect(refused('E_TOO_MANY_ATTEMPTS', 82_000)).toContain('23\u00a0heures.');
     expect(refused('E_OTHER')).toBe('Une erreur est survenue. Réessayez.');
     const weak = (rule: string) =>
       describePasswordProblem(

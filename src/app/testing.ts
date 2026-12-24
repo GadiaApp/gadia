@@ -3,6 +3,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 
 import { BrowserPage } from '@core/browser-page';
 
@@ -49,7 +50,10 @@ export class TestApp {
    * API, that only the test gives.
    */
   async settle() {
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    const router = TestBed.inject(Router);
+    do await new Promise((resolve) => setTimeout(resolve, 20));
+    while (router.currentNavigation());
+    await new Promise((resolve) => setTimeout(resolve, 20));
   }
 
   async answer(url: string, data: unknown) {

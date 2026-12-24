@@ -22,7 +22,9 @@ const PASSWORD_RULES: Record<string, string> = {
 
 const describeWait = (seconds: number) => {
   const minutes = Math.ceil(seconds / 60);
-  return `${minutes}\u00a0minute${minutes > 1 ? 's' : ''}`;
+  const [count, unit] =
+    minutes > 60 ? [Math.ceil(minutes / 60), 'heure'] : [minutes, 'minute'];
+  return `${count}\u00a0${unit}${count > 1 ? 's' : ''}`;
 };
 
 /**

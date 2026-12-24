@@ -34,9 +34,7 @@
           <button
             aeButton
             [loading]="closing() === device.id"
-            [attr.aria-label]="
-              'Déconnecter ' + describeDevice(device.userAgent)
-            "
+            [attr.aria-label]="nameButton(device)"
             (click)="close(device)"
           >
             Déconnecter

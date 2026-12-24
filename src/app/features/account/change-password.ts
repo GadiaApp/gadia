@@ -20,6 +20,10 @@ import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure, describePasswordProblem } from '@core/error-messages';
 import { Session } from '@core/session';
 
+const WRONG = 'Ce mot de passe est incorrect.';
+const MAYBE_CHANGED =
+  'Ce mot de passe est incorrect. Il a peut-être déjà été changé\u00a0: essayez avec le nouveau.';
+
 @Component({
   selector: 'gadia-change-password',
   imports: [
@@ -94,6 +98,8 @@ export class ChangePassword {
   protected readonly problem = signal('');
   protected readonly currentError = signal('');
   protected readonly newError = signal('');
+  /** The answer of the last change never came: it may have been made */
+  private isAnswerLost = false;
   private readonly passwords = viewChildren(AePassword);
 
   protected submit() {
@@ -111,6 +117,7 @@ export class ChangePassword {
     this.api.call('my_account.change_password', { body }).subscribe({
       next: () => {
         this.sending.set(false);
+        this.isAnswerLost = false;
         this.form.reset();
         this.done.set(true);
         this.changed.emit();
@@ -125,8 +132,9 @@ export class ChangePassword {
     const weakness = describePasswordProblem(failure);
     if (weakness) this.showErrors('', weakness);
     else if (failure.code === 'E_WRONG_CREDENTIALS')
-      this.showErrors('Ce mot de passe est incorrect.', '');
+      this.showErrors(this.isAnswerLost ? MAYBE_CHANGED : WRONG, '');
     else this.problem.set(describeFailure(failure));
+    if (failure.kind === 'unreachable') this.isAnswerLost = true;
   }
 
   private showErrors(current: string, next: string) {
