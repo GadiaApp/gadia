@@ -140,6 +140,15 @@ describe('core', () => {
       expect(session.state()).toBe('ready');
     });
 
+    it('gives no account before the last step', () => {
+      const session = TestBed.inject(Session);
+      session.load();
+      const data = { step: 'setup', firstName: 'Paul' };
+      http.expectOne('/api/auth/session').flush({ success: true, data });
+      expect(session.step()).toBe('setup');
+      expect(session.account()).toBeNull();
+    });
+
     it('does not take a silent server for a signed out person', () => {
       const session = TestBed.inject(Session);
       session.load();

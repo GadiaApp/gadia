@@ -266,6 +266,7 @@ describe('second step', () => {
         ?.click();
       await app.settle();
       app.http.expectNone(PROOF);
+      app.http.expectNone(RENEW);
       expect(app.text()).not.toContain('Cette action est protégée');
       await app.click('Nouveaux codes de secours');
       await app.click('Créer les codes');
