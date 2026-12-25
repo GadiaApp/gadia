@@ -31,12 +31,18 @@ import {
 import { EMPTY, expand, map, reduce, Subscription } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
-import { CodeSheets, Person } from '@core/code-sheets';
+import { CodeSheets } from '@core/code-sheets';
 import { describeFailure } from '@core/error-messages';
 import { PageLayout } from '@shared/page-layout';
 import { ACCOUNT_STATES, listedName, stateOf } from '@shared/person-name';
-import { ROLE_NAMES } from '@shared/roles';
 import { isWideScreen } from '@shared/wide-screen';
+
+import {
+  describeFunction,
+  describeLinks,
+  describeType,
+  ListedPerson,
+} from './person-texts';
 
 const PER_PAGE = 50;
 const TYPING_MS = 250;
@@ -103,11 +109,16 @@ export class People {
   protected readonly states = Object.entries(ACCOUNT_STATES);
   protected readonly columns: TableColumn[] = [
     { key: 'name', label: 'Nom' },
-    { key: 'roles', label: 'Rôle' },
+    { key: 'type', label: 'Type' },
+    { key: 'function', label: 'Classe ou fonction' },
     { key: 'account', label: 'Compte' },
+    { key: 'links', label: 'Liens' },
   ];
   protected readonly listedName = listedName;
   protected readonly stateOf = stateOf;
+  protected readonly describeType = describeType;
+  protected readonly describeFunction = describeFunction;
+  protected readonly describeLinks = describeLinks;
 
   protected readonly groups = signal<Response<'groups.index'>>([]);
 
@@ -117,7 +128,9 @@ export class People {
   protected readonly problem = signal('');
 
   /** Kept from one page of the list to another */
-  protected readonly chosen = signal<ReadonlyMap<string, Person>>(new Map());
+  protected readonly chosen = signal<ReadonlyMap<string, ListedPerson>>(
+    new Map(),
+  );
   protected readonly chosenIds = computed(() => [...this.chosen().keys()]);
   protected readonly gathering = signal(false);
   protected readonly confirming = signal(false);
@@ -223,13 +236,21 @@ export class People {
     });
   }
 
+  /** On a phone, the same details on one line */
+  protected summarise(person: ListedPerson) {
+    return [describeType, describeFunction, describeLinks]
+      .map((describe) => describe(person))
+      .filter(Boolean)
+      .join(' – ');
+  }
+
   protected choose(ids: string[]) {
     const here = new Map(this.found()?.people.map((one) => [one.id, one]));
     const chosen = ids.map((id) => this.chosen().get(id) ?? here.get(id)!);
     this.keep(chosen);
   }
 
-  protected toggle(person: Person, isChosen: boolean) {
+  protected toggle(person: ListedPerson, isChosen: boolean) {
     const others = this.chosenIds().filter((id) => id !== person.id);
     this.choose(isChosen ? [...others, person.id] : others);
   }
@@ -244,7 +265,7 @@ export class People {
           page * PER_PAGE < total ? this.ask(++page) : EMPTY,
         ),
         map(({ people }) => people),
-        reduce((all, people) => [...all, ...people], [] as Person[]),
+        reduce((all, people) => [...all, ...people], [] as ListedPerson[]),
       )
       .subscribe({
         next: (people) => {
@@ -277,11 +298,7 @@ export class People {
     this.router.navigateByUrl('/personnes/codes');
   }
 
-  protected describeRoles({ roles }: Person) {
-    return roles.map((role) => ROLE_NAMES[role]).join(', ') || 'Aucun';
-  }
-
-  private keep(people: Person[]) {
+  private keep(people: ListedPerson[]) {
     this.chosen.set(new Map(people.map((one) => [one.id, one])));
   }
 }
