@@ -14,11 +14,19 @@ import { PageLayout } from '@shared/page-layout';
 import { SCHOOL_PAGES } from '@shared/pages';
 import { ROLE_NAMES } from '@shared/roles';
 
+import { RecoveryNotice } from './recovery-notice';
 import { RoleAlerts } from './role-alerts';
 
 @Component({
   selector: 'gadia-home',
-  imports: [AeBadge, AeButton, PageLayout, RoleAlerts, RouterLink],
+  imports: [
+    AeBadge,
+    AeButton,
+    PageLayout,
+    RecoveryNotice,
+    RoleAlerts,
+    RouterLink,
+  ],
   template: `
     <gadia-page-layout>
       @if (session.account(); as account) {
@@ -26,6 +34,7 @@ import { RoleAlerts } from './role-alerts';
           <h1 class="ae-pagehead__title">Bonjour {{ account.firstName }}</h1>
           <p class="ae-body ae-muted">{{ today }}</p>
         </div>
+        <gadia-recovery-notice />
         @if (abilities.can('log.read')) {
           <gadia-role-alerts />
         }

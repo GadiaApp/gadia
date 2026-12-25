@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -17,8 +18,9 @@ import {
   AeLink,
   AePassword,
 } from '@gadia/aether-ui';
+import { Subscription } from 'rxjs';
 
-import { ApiFailure } from '@core/api-client';
+import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure, describePasswordProblem } from '@core/error-messages';
 import { PasswordLink } from '@core/password-link';
 import { Session } from '@core/session';
@@ -54,14 +56,19 @@ const MAYBE_CHANGED =
       @if (problem()) {
         <ae-banner tone="danger">{{ problem() }}</ae-banner>
       }
-      @if (link.token()) {
-        <p>Vos autres appareils seront déconnectés.</p>
+      @if (login()) {
+        <p>
+          Choisissez le mot de passe du compte
+          <strong class="ae-strong break-words">{{ login() }}</strong>. Ses
+          autres appareils seront déconnectés.
+        </p>
         <form
           class="flex flex-col gap-5"
           novalidate
           [formGroup]="form"
           (ngSubmit)="submit()"
         >
+          <input hidden type="text" autocomplete="username" [value]="login()" />
           <ae-field
             label="Nouveau mot de passe"
             help="12 caractères au moins. Une phrase courte convient très bien."
@@ -87,6 +94,20 @@ const MAYBE_CHANGED =
             Changer le mot de passe
           </button>
         </form>
+      } @else if (link.token()) {
+        @if (problem()) {
+          <button
+            aeButton
+            block
+            variant="primary"
+            type="button"
+            (click)="check()"
+          >
+            Réessayer
+          </button>
+        } @else {
+          <p role="status">Vérification du lien…</p>
+        }
       } @else {
         @if (!problem()) {
           <p>{{ withoutLink }}</p>
@@ -103,10 +124,15 @@ const MAYBE_CHANGED =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewPassword {
+  private readonly api = inject(ApiClient);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly focus = injectFocus();
   protected readonly link = inject(PasswordLink);
+
+  /** Of the account that the link opens, once the link is checked */
+  protected readonly login = signal('');
+  private checking?: Subscription;
 
   /** The answer of the last change never came: it may have been made */
   private isAnswerLost = false;
@@ -125,9 +151,27 @@ export class NewPassword {
     effect(() => {
       if (!this.link.token()) return;
       this.isAnswerLost = false;
-      this.problem.set('');
+      untracked(() => this.check());
     });
-    inject(DestroyRef).onDestroy(() => this.link.token.set(null));
+    inject(DestroyRef).onDestroy(() => {
+      this.checking?.unsubscribe();
+      this.link.token.set(null);
+    });
+  }
+
+  /** Tells whose account it is: a link sent by somebody else must not pass for one's own */
+  protected check() {
+    const token = this.link.token();
+    if (!token) return;
+    this.login.set('');
+    this.problem.set('');
+    this.checking?.unsubscribe();
+    this.checking = this.api
+      .call('password_reset.check', { body: { token } })
+      .subscribe({
+        next: ({ login }) => this.login.set(login),
+        error: (failure: ApiFailure) => this.fail(failure),
+      });
   }
 
   protected submit() {
@@ -141,7 +185,10 @@ export class NewPassword {
     this.problem.set('');
     this.session.resetPassword({ token, ...choice }).subscribe({
       next: () => this.router.navigateByUrl('/'),
-      error: (failure: ApiFailure) => this.fail(failure),
+      error: (failure: ApiFailure) => {
+        this.fail(failure);
+        if (failure.kind === 'unreachable') this.isAnswerLost = true;
+      },
     });
   }
 
@@ -153,9 +200,9 @@ export class NewPassword {
       this.password()?.focus();
     } else if (failure.code === 'E_WRONG_LINK') {
       this.problem.set(this.isAnswerLost ? MAYBE_CHANGED : EXPIRED);
+      this.login.set('');
       this.link.token.set(null);
       this.focus('h1');
     } else this.problem.set(describeFailure(failure));
-    if (failure.kind === 'unreachable') this.isAnswerLost = true;
   }
 }

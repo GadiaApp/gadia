@@ -8,6 +8,7 @@ import { PAUL, TestApp } from './testing';
 
 const SESSION = '/api/auth/session';
 const FORGOTTEN = '/api/auth/password/forgotten';
+const CHECK = '/api/auth/password/check';
 const RESET = '/api/auth/password/reset';
 const RECOVERY = '/api/account/recovery-email';
 const CONFIRM = '/api/account/recovery-email/confirm';
@@ -46,6 +47,11 @@ describe('recovery', () => {
   const startSignedOut = async (url: string) => {
     await app.refuse(SESSION, 401, 'E_SIGNED_OUT');
     await go(url);
+  };
+
+  const signedIn = async () => {
+    await app.answer(SESSION, PAUL);
+    await app.answer(RECOVERY, NONE);
   };
 
   beforeEach(() => {
@@ -97,6 +103,14 @@ describe('recovery', () => {
   });
 
   describe('new password', () => {
+    const openLink = async (url = LINK) => {
+      await go(url);
+      await app.answer(CHECK, { login: 'paul.martin' });
+    };
+    const openSignedOut = async () => {
+      await startSignedOut(LINK);
+      await app.answer(CHECK, { login: 'paul.martin' });
+    };
     const choose = async () => {
       app.type('Nouveau mot de passe', SENTENCE);
       await app.click('Changer le mot de passe');
@@ -104,7 +118,7 @@ describe('recovery', () => {
 
     it('takes the link out of the address, then opens the account', async () => {
       const log = spyOn(console, 'log');
-      await startSignedOut(LINK);
+      await openSignedOut();
       expect(address()).toBe('/nouveau-mot-de-passe');
       expect(app.title()).toBe('Nouveau mot de passe');
       const kept = JSON.stringify([
@@ -127,17 +141,18 @@ describe('recovery', () => {
       sent.flush({ success: true, data: PAUL });
       await app.settle();
       expect(address()).toBe('/');
+      await app.answer(RECOVERY, NONE);
     });
 
     it('asks for the code of the phone afterwards', async () => {
-      await startSignedOut(LINK);
+      await openSignedOut();
       await choose();
       await app.answer(RESET, { step: 'code' });
       expect(address()).toBe('/verification');
     });
 
     it('keeps the link after a password refused', async () => {
-      await startSignedOut(LINK);
+      await openSignedOut();
       await app.click('Changer le mot de passe');
       expect(app.text()).toContain('Choisissez un mot de passe.');
       await choose();
@@ -148,10 +163,11 @@ describe('recovery', () => {
       expect(again.request.body.token).toBe(TOKEN);
       again.flush({ success: true, data: PAUL });
       await app.settle();
+      await app.answer(RECOVERY, NONE);
     });
 
     it('goes back to the request when the link no longer works', async () => {
-      await startSignedOut(LINK);
+      await openSignedOut();
       await choose();
       await app.refuse(RESET, 401, 'E_WRONG_LINK');
       expect(app.text()).toContain('Ce lien ne marche plus.');
@@ -161,7 +177,7 @@ describe('recovery', () => {
     });
 
     it('does not say that the link failed when it may have worked', async () => {
-      await startSignedOut(LINK);
+      await openSignedOut();
       await choose();
       await app.cut(RESET);
       await choose();
@@ -172,26 +188,82 @@ describe('recovery', () => {
     it('needs a link, and takes the last one opened', async () => {
       await startSignedOut('/nouveau-mot-de-passe');
       expect(app.text()).toContain('Ouvrez de nouveau le lien');
-      await go(LINK);
-      await go('/nouveau-mot-de-passe#another');
+      await openLink();
+      await openLink('/nouveau-mot-de-passe#another');
       expect(address()).toBe('/nouveau-mot-de-passe');
       await choose();
       const sent = app.http.expectOne(RESET);
       expect(sent.request.body.token).toBe('another');
       sent.flush({ success: true, data: PAUL });
       await app.settle();
+      await app.answer(RECOVERY, NONE);
     });
 
     it('works while somebody else is signed in', async () => {
-      await app.answer(SESSION, PAUL);
-      await go(LINK);
+      await signedIn();
+      await openLink();
       expect(app.title()).toBe('Nouveau mot de passe');
+    });
+
+    it('says whose account it is before the choice', async () => {
+      await startSignedOut(LINK);
+      expect(() => app.field('Nouveau mot de passe')).toThrow();
+      const sent = app.http.expectOne(CHECK);
+      expect(sent.request.body).toEqual({ token: TOKEN });
+      sent.flush({ success: true, data: { login: 'paul.martin' } });
+      await app.settle();
+      expect(app.text()).toContain('compte paul.martin');
+      expect(app.field('Nouveau mot de passe')).toBeTruthy();
+    });
+
+    it('says at once that a link no longer works', async () => {
+      await startSignedOut(LINK);
+      await app.refuse(CHECK, 401, 'E_WRONG_LINK');
+      expect(app.text()).toContain('Ce lien ne marche plus.');
+      expect(() => app.field('Nouveau mot de passe')).toThrow();
+      expect(app.button('Demander un autre lien')).toBeTruthy();
+    });
+
+    it('checks the link again after a cut', async () => {
+      await startSignedOut(LINK);
+      await app.cut(CHECK);
+      expect(app.text()).toContain('Gadia ne répond pas');
+      await app.click('Réessayer');
+      await app.answer(CHECK, { login: 'paul.martin' });
+      expect(app.field('Nouveau mot de passe')).toBeTruthy();
+    });
+  });
+
+  describe('home', () => {
+    const openHome = async (state: object) => {
+      await app.answer(SESSION, PAUL);
+      await go('/');
+      await app.answer(RECOVERY, state);
+    };
+
+    it('shows an address added a few days ago', async () => {
+      await openHome({ ...KEPT, usableFrom: FUTURE });
+      expect(app.text()).toContain('paul@example.org');
+      expect(app.text()).toContain('Si ce n’est pas vous');
+    });
+
+    it('says nothing of an address that is already usable', async () => {
+      await openHome(KEPT);
+      expect(app.text()).not.toContain('paul@example.org');
+    });
+
+    it('stays as it is without an answer', async () => {
+      await app.answer(SESSION, PAUL);
+      await go('/');
+      await app.cut(RECOVERY);
+      expect(app.text()).toContain('Vos accès');
+      expect(app.text()).not.toContain('Gadia ne répond pas');
     });
   });
 
   describe('address of the account', () => {
     const open = async (state: object) => {
-      await app.answer(SESSION, PAUL);
+      await signedIn();
       await go('/compte');
       for (const url of [MFA, DEVICES, EVENTS]) app.http.expectOne(url);
       await app.answer(RECOVERY, state);
@@ -296,7 +368,7 @@ describe('recovery', () => {
     });
 
     it('can be read again after a cut', async () => {
-      await app.answer(SESSION, PAUL);
+      await signedIn();
       await go('/compte');
       for (const url of [MFA, DEVICES, EVENTS]) app.http.expectOne(url);
       await app.cut(RECOVERY);

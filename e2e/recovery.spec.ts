@@ -39,6 +39,11 @@ test('chooses another password with a link received by mail', async ({
     await page.keyboard.type(code.replace(/\s/, ''));
     await expect(page.getByText(/Utilisable à partir du/)).toBeVisible();
     await checkScreen(page);
+    await page.goto('/');
+    await expect(
+      page.getByText('Nouvelle adresse de récupération'),
+    ).toBeVisible();
+    await checkScreen(page);
     await signOut(page);
 
     ageRecoveryAddress(login, 8);
@@ -71,6 +76,7 @@ test('chooses another password with a link received by mail', async ({
       ]),
     );
     expect(kept).not.toContain(token);
+    await expect(page.getByText(`compte ${login}`)).toBeVisible();
     await checkScreen(page);
     await page.getByLabel('Nouveau mot de passe').fill(NEXT);
     await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
@@ -89,8 +95,6 @@ test('chooses another password with a link received by mail', async ({
     await signOut(page);
 
     await page.goto(link);
-    await page.getByLabel('Nouveau mot de passe').fill(NEXT);
-    await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
     await expect(page.getByText(/Ce lien ne marche plus/)).toBeVisible();
     await checkScreen(page);
     await page.getByRole('link', { name: 'Demander un autre lien' }).click();

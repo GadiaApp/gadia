@@ -33,6 +33,7 @@ const ROUTES = {
   'mfa.renew_backup_codes': ['POST', '/api/account/mfa/backup-codes'],
   'mfa.remove': ['DELETE', '/api/account/mfa'],
   'password_reset.ask': ['POST', '/api/auth/password/forgotten'],
+  'password_reset.check': ['POST', '/api/auth/password/check'],
   'password_reset.reset': ['POST', '/api/auth/password/reset'],
   'activation.check': ['POST', '/api/auth/activation/check'],
   'activation.activate': ['POST', '/api/auth/activation'],
