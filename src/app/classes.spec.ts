@@ -236,7 +236,10 @@ describe('Classes', () => {
     app.answer('/api/years/now/groups', { pupils: 90, groups });
 
   beforeEach(() => (app = new TestApp()));
+  const teachersRequest = /^\/api\/subjects\/[^/]+\/teachers$/;
+
   afterEach(() => {
+    app.http.match(({ url }) => teachersRequest.test(url));
     app.http.verify();
     app.element.remove();
     localStorage.clear();
@@ -743,7 +746,69 @@ describe('Classes', () => {
       await app.settle();
       await inWindow(name);
     };
-    const NEWCOMER = { ...ENZO, subjects: [], isNew: true };
+    const NEWCOMER = { ...ENZO, subjects: [], isNew: true, origin: null };
+
+    it('offers the teachers of the subject without a search', async () => {
+      await openPanel('Choisir un professeur, Physique-chimie');
+      await app.answer('/api/subjects/s-c2/teachers', [
+        { ...FAURE, subjects: ['Physique-chimie'], isNew: false, origin: null },
+        { ...ENZO, subjects: [], isNew: false, origin: null },
+      ]);
+      expect(windowText()).toContain('Professeurs de cette matière');
+      await inWindow('Faure Hélène Enseigne Physique-chimie');
+      expect(windowText()).toContain('Titulaire, toute l’année');
+      await inWindow('Ajouter un professeur');
+      expect(windowText()).not.toContain('Faure Hélène');
+      expect(windowText()).toContain('Rey Enzo');
+    });
+
+    it('asks again before a guardian becomes a teacher', async () => {
+      await openPanel('Choisir un professeur, Physique-chimie');
+      await pick(
+        'rey',
+        [{ ...NEWCOMER, origin: 'guardian' }],
+        'Rey Enzo Parent d’élève, ne travaille pas ici',
+      );
+      expect(windowText()).toContain('Enzo Rey est parent d’élève');
+      await inWindow('Enregistrer');
+      expect(windowText()).toContain('Confirmez d’abord');
+      app.http.expectNone('/api/courses/c2');
+      const box = [
+        ...app.element.querySelectorAll<HTMLInputElement>(
+          'dialog[open] input[type="checkbox"]',
+        ),
+      ];
+      box[0].click();
+      await app.settle();
+      await inWindow('Enregistrer');
+      expect((await accept('/api/courses/c2')).teachers).toEqual([
+        { teacherId: 'p3' },
+      ]);
+      await app.answer('/api/groups/g2', SHEET);
+    });
+
+    it('asks again for each other person', async () => {
+      await openPanel('Choisir un professeur, Physique-chimie');
+      await pick(
+        'rey',
+        [{ ...NEWCOMER, origin: 'former_pupil' }],
+        'Rey Enzo Ancien élève, ne travaille pas ici',
+      );
+      const box = () =>
+        app.element.querySelector<HTMLInputElement>(
+          'dialog[open] input[type="checkbox"]',
+        )!;
+      box().click();
+      await app.settle();
+      expect(box().checked).toBeTrue();
+      await inWindow('Ajouter un professeur');
+      await pick(
+        'fau',
+        [{ ...FAURE, subjects: [], isNew: true, origin: 'guardian' }],
+        'Faure Hélène Parent d’élève, ne travaille pas ici',
+      );
+      expect(box().checked).toBeFalse();
+    });
 
     it('creates one without a teacher', async () => {
       await openPanel('Créer un enseignement');
@@ -1116,6 +1181,28 @@ describe('Classes', () => {
         expect(() => app.button('Modifier la matière')).toThrow();
         await go('/enseignements');
         expect(() => app.button('Créer une matière')).toThrow();
+      });
+
+      it('chooses the teachers of a subject', async () => {
+        await openPage('/enseignements?matiere=s-en');
+        const url = '/api/subjects/s-en/teachers';
+        const row = { subjects: [], isNew: false, origin: null };
+        await app.answer(url, [{ ...FAURE, ...row }]);
+        expect(app.text()).toContain('Professeurs de la matière');
+        expect(app.text()).toContain('Hélène Faure');
+        await app.click('Choisir les professeurs');
+        expect(windowText()).toContain('ne donne accès à aucun élève');
+        await pick(
+          'rey',
+          [{ ...ENZO, ...row }],
+          'Rey Enzo N’enseigne pas encore cette année',
+        );
+        app.button('Retirer Hélène Faure').click();
+        await app.settle();
+        await inWindow('Enregistrer');
+        expect(await accept(url)).toEqual({ teacherIds: ['p3'] });
+        await app.answer(url, [{ ...ENZO, ...row }]);
+        expect(app.text()).toContain('Enzo Rey');
       });
 
       it('goes back to the subjects when the address names none of them', async () => {

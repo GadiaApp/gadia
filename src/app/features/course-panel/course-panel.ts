@@ -15,6 +15,7 @@ import {
   AeAvatar,
   AeBanner,
   AeButton,
+  AeCheckbox,
   AeField,
   AeFooter,
   AeIcon,
@@ -29,16 +30,15 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { SchoolYear, yearName } from '@core/school-years';
-import { Course } from '@shared/course-texts';
+import { Course, describeFound, FoundTeacher } from '@shared/course-texts';
 import { dayWithin, formatSpan, today } from '@shared/dates';
 import { readHours, writeHours } from '@shared/hours';
 import { NameSearch } from '@shared/name-search';
-import { nameOf } from '@shared/person-name';
+import { listedName, nameOf } from '@shared/person-name';
 import { listed } from '@shared/texts';
 
 import {
   describeRole,
-  FoundTeacher,
   Member,
   placeInYear,
   readTeam,
@@ -59,6 +59,7 @@ type Search = 'teacher' | 'substitute';
     AeAvatar,
     AeBanner,
     AeButton,
+    AeCheckbox,
     AeField,
     AeFooter,
     AeIcon,
@@ -91,6 +92,7 @@ export class CoursePanel {
   readonly closed = output<void>();
 
   protected readonly nameOf = nameOf;
+  protected readonly listedName = listedName;
 
   /** The version that is being changed */
   private readonly base = linkedSignal(() => this.course());
@@ -150,6 +152,42 @@ export class CoursePanel {
         .map(({ person }) => nameOf(person)),
     ),
   );
+
+  /** Guardians and former pupils, whom nobody should choose by mistake */
+  protected readonly unusual = computed(() =>
+    this.team().flatMap(({ person, origin }) =>
+      origin
+        ? [
+            `${nameOf(person)} est ${origin === 'guardian' ? 'parent d’élève' : 'un ancien élève'}`,
+          ]
+        : [],
+    ),
+  );
+  protected readonly isConfirmed = linkedSignal({
+    source: () => this.unusual().join(),
+    computation: () => false,
+  });
+
+  /** Stays true: closing the search does not make the page read them again */
+  private readonly hasSearched = linkedSignal<boolean, boolean>({
+    source: () => this.search() !== null,
+    computation: (isOpen, previous) => isOpen || !!previous?.value,
+  });
+
+  /** Teachers of the subject */
+  private readonly colleagues = signal<FoundTeacher[]>([]);
+  protected readonly suggested = computed(() => {
+    const whole = this.wholeYear();
+    return this.colleagues().filter(({ id }) => !whole.has(id));
+  });
+  private readonly wholeYear = computed(
+    () =>
+      new Set(
+        this.team()
+          .filter(({ isWhole }) => isWhole)
+          .map(({ person }) => person.id),
+      ),
+  );
   protected readonly periods = computed(() => {
     const [team, year] = [this.team(), this.year()];
     if (team.every(({ isWhole }) => isWhole)) return [];
@@ -178,6 +216,18 @@ export class CoursePanel {
     effect(() => {
       const { id } = this.year();
       untracked(() => this.readChoices(id));
+    });
+    effect((onCleanup) => {
+      const id = this.hasSearched() ? this.subjectId() : '';
+      this.colleagues.set([]);
+      if (!id) return;
+      const reading = this.api
+        .call('subject_teachers.show', { params: { id } })
+        .subscribe({
+          next: (teachers) => this.colleagues.set(teachers),
+          error: () => this.colleagues.set([]),
+        });
+      onCleanup(() => reading.unsubscribe());
     });
   }
 
@@ -209,22 +259,21 @@ export class CoursePanel {
 
   /** Nobody can teach the same course twice on the same day */
   protected readonly findTeachers = (search: string) => {
-    const whole = new Set(
-      this.team()
-        .filter(({ isWhole }) => isWhole)
-        .map(({ person }) => person.id),
-    );
+    const whole = this.wholeYear();
     return this.api
       .call('teachers.index', { query: { search } })
       .pipe(map((people) => people.filter(({ id }) => !whole.has(id))));
   };
 
-  protected readonly describeTeacher = ({ subjects }: FoundTeacher) =>
-    subjects.length
-      ? `Enseigne ${listed(subjects)}`
-      : 'N’enseigne pas encore cette année';
+  protected readonly describeTeacher = describeFound;
 
-  protected addMember({ id, firstName, lastName, isNew }: FoundTeacher) {
+  protected addMember({
+    id,
+    firstName,
+    lastName,
+    isNew,
+    origin,
+  }: FoundTeacher) {
     const isWhole = this.search() === 'teacher';
     const { startsOn } = this.year();
     const member: Member = {
@@ -232,6 +281,7 @@ export class CoursePanel {
       isWhole,
       isOver: false,
       isNew,
+      origin,
       startsOn: isWhole ? startsOn : dayWithin(this.year()),
       endsOn: '',
     };
@@ -268,6 +318,8 @@ export class CoursePanel {
       return 'Choisissez le premier jour du remplaçant.';
     if (team.some(({ startsOn, endsOn }) => endsOn && endsOn < startsOn))
       return 'Le dernier jour est avant le premier.';
+    if (this.unusual().length && !this.isConfirmed())
+      return 'Confirmez d’abord le choix du professeur.';
     return '';
   }
 

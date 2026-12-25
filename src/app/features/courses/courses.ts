@@ -44,6 +44,7 @@ import { YearStrip } from '@shared/year-strip';
 import { CoursePanel } from '../course-panel/course-panel';
 import { LevelHours } from './level-hours';
 import { SavedSubject, SubjectForm } from './subject-form';
+import { SubjectTeachers } from './subject-teachers';
 
 const WITHOUT_TEACHER = 'sans';
 const RETIRED = 'retirees';
@@ -98,6 +99,7 @@ interface TaughtSubject {
     PageLayout,
     RouterLink,
     SubjectForm,
+    SubjectTeachers,
     YearSelect,
     YearStrip,
   ],
