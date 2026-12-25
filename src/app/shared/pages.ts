@@ -43,7 +43,7 @@ export const SCHOOL_PAGES: PageEntry[] = [
     group: 'Établissement',
     icon: 'book-open',
     label: 'Enseignements',
-    detail: 'Choisissez qui enseigne chaque matière, et à quelles classes.',
+    detail: 'Choisissez qui enseigne chaque matière, dans chaque classe.',
     button: 'Voir les enseignements',
     isOpen: (abilities) => abilities.can('class.manage'),
   },

@@ -84,6 +84,9 @@ export class CoursePanel {
   /** The class from which it is created */
   readonly firstGroup = input<Group | null>(null);
 
+  /** The subject from which it is created */
+  readonly firstSubjectId = input('');
+
   /** Gives the sentence that says what is done */
   readonly saved = output<string>();
   readonly closed = output<void>();
@@ -93,7 +96,7 @@ export class CoursePanel {
   /** The version that is being changed */
   private readonly base = linkedSignal(() => this.course());
   protected readonly subjectId = linkedSignal(
-    () => this.base()?.subject.id ?? '',
+    () => this.base()?.subject.id ?? this.firstSubjectId(),
   );
   protected readonly groups = linkedSignal<Group[]>(() => {
     const first = this.firstGroup();

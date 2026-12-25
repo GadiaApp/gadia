@@ -893,22 +893,89 @@ describe('Classes', () => {
       expect(() => app.button('Créer un enseignement')).toThrow();
     });
 
-    it('lists those of the year', async () => {
-      await signIn(JADE);
-      await go('/enseignements');
-      await app.answer('/api/years/now/courses', COURSES);
-      expect(app.title()).toBe('Enseignements');
-      expect(app.text()).toContain('3 enseignements, 1 sans professeur');
-      expect(lines().length).toBe(3);
-      await search('faure');
-      expect(lines().length).toBe(1);
-      await search('');
-      await choose('Professeurs', 'sans');
-      expect(address()).toBe('/enseignements?voir=sans');
-      expect(lines().length).toBe(1);
-      await app.click('Choisir un professeur, Physique-chimie, 2de B');
-      await fillPanel();
-      expect(windowText()).toContain('Physique-chimie');
+    describe('page', () => {
+      const ENGLISH = {
+        id: 's-en',
+        name: 'Anglais',
+        shortName: 'Ang',
+        colour: 5,
+      };
+      const place = (id: string, name: string) => ({ id, kind: 'class', name });
+      const YEAR_COURSES = [
+        course('e1', '', {
+          subject: ENGLISH,
+          groups: [place('g2', '2de B')],
+        }),
+        course('e2', '', {
+          subject: ENGLISH,
+          groups: [place('g1', '2de A')],
+          teachers: [teaching(FAURE, '2020-09-01', null)],
+        }),
+        COURSES[1],
+      ];
+      const openPage = async (url = '/enseignements') => {
+        await signIn(JADE);
+        await go(url);
+        await app.answer('/api/subjects', [
+          { ...ENGLISH, code: null, isActive: true },
+          ...SUBJECTS,
+        ]);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+      };
+
+      it('shows each subject once, with its classes and its teachers', async () => {
+        await openPage();
+        expect(app.title()).toBe('Enseignements');
+        const english = lines().filter((line) => line.includes('Anglais'));
+        expect(english.length).toBe(1);
+        expect(english[0]).toContain('2 classes');
+        expect(english[0]).toContain('Hélène Faure et Claire Martin');
+        const physics = lines().find((line) => line.includes('Physique'));
+        expect(physics).toContain('1 enseignement sans professeur');
+        expect(lines().find((line) => line.includes('EPS'))).toContain(
+          'Aucune classe',
+        );
+        expect(app.text()).not.toContain('Latin');
+      });
+
+      it('finds a subject by its class or its teacher', async () => {
+        await openPage();
+        await search('faure');
+        expect(lines().length).toBe(1);
+        await search('2de b');
+        expect(lines().length).toBe(2);
+        await search('');
+        await choose('Professeurs', 'sans');
+        expect(lines().length).toBe(1);
+      });
+
+      it('opens a subject: who teaches it in each class', async () => {
+        await openPage();
+        await app.click('Anglais');
+        expect(address()).toBe('/enseignements?matiere=s-en');
+        expect(app.title()).toBe('Anglais');
+        const [first, second] = lines();
+        expect(first).toContain('2de A');
+        expect(first).toContain('Hélène Faure');
+        expect(second).toContain('2de B');
+        expect(second).toContain('Claire Martin');
+        await app.click('Modifier Anglais, 2de B');
+        await fillPanel();
+        expect(windowText()).toContain('2de B, année');
+      });
+
+      it('adds a class to the subject that is open', async () => {
+        await openPage('/enseignements?matiere=s-c3');
+        expect(app.text()).toContain('Aucune classe');
+        await app.click('Ajouter une classe ou un groupe');
+        await fillPanel();
+        expect(app.field('Matière').value).toBe('s-c3');
+      });
+
+      it('goes back to the subjects when the address names none of them', async () => {
+        await openPage('/enseignements?matiere=inconnue');
+        expect(app.title()).toBe('Enseignements');
+      });
     });
 
     it('opens from the gaps of the classes', async () => {
