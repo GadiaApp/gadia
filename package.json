@@ -2,7 +2,7 @@
   "name": "@gadia/gadia",
   "version": "0.0.1",
   "license": "AGPL-3.0-only",
-  "apiRevision": "f349370b1029d740471d2152fe5487d47319bf8b",
+  "apiRevision": "2ea41f3daf339c9e56264395f66872bfc644583d",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

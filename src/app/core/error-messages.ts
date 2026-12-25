@@ -50,6 +50,7 @@ const TEXTS: Record<string, string> = {
   E_IMAGE_SIZE: 'Cette image est trop lourde : 1 Mo au plus.',
   E_SETTING_NOT_FOUND: 'Ce réglage n’existe plus. Rechargez la page.',
   E_NAME_TAKEN: 'Ce nom est déjà pris.',
+  E_CODE_TAKEN: 'Une autre matière a déjà ce code national.',
   E_CHANGED_MEANWHILE:
     'Quelqu’un vient de changer ces informations. Rechargez la page.',
   E_IN_USE:

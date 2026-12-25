@@ -14,16 +14,30 @@
       @if (year(); as shown) {
         <gadia-year-select [year]="shown" />
       }
-      @if (isOpen()) {
-        <button
-          aeButton
-          variant="primary"
-          icon="plus"
-          (click)="editing.set({ course: null })"
-        >
-          {{
-            open() ? "Ajouter une classe ou un groupe" : "Créer un enseignement"
-          }}
+      @if (isOpen() && timed().length) {
+        <button aeButton icon="clock" (click)="isTiming.set(true)">
+          Durées par niveau
+        </button>
+      }
+      @if (open(); as subject) {
+        @if (canManage()) {
+          <button aeButton icon="pencil-simple" (click)="describe(subject.id)">
+            Modifier la matière
+          </button>
+        }
+        @if (isOpen()) {
+          <button
+            aeButton
+            variant="primary"
+            icon="plus"
+            (click)="editing.set({ course: null })"
+          >
+            Ajouter une classe ou un groupe
+          </button>
+        }
+      } @else if (canManage() && taught()) {
+        <button aeButton variant="primary" icon="plus" (click)="describe(null)">
+          Créer une matière
         </button>
       }
     </div>
@@ -35,6 +49,11 @@
     </ae-banner>
   }
   @if (open(); as subject) {
+    @if (!subject.isActive) {
+      <ae-banner tone="info">
+        Cette matière n’est plus proposée dans les nouveaux enseignements.
+      </ae-banner>
+    }
     @if (!subject.courses.length) {
       <ae-empty-state icon="book-open" heading="Aucune classe">
         Ajoutez une classe ou un groupe, puis choisissez qui y enseigne.
@@ -90,9 +109,9 @@
       </ul>
     }
   } @else if (taught(); as list) {
-    @if (!list.length) {
+    @if (!list.length && !hasRetired()) {
       <ae-empty-state icon="book-open" heading="Aucune matière">
-        Un enseignement dit quelle matière est enseignée, à qui et par qui.
+        Créez les matières de l’établissement, puis choisissez qui les enseigne.
       </ae-empty-state>
     } @else {
       <search class="flex flex-wrap items-center gap-2.5">
@@ -117,6 +136,11 @@
           >
             Sans professeur
           </option>
+          @if (hasRetired()) {
+            <option [value]="retired" [selected]="view() === retired">
+              Matières retirées
+            </option>
+          }
         </select>
       </search>
       @if (!shown().length) {
@@ -199,5 +223,20 @@
     [firstSubjectId]="open()?.id ?? ''"
     (saved)="finish($event)"
     (closed)="editing.set(null)"
+  />
+}
+@if (isTiming()) {
+  <gadia-level-hours
+    [yearId]="year()!.id"
+    [subjects]="timed()"
+    (saved)="finish($event)"
+    (closed)="isTiming.set(false)"
+  />
+}
+@if (describing(); as task) {
+  <gadia-subject-form
+    [subject]="task.subject"
+    (saved)="finishSubject($event)"
+    (closed)="describing.set(null)"
   />
 }
