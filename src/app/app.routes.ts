@@ -74,6 +74,22 @@ export const routes: Routes = [
       (await import('@features/new-password/new-password')).NewPassword,
   },
   {
+    path: 'classes',
+    title: 'Classes et groupes',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'structure.view' },
+    loadComponent: async () =>
+      (await import('@features/classes/classes')).Classes,
+  },
+  {
+    path: 'classes/:id',
+    title: 'Classe ou groupe',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'structure.view' },
+    loadComponent: async () =>
+      (await import('@features/class-sheet/class-sheet')).ClassSheet,
+  },
+  {
     path: 'personnes',
     title: 'Personnes',
     canActivate: [signedInGuard, abilityGuard],

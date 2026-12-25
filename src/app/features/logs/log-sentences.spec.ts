@@ -31,6 +31,7 @@ const access = (more: object) =>
     targetKind: 'pupil',
     targetPerson: LEA,
     targetGroup: null,
+    targetCourse: null,
     isRefused: false,
     isChange: false,
     createdAt: '2026-12-24T10:00:00.000Z',
@@ -104,6 +105,46 @@ describe('Sentences of the logs', () => {
       'Logo de l’établissement changé, par une personne supprimée',
       { kind: 'school_changed', detail: 'logo', person: null, actor: GONE },
     ],
+    [
+      'Enseignement donné à Enzo Rey : EPS | 2de A, 2de B, du 3 mars 2027 au 21 mars 2027, par Jade Brun',
+      {
+        kind: 'teaching_given',
+        detail: 'EPS | 2de A, 2de B | 2027-03-03 / 2027-03-21',
+        person: ENZO,
+        actor: JADE,
+      },
+    ],
+    [
+      'Enseignement d’Enzo Rey modifié : EPS | 2de A, à partir du 1er mars 2027, par Jade Brun',
+      {
+        kind: 'teaching_changed',
+        detail: 'EPS | 2de A | 2027-03-01',
+        person: ENZO,
+        actor: JADE,
+      },
+    ],
+    [
+      'Enseignement donné à Enzo Rey : Option | 2 | 2de | A, à partir du 1er mars 2027, par Jade Brun',
+      {
+        kind: 'teaching_given',
+        detail: 'Option | 2 | 2de | A | 2027-03-01',
+        person: ENZO,
+        actor: JADE,
+      },
+    ],
+    [
+      'Enseignement donné à Enzo Rey : EPS | 2de A | 2027-99-99, par Jade Brun',
+      {
+        kind: 'teaching_given',
+        detail: 'EPS | 2de A | 2027-99-99',
+        person: ENZO,
+        actor: JADE,
+      },
+    ],
+    [
+      'Enseignement de Léa Martin terminé, par Jade Brun',
+      { kind: 'teaching_ended', actor: JADE },
+    ],
   ];
   for (const [sentence, more] of events)
     it(sentence, () => expect(event(more)).toBe(sentence));
@@ -148,6 +189,53 @@ describe('Sentences of the logs', () => {
     [
       'Jade Brun a consulté les alertes de l’accueil',
       { action: 'log.read', targetKind: 'alerts', targetPerson: null },
+    ],
+    [
+      'Jade Brun a modifié les inscriptions des élèves de 2de B',
+      {
+        action: 'pupil.enrol',
+        isChange: true,
+        targetKind: 'group',
+        targetPerson: null,
+        targetGroup: '2de B',
+      },
+    ],
+    [
+      'Jade Brun a modifié la classe ou le groupe 2de B',
+      {
+        action: 'class.manage',
+        isChange: true,
+        targetKind: 'group',
+        targetPerson: null,
+        targetGroup: '2de B',
+      },
+    ],
+    [
+      'Jade Brun a consulté l’enseignement EPS',
+      {
+        action: 'class.manage',
+        targetKind: 'course',
+        targetPerson: null,
+        targetCourse: 'EPS',
+      },
+    ],
+    [
+      'Jade Brun a modifié un enseignement supprimé',
+      {
+        action: 'class.manage',
+        isChange: true,
+        targetKind: 'course',
+        targetPerson: null,
+      },
+    ],
+    [
+      'Jade Brun a modifié l’année, les matières ou les salles',
+      {
+        action: 'structure.manage',
+        isChange: true,
+        targetKind: 'structure',
+        targetPerson: null,
+      },
     ],
   ];
   for (const [sentence, more] of accesses)

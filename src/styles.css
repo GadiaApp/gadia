@@ -350,6 +350,18 @@ html:has(.ae-actionbar) {
 }
 
 /**
+ * Filter as wide as its longest choice, on a line of its own when there is no room.
+ */
+.gadia-filter.gadia-filter--whole {
+  flex: 1 0 auto;
+}
+@media (min-width: 48rem) {
+  .gadia-filter.gadia-filter--whole {
+    flex-grow: 0;
+  }
+}
+
+/**
  * Name that opens a file, first in its line: it looks like a title, not like a link.
  */
 .gadia-name {
@@ -405,4 +417,108 @@ html:has(.ae-actionbar) {
 }
 [data-density="compact"] .ae-table td {
   height: 53px;
+}
+
+/**
+ * Page about a year that has not started.
+ */
+.gadia-preparing {
+  background: var(--color-info-subtle);
+}
+
+/**
+ * Year that is over, above a page that only shows it.
+ */
+.gadia-strip-over {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+  color: var(--color-content);
+}
+.gadia-strip-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-inline-start: var(--space-2);
+  color: inherit;
+  font-weight: var(--weight-semibold);
+}
+@media (pointer: coarse) {
+  .gadia-strip-link {
+    min-height: 44px;
+  }
+}
+
+/**
+ * What is missing in the school, above the list that can be completed.
+ */
+.gadia-gaps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 10px var(--space-4);
+  border: var(--stroke-hairline) solid var(--color-warning-border);
+  border-radius: var(--radius-card);
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-content);
+}
+.gadia-gaps .ae-btn--secondary {
+  border-color: var(--color-warning-border);
+}
+.gadia-gaps .ae-btn[aria-pressed="true"] {
+  border-color: var(--color-warning-content);
+}
+@media (max-width: 47.99rem) {
+  .gadia-gaps {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3);
+  }
+}
+
+.gadia-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-warning-content);
+  font-weight: var(--weight-semibold);
+}
+
+/**
+ * Lines of a list on a phone, in place of a table. A line that opens a page is a link as a
+ * whole.
+ */
+.ae-card.gadia-lines {
+  gap: 0;
+}
+.gadia-lines > li + li {
+  border-top: var(--stroke-hairline) solid var(--color-border);
+}
+.gadia-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  color: inherit;
+  text-decoration: none;
+}
+.gadia-line__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/**
+ * Colour of a subject, always beside its name.
+ */
+.gadia-subject {
+  flex: none;
+  align-self: stretch;
+  width: 4px;
+  min-height: 22px;
+  border-radius: 9999px;
+  background: var(--subject);
 }

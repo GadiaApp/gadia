@@ -1,0 +1,305 @@
+<gadia-page-layout compact [preparing]="year()?.state === 'upcoming'">
+  @if (year(); as shown) {
+    <gadia-year-strip gadiaStrip [year]="shown" />
+  }
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Classes et groupes</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">
+        @if (overview(); as list) {
+          {{ countKinds(list.groups) }}, {{ counted(list.pupils, "élève") }}
+        }
+      </p>
+    </div>
+    @if (year()) {
+      <select
+        #yearField
+        aeInput
+        class="w-full md:w-[15rem]"
+        aria-label="Année scolaire"
+        (change)="chooseYear(yearField.value)"
+      >
+        @for (one of years.all(); track one.id) {
+          <option [value]="one.id" [selected]="one.id === year()?.id">
+            {{ describeYear(one) }}
+          </option>
+        }
+      </select>
+    }
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="retry()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (overview(); as list) {
+    @if (gaps().pupils.length || gaps().courses.length) {
+      <section class="gadia-gaps" aria-label="Ce qui manque">
+        <span class="ae-ui ae-strong">À compléter</span>
+        @if (gaps().pupils.length; as total) {
+          <button
+            aeButton
+            size="sm"
+            icon="warning"
+            [attr.aria-pressed]="shownGap() === 'pupils'"
+            (click)="filter('voir', shownGap() === 'pupils' ? null : 'eleves')"
+          >
+            {{ counted(total, "élève") }} sans classe
+          </button>
+        }
+        @if (gaps().courses.length; as total) {
+          <button
+            aeButton
+            size="sm"
+            icon="warning"
+            [attr.aria-pressed]="shownGap() === 'courses'"
+            (click)="
+              filter('voir', shownGap() === 'courses' ? null : 'enseignements')
+            "
+          >
+            {{ counted(total, "enseignement") }} sans professeur
+          </button>
+        }
+        @if (shownGap()) {
+          <button
+            aeButton
+            variant="quiet"
+            size="sm"
+            (click)="filter('voir', null)"
+          >
+            Revenir aux classes
+          </button>
+        }
+      </section>
+    }
+    @if (shownGap() === "pupils") {
+      <section class="flex flex-col gap-2">
+        <h2 class="ae-heading">
+          {{ counted(gaps().pupils.length, "élève") }} sans classe
+        </h2>
+        @if (isWide()) {
+          <ae-data-table
+            label="Élèves sans classe"
+            [columns]="pupilColumns"
+            [rows]="gaps().pupils"
+          >
+            <ng-template aeCell="name" let-pupil
+              ><strong>{{ listedName(pupil) }}</strong></ng-template
+            >
+            <ng-template aeCell="birthDate" let-pupil>{{
+              pupil.birthDate ? formatDay(pupil.birthDate) : ""
+            }}</ng-template>
+            <ng-template aeCell="groups" let-pupil>{{
+              listed(pupil.groups) || "Aucun"
+            }}</ng-template>
+          </ae-data-table>
+        } @else {
+          <ul
+            class="ae-card ae-card--flush gadia-lines"
+            aria-label="Élèves sans classe"
+          >
+            @for (pupil of gaps().pupils; track pupil.id) {
+              <li class="gadia-line">
+                <span class="gadia-line__text">
+                  <strong>{{ listedName(pupil) }}</strong>
+                  @if (pupil.birthDate; as day) {
+                    <span class="ae-small ae-muted"
+                      >Né le {{ formatDay(day) }}</span
+                    >
+                  }
+                  <span class="ae-small ae-muted">{{
+                    listed(pupil.groups)
+                  }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else if (shownGap() === "courses") {
+      <section class="flex flex-col gap-2">
+        <h2 class="ae-heading">
+          {{ counted(gaps().courses.length, "enseignement") }} sans professeur
+        </h2>
+        @if (isWide()) {
+          <ae-data-table
+            label="Enseignements sans professeur"
+            [columns]="courseColumns"
+            [rows]="gaps().courses"
+          >
+            <ng-template aeCell="subject" let-course
+              ><strong>{{ course.subject.name }}</strong></ng-template
+            >
+            <ng-template aeCell="groups" let-course>
+              <span class="flex flex-wrap gap-x-3">
+                @for (group of course.groups; track group.id) {
+                  <a class="gadia-name" [routerLink]="['/classes', group.id]">{{
+                    group.name
+                  }}</a>
+                }
+              </span>
+            </ng-template>
+            <ng-template aeCell="hours" let-course>{{
+              formatHours(course.weeklyMinutes)
+            }}</ng-template>
+          </ae-data-table>
+        } @else {
+          <ul
+            class="ae-card ae-card--flush gadia-lines"
+            aria-label="Enseignements sans professeur"
+          >
+            @for (course of gaps().courses; track course.id) {
+              <li class="gadia-line">
+                <span class="gadia-line__text">
+                  <strong>{{ course.subject.name }}</strong>
+                  <span class="ae-small ae-muted flex flex-wrap gap-x-3">
+                    @for (group of course.groups; track group.id) {
+                      <a
+                        class="gadia-name"
+                        [routerLink]="['/classes', group.id]"
+                        >{{ group.name }}</a
+                      >
+                    }
+                    {{ formatHours(course.weeklyMinutes) }}
+                  </span>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else if (!list.groups.length) {
+      <ae-empty-state icon="chalkboard-teacher" heading="Aucune classe">
+        Les classes et les groupes de cette année s’afficheront ici.
+      </ae-empty-state>
+    } @else {
+      <search class="flex flex-wrap items-center gap-2.5">
+        <ae-search-field
+          class="min-w-0 flex-[1_1_16rem]"
+          label="Chercher une classe, un groupe ou un professeur"
+          placeholder="Classe, groupe ou professeur"
+          [value]="search()"
+          (valueChange)="search.set($event ?? '')"
+        />
+        <select
+          #levelField
+          aeInput
+          class="gadia-filter gadia-filter--whole"
+          aria-label="Niveau"
+          (change)="filter('niveau', levelField.value)"
+        >
+          <option value="">Tous les niveaux</option>
+          @for (one of levels(); track one.id) {
+            <option [value]="one.id" [selected]="one.id === levelId()">
+              {{ one.name }}
+            </option>
+          }
+        </select>
+        <select
+          #kindField
+          aeInput
+          class="gadia-filter gadia-filter--whole"
+          aria-label="Type"
+          (change)="filter('type', kindField.value)"
+        >
+          <option value="">Classes et groupes</option>
+          <option value="classe" [selected]="kind() === 'classe'">
+            Classes seulement
+          </option>
+          <option value="groupe" [selected]="kind() === 'groupe'">
+            Groupes seulement
+          </option>
+        </select>
+      </search>
+      @for (section of sections(); track section.id) {
+        <section class="flex flex-col gap-2">
+          <div class="flex flex-wrap items-baseline gap-x-3">
+            <h2 class="ae-heading">{{ section.name }}</h2>
+            <span class="ae-small ae-muted">{{
+              countKinds(section.groups)
+            }}</span>
+          </div>
+          @if (isWide()) {
+            <ae-data-table
+              [label]="section.name"
+              [columns]="columns"
+              [rows]="section.groups"
+            >
+              <ng-template aeCell="name" let-group>
+                <a class="gadia-name" [routerLink]="['/classes', group.id]">{{
+                  group.name
+                }}</a>
+              </ng-template>
+              <ng-template aeCell="heads" let-group>{{
+                describeHeads(group) ||
+                (group.kind === "class" ? "À choisir" : "")
+              }}</ng-template>
+              <ng-template aeCell="missing" let-group>
+                @if (year()?.state !== "over") {
+                  @for (text of describeMissing(group); track text) {
+                    <span class="gadia-warning"
+                      ><ae-icon name="warning" />{{ text }}</span
+                    >
+                  }
+                }
+              </ng-template>
+            </ae-data-table>
+          } @else {
+            <ul
+              class="ae-card ae-card--flush gadia-lines"
+              [attr.aria-label]="section.name"
+            >
+              @for (group of section.groups; track group.id) {
+                <li>
+                  <a class="gadia-line" [routerLink]="['/classes', group.id]">
+                    <span class="gadia-line__text">
+                      <strong>{{ group.name }}</strong>
+                      <span class="ae-small ae-muted">
+                        {{ counted(group.pupils, "élève") }}
+                        @if (describeHeads(group); as heads) {
+                          – {{ heads }}
+                        }
+                      </span>
+                      @if (year()?.state !== "over") {
+                        @for (text of describeMissing(group); track text) {
+                          <span class="gadia-warning ae-small"
+                            ><ae-icon name="warning" size="sm" />{{
+                              text
+                            }}</span
+                          >
+                        }
+                      }
+                    </span>
+                    <ae-icon name="caret-right" size="sm" />
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      } @empty {
+        <ae-empty-state
+          icon="magnifying-glass"
+          [heading]="
+            search().trim()
+              ? 'Aucun résultat pour « ' + search().trim() + ' »'
+              : 'Aucun résultat'
+          "
+        >
+          Vérifiez l’orthographe, ou cherchez dans tous les niveaux et tous les
+          types.
+          <button aeActions aeButton (click)="clear()">
+            Effacer la recherche et les filtres
+          </button>
+        </ae-empty-state>
+      }
+    }
+  } @else if (years.all()?.length === 0) {
+    <ae-empty-state icon="calendar-dots" heading="Aucune année scolaire">
+      Les classes s’afficheront ici quand l’année sera créée.
+    </ae-empty-state>
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+</gadia-page-layout>

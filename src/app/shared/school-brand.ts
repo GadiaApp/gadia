@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { AeSchool } from '@gadia/aether-ui';
 
 import { School } from '@core/school';
+import { SchoolYears, yearName } from '@core/school-years';
 
 import { Logo } from './logo';
 
@@ -35,9 +43,15 @@ export const initialsOf = (name: string) => {
           [name]="name"
           [short]="initialsOf(name)"
           [logo]="identity.logo ?? undefined"
+          [detail]="withYear() ? year() : undefined"
         />
       } @else {
-        <gadia-logo class="h-[2rem]" />
+        <span class="flex flex-col gap-1">
+          <gadia-logo class="h-[2rem]" />
+          @if (withYear() && year()) {
+            <span class="ae-school__sub">{{ year() }}</span>
+          }
+        </span>
       }
     }
   `,
@@ -45,6 +59,14 @@ export const initialsOf = (name: string) => {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SchoolBrand {
+  /** The bar of a phone has no room for it */
+  readonly withYear = input(false, { transform: booleanAttribute });
+
   protected readonly school = inject(School);
   protected readonly initialsOf = initialsOf;
+  private readonly years = inject(SchoolYears);
+  protected readonly year = computed(() => {
+    const viewed = this.years.viewed();
+    return viewed ? yearName(viewed) : undefined;
+  });
 }

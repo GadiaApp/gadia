@@ -1,0 +1,182 @@
+<gadia-page-layout compact [preparing]="sheet()?.year?.state === 'upcoming'">
+  @if (sheet(); as shown) {
+    <gadia-year-strip gadiaStrip [year]="shown.year" />
+  }
+  <div class="flex flex-col gap-1.5">
+    <ae-breadcrumbs [items]="path()" />
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div class="flex flex-col gap-0.5">
+        <h1 class="ae-pagehead__title">{{ sheet()?.name ?? "Fiche" }}</h1>
+        <p class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
+      </div>
+      @if (sheet()?.pupils?.length) {
+        <button aeButton icon="printer" (click)="page.print()">
+          Imprimer la liste
+        </button>
+      }
+    </div>
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  <ng-template #teachers let-course>
+    @if (teachersOf(course); as team) {
+      @if (team.isMissing) {
+        <span class="gadia-warning"
+          ><ae-icon name="warning" />Sans professeur</span
+        >
+      }
+      @if (team.whole) {
+        <span class="block">{{ team.whole }}</span>
+      }
+      @for (line of team.others; track line) {
+        <span class="ae-small ae-muted flex items-center gap-1.5"
+          ><ae-icon name="user-switch" size="sm" />{{ line }}</span
+        >
+      }
+    }
+  </ng-template>
+  @if (sheet(); as shown) {
+    <ae-tabs
+      #parts
+      label="Contenu de la fiche"
+      [tabs]="tabs()"
+      [value]="shownTab()"
+      (valueChange)="open($event)"
+    />
+    @if (shownTab() === "eleves") {
+      <div [aeTabPanel]="parts" value="eleves">
+        @if (!shown.pupils.length) {
+          <ae-empty-state icon="student" heading="Aucun élève">
+            Les élèves inscrits s’afficheront ici.
+          </ae-empty-state>
+        } @else if (isWide()) {
+          <ae-data-table
+            label="Élèves"
+            [columns]="pupilColumns()"
+            [rows]="shown.pupils"
+          >
+            <ng-template aeCell="name" let-pupil>
+              @if (canOpenPeople()) {
+                <a class="gadia-name" [routerLink]="['/personnes', pupil.id]">{{
+                  listedName(pupil)
+                }}</a>
+              } @else {
+                <strong>{{ listedName(pupil) }}</strong>
+              }
+            </ng-template>
+            <ng-template aeCell="others" let-pupil>{{
+              describeOthers(pupil)
+            }}</ng-template>
+            <ng-template aeCell="dates" let-pupil>{{
+              describeDates(pupil)
+            }}</ng-template>
+          </ae-data-table>
+        } @else {
+          <ul class="ae-card ae-card--flush gadia-lines" aria-label="Élèves">
+            @for (pupil of shown.pupils; track pupil.id) {
+              <li class="gadia-line">
+                <span class="gadia-line__text">
+                  @if (canOpenPeople()) {
+                    <a
+                      class="gadia-name"
+                      [routerLink]="['/personnes', pupil.id]"
+                      >{{ listedName(pupil) }}</a
+                    >
+                  } @else {
+                    <strong>{{ listedName(pupil) }}</strong>
+                  }
+                  <span class="ae-small ae-muted">{{
+                    describePupil(pupil)
+                  }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    } @else {
+      <div [aeTabPanel]="parts" value="enseignements">
+        @if (!shown.courses.length) {
+          <ae-empty-state icon="book-open" heading="Aucun enseignement">
+            Les matières enseignées s’afficheront ici.
+          </ae-empty-state>
+        } @else if (isWide()) {
+          <ae-data-table
+            label="Enseignements"
+            [columns]="courseColumns"
+            [rows]="shown.courses"
+          >
+            <ng-template aeCell="subject" let-course>
+              <span
+                [class]="
+                  'flex items-center gap-2.5 subject-' + course.subject.colour
+                "
+              >
+                <span class="gadia-subject" aria-hidden="true"></span>
+                <strong>{{ course.subject.name }}</strong>
+              </span>
+            </ng-template>
+            <ng-template aeCell="hours" let-course>{{
+              formatHours(course.weeklyMinutes)
+            }}</ng-template>
+            <ng-template aeCell="teachers" let-course>
+              <ng-container
+                [ngTemplateOutlet]="teachers"
+                [ngTemplateOutletContext]="{ $implicit: course }"
+              />
+            </ng-template>
+            <ng-template aeCell="groups" let-course>{{
+              describeGroups(course)
+            }}</ng-template>
+          </ae-data-table>
+        } @else {
+          <ul
+            class="ae-card ae-card--flush gadia-lines"
+            aria-label="Enseignements"
+          >
+            @for (course of shown.courses; track course.id) {
+              <li [class]="'gadia-line subject-' + course.subject.colour">
+                <span class="gadia-subject" aria-hidden="true"></span>
+                <span class="gadia-line__text">
+                  <strong
+                    >{{ course.subject.name
+                    }}{{
+                      course.weeklyMinutes === null
+                        ? ""
+                        : ", " + formatHours(course.weeklyMinutes)
+                    }}</strong
+                  >
+                  <span class="ae-ui"
+                    ><ng-container
+                      [ngTemplateOutlet]="teachers"
+                      [ngTemplateOutletContext]="{ $implicit: course }"
+                  /></span>
+                  @if (course.groups.length > 1) {
+                    <span class="ae-small ae-muted">{{
+                      describeGroups(course)
+                    }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+    <section class="hidden print:block" data-print>
+      <h2 class="ae-heading">{{ shown.name }}, {{ yearName(shown.year) }}</h2>
+      <p>{{ summary() }}</p>
+      <ol class="mt-4 list-decimal pl-8">
+        @for (pupil of shown.pupils; track pupil.id) {
+          <li>{{ listedName(pupil) }}</li>
+        }
+      </ol>
+    </section>
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+</gadia-page-layout>

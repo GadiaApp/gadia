@@ -1,0 +1,251 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import {
+  AeActions,
+  AeBanner,
+  AeButton,
+  AeCell,
+  AeDataTable,
+  AeEmptyState,
+  AeIcon,
+  AeInput,
+  AeSearchField,
+  AeSkeletonRows,
+  TableColumn,
+} from '@gadia/aether-ui';
+import { forkJoin, Subscription } from 'rxjs';
+
+import { Abilities } from '@core/abilities';
+import { ApiClient, ApiFailure, Response } from '@core/api-client';
+import { describeFailure } from '@core/error-messages';
+import { SchoolYear, SchoolYears, yearName } from '@core/school-years';
+import { hasNoTeacher } from '@shared/course-texts';
+import { formatDay } from '@shared/dates';
+import { PageLayout } from '@shared/page-layout';
+import { listedName } from '@shared/person-name';
+import { counted, formatHours, listed, plain } from '@shared/texts';
+import { isWideScreen } from '@shared/wide-screen';
+import { YearStrip } from '@shared/year-strip';
+
+import {
+  countKinds,
+  describeHeads,
+  describeMissing,
+  ListedGroup,
+} from './class-texts';
+
+const YEAR_STATES = {
+  current: 'en cours',
+  upcoming: 'en préparation',
+  over: 'terminée',
+} as const;
+
+const KINDS = { classe: 'class', groupe: 'group' } as const;
+
+const NO_LEVEL = { id: '', name: 'Sans niveau' };
+
+type Filter = 'annee' | 'niveau' | 'type' | 'voir';
+
+/**
+ * The classes and groups of a year, by level, and what they still need. The filters are in the
+ * address, except the search: it can hold a name.
+ */
+@Component({
+  selector: 'gadia-classes',
+  imports: [
+    AeActions,
+    AeBanner,
+    AeButton,
+    AeCell,
+    AeDataTable,
+    AeEmptyState,
+    AeIcon,
+    AeInput,
+    AeSearchField,
+    AeSkeletonRows,
+    PageLayout,
+    RouterLink,
+    YearStrip,
+  ],
+  templateUrl: './classes.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Classes {
+  private readonly api = inject(ApiClient);
+  private readonly abilities = inject(Abilities);
+  private readonly router = inject(Router);
+  protected readonly years = inject(SchoolYears);
+
+  readonly yearId = input<string | undefined>(undefined, { alias: 'annee' });
+  readonly levelId = input<string | undefined>(undefined, { alias: 'niveau' });
+  readonly kind = input<string | undefined>(undefined, { alias: 'type' });
+  readonly view = input<string | undefined>(undefined, { alias: 'voir' });
+
+  protected readonly isWide = isWideScreen();
+  protected readonly columns: TableColumn[] = [
+    { key: 'name', label: 'Nom', width: '22%' },
+    { key: 'pupils', label: 'Effectif', numeric: true, width: '10%' },
+    { key: 'heads', label: 'Professeur principal', width: '23%' },
+    { key: 'courses', label: 'Enseignements', numeric: true, width: '15%' },
+    { key: 'missing', label: 'Ce qui manque', width: '30%' },
+  ];
+  protected readonly pupilColumns: TableColumn[] = [
+    { key: 'name', label: 'Élève' },
+    { key: 'birthDate', label: 'Né le' },
+    { key: 'groups', label: 'Groupes suivis' },
+  ];
+  protected readonly courseColumns: TableColumn[] = [
+    { key: 'subject', label: 'Matière' },
+    { key: 'groups', label: 'Classe ou groupe' },
+    { key: 'hours', label: 'Durée' },
+  ];
+  protected readonly counted = counted;
+  protected readonly countKinds = countKinds;
+  protected readonly describeHeads = describeHeads;
+  protected readonly describeMissing = describeMissing;
+  protected readonly formatDay = formatDay;
+  protected readonly formatHours = formatHours;
+  protected readonly listed = listed;
+  protected readonly listedName = listedName;
+
+  protected readonly search = signal('');
+  protected readonly levels = signal<Response<'levels.index'>>([]);
+  protected readonly overview = signal<Response<'groups.overview'> | null>(
+    null,
+  );
+  private readonly unplaced = signal<Response<'enrolments.unplaced'>>([]);
+  private readonly courses = signal<Response<'courses.index'>>([]);
+  private readonly refusal = signal<ApiFailure | null>(null);
+
+  protected readonly year = computed(() => this.years.find(this.yearId()));
+  protected readonly problem = computed(() => {
+    const failure = this.refusal() ?? this.years.failure();
+    return failure ? describeFailure(failure) : '';
+  });
+
+  protected readonly gaps = computed(() => {
+    const year = this.year();
+    const courses = year
+      ? this.courses().filter((course) => hasNoTeacher(course, year))
+      : [];
+    return { pupils: this.unplaced(), courses };
+  });
+  protected readonly shownGap = computed(() => {
+    const { pupils, courses } = this.gaps();
+    if (this.view() === 'eleves' && pupils.length) return 'pupils';
+    if (this.view() === 'enseignements' && courses.length) return 'courses';
+    return null;
+  });
+
+  protected readonly sections = computed(() => {
+    const words = plain(this.search().trim());
+    const kind = KINDS[this.kind() as keyof typeof KINDS];
+    const matches = (group: ListedGroup) =>
+      (!this.levelId() || group.level?.id === this.levelId()) &&
+      (!kind || group.kind === kind) &&
+      plain(`${group.name} ${describeHeads(group)}`).includes(words);
+    const groups = this.overview()?.groups.filter(matches) ?? [];
+    return [...this.levels(), NO_LEVEL]
+      .map((level) => ({
+        ...level,
+        groups: groups.filter((one) => (one.level?.id ?? '') === level.id),
+      }))
+      .filter((section) => section.groups.length);
+  });
+
+  private pending = new Subscription();
+
+  constructor() {
+    effect(() => {
+      const year = this.year();
+      untracked(() => {
+        this.years.view(year?.id ?? null);
+        this.load(year);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.pending.unsubscribe();
+      this.years.view(null);
+    });
+  }
+
+  protected describeYear = (year: SchoolYear) =>
+    `${yearName(year)}, ${YEAR_STATES[year.state]}`;
+
+  protected retry() {
+    if (this.years.all()) this.load(this.year());
+    else this.years.load();
+  }
+
+  /** What was asked about another year is forgotten: a slow answer cannot come after */
+  private load(year: SchoolYear | null) {
+    this.pending.unsubscribe();
+    this.pending = new Subscription();
+    this.refusal.set(null);
+    this.overview.set(null);
+    this.unplaced.set([]);
+    this.courses.set([]);
+    if (!year) return;
+    const params = { id: year.id };
+    const error = (failure: ApiFailure) => this.refusal.set(failure);
+    this.pending.add(
+      forkJoin({
+        levels: this.api.call('levels.index'),
+        overview: this.api.call('groups.overview', { params }),
+      }).subscribe({
+        next: ({ levels, overview }) => {
+          this.levels.set(levels);
+          this.overview.set(overview);
+        },
+        error,
+      }),
+    );
+    if (year.state === 'over') return;
+    if (this.abilities.can('pupil.enrol'))
+      this.pending.add(
+        this.api
+          .call('enrolments.unplaced', { params })
+          .subscribe({ next: (pupils) => this.unplaced.set(pupils), error }),
+      );
+    if (this.abilities.can('class.manage'))
+      this.pending.add(
+        this.api
+          .call('courses.index', { params })
+          .subscribe({ next: (courses) => this.courses.set(courses), error }),
+      );
+  }
+
+  protected filter(name: Filter, value: string | null) {
+    this.router.navigate([], {
+      queryParams: { [name]: value || null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** The current year stays out of the address */
+  protected chooseYear(id: string) {
+    const annee = id === this.years.current()?.id ? null : id;
+    this.router.navigate([], {
+      queryParams: { annee, voir: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected clear() {
+    this.search.set('');
+    this.router.navigate([], {
+      queryParams: { niveau: null, type: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+}
