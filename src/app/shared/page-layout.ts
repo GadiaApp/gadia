@@ -19,7 +19,8 @@ import { isWideScreen } from './wide-screen';
 
 /**
  * Page of somebody who is signed in: the menu on the left, a bar above the content. The whole
- * page scrolls while both stay in place, so that it can still be printed.
+ * page scrolls while both stay in place, so that it can still be printed. The menu and the bar
+ * have the same size on every page: only the content changes.
  */
 @Component({
   selector: 'gadia-page-layout',
@@ -38,13 +39,16 @@ import { isWideScreen } from './wide-screen';
       (click)="$event.preventDefault(); content.focus()"
       >Aller au contenu</a
     >
-    <div
-      class="flex min-h-dvh"
-      [attr.data-density]="isCompact() && isWide() ? 'compact' : null"
-    >
-      <gadia-main-menu class="gadia-column" />
+    <div class="flex min-h-dvh">
+      <gadia-main-menu
+        class="gadia-column"
+        [attr.data-density]="barDensity()"
+      />
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="ae-topbar gadia-topbar">
+        <header
+          class="ae-topbar gadia-topbar"
+          [attr.data-density]="barDensity()"
+        >
           <gadia-menu-drawer class="lg:hidden" />
           <a
             routerLink="/"
@@ -60,6 +64,7 @@ import { isWideScreen } from './wide-screen';
           #content
           id="content"
           tabindex="-1"
+          [attr.data-density]="isCompact() ? barDensity() : null"
           class="mx-auto flex w-full max-w-[72rem] flex-col gap-5 px-4 pt-6 pb-8 outline-none md:px-6 md:pt-7"
         >
           <ng-content />
@@ -84,6 +89,10 @@ export class PageLayout {
         ?.roles.some((role) => role === 'admin' || role === 'school_life'),
   );
 
+  private readonly isWide = isWideScreen();
+
   /** A phone keeps the usual sizes, made for a finger */
-  protected readonly isWide = isWideScreen();
+  protected readonly barDensity = computed(() =>
+    this.isWide() ? 'compact' : null,
+  );
 }
