@@ -37,15 +37,24 @@ function describeSetting(detail: string | null) {
   return `${name} : ${state === 'on' ? 'activé' : 'désactivé'}`;
 }
 
-/** ": EPS, 2de A, du 3 mars 2027 au 21 mars 2027", from "EPS | 2de A | 2027-03-03 / 2027-03-21" */
+const DAY = String.raw`\d{4}-\d{2}-\d{2}`;
+const TEACHING = new RegExp(`^(.*) \\| (${DAY})(?: / (${DAY}))?$`);
+
+const isRealDay = (day: string) => !Number.isNaN(Date.parse(day));
+
+/**
+ * ": EPS | 2de A, du 3 mars 2027 au 21 mars 2027", from "EPS | 2de A | 2027-03-03 / 2027-03-21".
+ * The names are shown as they are: they can hold any sign. A detail of another shape is shown
+ * whole, because one line must never stop the log.
+ */
 function describeTeaching(detail: string | null) {
-  const [subject, groups, dates] = (detail ?? '').split(' | ');
-  if (!dates) return '';
-  const [from, until] = dates.split(' / ');
+  if (!detail) return '';
+  const [, names, from, until] = TEACHING.exec(detail) ?? [];
+  if (!names || ![from, until ?? from].every(isRealDay)) return ` : ${detail}`;
   const period = until
     ? `du ${formatDay(from)} au ${formatDay(until)}`
     : `à partir du ${formatDay(from)}`;
-  return ` : ${subject}, ${groups}, ${period}`;
+  return ` : ${names}, ${period}`;
 }
 
 /**

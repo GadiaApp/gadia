@@ -106,7 +106,7 @@ describe('Sentences of the logs', () => {
       { kind: 'school_changed', detail: 'logo', person: null, actor: GONE },
     ],
     [
-      'Enseignement donné à Enzo Rey : EPS, 2de A, 2de B, du 3 mars 2027 au 21 mars 2027, par Jade Brun',
+      'Enseignement donné à Enzo Rey : EPS | 2de A, 2de B, du 3 mars 2027 au 21 mars 2027, par Jade Brun',
       {
         kind: 'teaching_given',
         detail: 'EPS | 2de A, 2de B | 2027-03-03 / 2027-03-21',
@@ -115,10 +115,28 @@ describe('Sentences of the logs', () => {
       },
     ],
     [
-      'Enseignement d’Enzo Rey modifié : EPS, 2de A, à partir du 1er mars 2027, par Jade Brun',
+      'Enseignement d’Enzo Rey modifié : EPS | 2de A, à partir du 1er mars 2027, par Jade Brun',
       {
         kind: 'teaching_changed',
         detail: 'EPS | 2de A | 2027-03-01',
+        person: ENZO,
+        actor: JADE,
+      },
+    ],
+    [
+      'Enseignement donné à Enzo Rey : Option | 2 | 2de | A, à partir du 1er mars 2027, par Jade Brun',
+      {
+        kind: 'teaching_given',
+        detail: 'Option | 2 | 2de | A | 2027-03-01',
+        person: ENZO,
+        actor: JADE,
+      },
+    ],
+    [
+      'Enseignement donné à Enzo Rey : EPS | 2de A | 2027-99-99, par Jade Brun',
+      {
+        kind: 'teaching_given',
+        detail: 'EPS | 2de A | 2027-99-99',
         person: ENZO,
         actor: JADE,
       },
