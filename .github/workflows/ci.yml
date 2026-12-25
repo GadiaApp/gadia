@@ -28,6 +28,10 @@ jobs:
       - run: bun run build
 
   e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [computer, phone, firefox, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -53,14 +57,14 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bunx playwright install --with-deps chromium firefox webkit
-      - run: bun run e2e
+      - run: bun run e2e --project=${{ matrix.project }}
         env:
           E2E_ALL: 1
           DB_PASSWORD: unused
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: end-to-end-traces
+          name: end-to-end-traces-${{ matrix.project }}
           path: .e2e/results
           include-hidden-files: true
           retention-days: 7

@@ -47,6 +47,36 @@ export function newCode(login: string): string {
   return code;
 }
 
+const AGE = `
+  import pg from 'pg';
+  const [login, days] = process.argv.slice(1);
+  const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_DATABASE } = process.env;
+  const client = new pg.Client({
+    host: DB_HOST,
+    port: Number(DB_PORT),
+    user: DB_USER,
+    password: DB_PASSWORD,
+    database: DB_DATABASE,
+  });
+  await client.connect();
+  const { rowCount } = await client.query(
+    "update accounts set recovery_email_verified_at = now() - $2 * interval '1 day' where login = $1",
+    [login, Number(days)],
+  );
+  await client.end();
+  if (rowCount !== 1) throw new Error('No account is named ' + login);
+`;
+
+/**
+ * Makes the recovery address of an account older, instead of waiting.
+ */
+export function ageRecoveryAddress(login: string, days: number) {
+  const program = ['--input-type=module', '--env-file=.env', '-e', AGE];
+  execFileSync('node', [...program, login, String(days)], {
+    cwd: join(ROOT, 'api'),
+  });
+}
+
 /**
  * An account ready to sign in with PASSWORD.
  */
@@ -72,9 +102,13 @@ export async function signIn(page: Page, login: string, password = PASSWORD) {
 export const openMenu = (page: Page) =>
   page.getByRole('button', { name: /^Menu de / }).click();
 
+/** Waits for the end: leaving the page earlier would cut the request */
 export async function signOut(page: Page) {
   await openMenu(page);
   await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Connexion', level: 1 }),
+  ).toBeVisible();
 }
 
 /**
@@ -129,12 +163,20 @@ export async function setUpSecondStep(page: Page, check = false) {
   return { secret, backupCodes };
 }
 
+/** In pixels: a longer picture is refused by the browsers */
+const LARGEST_PICTURE = 32_767;
+
 /**
  * Checks what a machine can check: accessibility in both themes, nothing wider than the
  * smallest phone, and controls of 44 pixels for a finger.
  */
 export async function checkScreen(page: Page) {
   const size = page.viewportSize()!;
+  const fullPage = await page.evaluate(
+    (largest) =>
+      document.documentElement.scrollHeight * devicePixelRatio < largest,
+    LARGEST_PICTURE,
+  );
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.evaluate(() => {
@@ -154,7 +196,7 @@ export async function checkScreen(page: Page) {
     ]);
     expect(found).toEqual([]);
     await test.info().attach(`${await page.title()} ${colorScheme}`, {
-      body: await page.screenshot({ fullPage: true }),
+      body: await page.screenshot({ fullPage }),
       contentType: 'image/png',
     });
   }

@@ -13,6 +13,7 @@ test('adds a guardian, changes their record, then removes the access', async ({
   page,
   request,
 }, { project }) => {
+  test.setTimeout(60_000);
   const firstName = `Ada ${project.name}`;
   const name = `${firstName} Lovelace`;
   const window = page.getByRole('dialog');

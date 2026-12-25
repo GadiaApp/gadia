@@ -18,7 +18,9 @@ const openOther = async (browser: Browser, baseURL?: string) =>
 
 async function openPerson(page: Page, search: string, name: string) {
   await page.goto('/personnes');
+  const found = page.waitForResponse(/people\?search=/);
   await page.getByLabel('Rechercher par nom').fill(search);
+  await found;
   await page.getByRole('link', { name, exact: true }).first().click();
 }
 
@@ -98,6 +100,7 @@ test('stops the codes made with a loan that is taken back', async ({
   await page.getByRole('button', { name: 'Prêter des droits' }).click();
   await window.getByLabel('Rechercher un collègue').fill('martin claire');
   await window.getByRole('button', { name: /^Martin Claire/ }).click();
+  await expect(window.getByRole('button', { name: 'Changer' })).toBeFocused();
   await window.getByLabel(/codes d’activation|comptes/).press('Space');
   const firstDay = await window.getByLabel('Premier jour').inputValue();
   await window.getByLabel('Dernier jour').fill(firstDay);
@@ -171,6 +174,7 @@ test('warns the management of a role taken for oneself', async ({
   await page.getByRole('button', { name: 'Donner un rôle' }).click();
   await window.getByLabel('Rechercher une personne').fill('picard karim');
   await window.getByRole('button', { name: /^Picard Karim/ }).click();
+  await expect(window.getByRole('button', { name: 'Changer' })).toBeFocused();
   await window.getByLabel(/^Direction/).press('Space');
   await window.getByRole('button', { name: 'Donner le rôle' }).click();
 

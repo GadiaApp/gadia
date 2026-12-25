@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Serves the built frontend with the real API and a fictional school.
 # Usage: bun run build && bun run e2e
+# Mail goes to e2e/mailbox.ts, only open during its test.
 # Needs PostgreSQL 18 on DB_HOST:DB_PORT. Its database "gadia_e2e" is emptied.
 set -euo pipefail
 
@@ -35,6 +36,10 @@ RATE_GLOBAL_POINTS=100000
 RATE_GLOBAL_DURATION=60
 STORAGE_DISK=local
 STORAGE_PATH=tmp/storage
+SMTP_HOST=127.0.0.1
+SMTP_PORT=3398
+SMTP_SECURITY=none
+MAIL_FROM=gadia@lycee.example
 ENV
 
 rm -rf "$api/public"
@@ -43,4 +48,5 @@ cd "$api"
 unset DB_HOST DB_PORT DB_USER DB_PASSWORD DB_DATABASE
 node ace migration:fresh
 node ace demo:school | tee "$root/.e2e/accounts.txt"
+node ace worker &
 exec node ace serve

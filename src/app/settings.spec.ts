@@ -21,7 +21,11 @@ describe('Settings', () => {
     await app.settle();
   };
   const open = async (account: object = JADE) => {
-    app.school = { name: 'Lycée Jules-Ferry', logo: '/api/school/logo/1' };
+    app.school = {
+      name: 'Lycée Jules-Ferry',
+      logo: '/api/school/logo/1',
+      canSendMail: false,
+    };
     await app.answer(SESSION, account);
     await go('/reglages');
   };

@@ -3,7 +3,7 @@
     <ae-banner tone="danger">{{ problem() }}</ae-banner>
   }
   @if (known(); as person) {
-    <p class="flex flex-wrap items-center gap-3">
+    <p data-known class="flex flex-wrap items-center gap-3">
       <strong>{{ listedName(person) }}</strong>
       <span class="text-content-muted">{{ describe(person) }}</span>
       <button aeButton type="button" size="sm" (click)="known.set(null)">
@@ -81,7 +81,7 @@
                 aeButton
                 type="button"
                 class="w-full justify-start"
-                (click)="known.set(person)"
+                (click)="choose(person)"
               >
                 {{ listedName(person) }} – {{ describe(person) }}
               </button>

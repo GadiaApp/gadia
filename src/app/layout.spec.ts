@@ -6,7 +6,11 @@ import { initialsOf } from '@shared/school-brand';
 import { PAUL, TestApp } from './testing';
 
 const SESSION = '/api/auth/session';
-const SCHOOL = { name: 'Lycée Jules-Ferry', logo: '/api/school/logo/1' };
+const SCHOOL = {
+  name: 'Lycée Jules-Ferry',
+  logo: '/api/school/logo/1',
+  canSendMail: false,
+};
 
 describe('Layout', () => {
   let app: TestApp;
