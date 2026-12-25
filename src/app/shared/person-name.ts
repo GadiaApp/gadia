@@ -15,7 +15,7 @@ export const listedName = ({ firstName, lastName }: Named) =>
   `${lastName} ${firstName}`;
 
 export const ACCOUNT_STATES = {
-  none: { label: 'Sans compte', tone: 'neutral', icon: 'minus' },
+  none: { label: 'Sans compte', tone: 'neutral', icon: 'minus-circle' },
   pending: { label: 'Jamais activé', tone: 'warning', icon: 'clock' },
   active: { label: 'Actif', tone: 'success', icon: 'check-circle' },
   disabled: { label: 'Désactivé', tone: 'danger', icon: 'prohibit' },
