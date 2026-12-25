@@ -19,6 +19,7 @@ const JADE = {
     'pupil.enrol',
     'class.manage',
     'structure.view',
+    'structure.manage',
   ],
 };
 const CLAIRE = {
@@ -1026,6 +1027,95 @@ describe('Classes', () => {
         expect(cell('Anglais, Seconde')!.value).toBe('');
         expect(cell('Anglais, Seconde')!.placeholder).toBe('Variable');
         expect(cell('Physique-chimie, Seconde')).toBeNull();
+      });
+
+      const writeField = async (label: string, value: string) => {
+        const field = app.field(label);
+        field.value = value;
+        field.dispatchEvent(new Event('input'));
+        await app.settle();
+      };
+
+      it('creates a subject with its name only, then opens it', async () => {
+        await openPage();
+        await app.click('Créer une matière');
+        await inWindow('Créer');
+        expect(windowText()).toContain('Donnez un nom.');
+        await writeField('Nom de la matière', ' Latin ancien ');
+        await inWindow('Créer');
+        expect(await accept('/api/subjects', { id: 's-new' })).toEqual({
+          name: 'Latin ancien',
+        });
+        await app.answer('/api/subjects', [
+          ...SUBJECTS,
+          {
+            id: 's-new',
+            name: 'Latin ancien',
+            shortName: 'Latin ancien',
+            colour: 3,
+            code: null,
+            isActive: true,
+          },
+        ]);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+        expect(address()).toBe('/enseignements?matiere=s-new');
+        expect(app.title()).toBe('Latin ancien');
+      });
+
+      it('changes only what is different in a subject', async () => {
+        await openPage('/enseignements?matiere=s-en');
+        await app.click('Modifier la matière');
+        expect(app.field('Nom de la matière').value).toBe('Anglais');
+        await writeField('Abréviation', 'ANG');
+        app.element
+          .querySelector<HTMLElement>('dialog[open] input[value="3"]')!
+          .click();
+        await app.settle();
+        await inWindow('Enregistrer');
+        expect(await accept('/api/subjects/s-en')).toEqual({
+          shortName: 'ANG',
+          colour: 3,
+        });
+        await app.answer('/api/subjects', SUBJECTS);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+      });
+
+      it('deletes a subject once it is confirmed', async () => {
+        await openPage('/enseignements?matiere=s-c3');
+        await app.click('Modifier la matière');
+        await inWindow('Supprimer');
+        app.http.expectNone('/api/subjects/s-c3');
+        await inWindow('Supprimer cette matière');
+        await app.refuse('/api/subjects/s-c3', 409, 'E_IN_USE');
+        expect(windowText()).toContain('s’en servent encore');
+        await inWindow('Supprimer cette matière');
+        await accept('/api/subjects/s-c3');
+        await app.answer('/api/subjects', SUBJECTS);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+        expect(address()).toBe('/enseignements');
+      });
+
+      it('finds again a subject that is no longer in use', async () => {
+        await openPage();
+        await choose('Professeurs', 'retirees');
+        expect(lines().length).toBe(1);
+        expect(lines()[0]).toContain('Latin');
+        await app.click('Latin');
+        expect(app.title()).toBe('Latin');
+        expect(app.text()).toContain('n’est plus proposée');
+      });
+
+      it('leaves the subjects to those who manage the structure', async () => {
+        await signIn({
+          ...JADE,
+          actions: JADE.actions.filter((one) => one !== 'structure.manage'),
+        });
+        await go('/enseignements?matiere=s-c3');
+        await app.answer('/api/subjects', SUBJECTS);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+        expect(() => app.button('Modifier la matière')).toThrow();
+        await go('/enseignements');
+        expect(() => app.button('Créer une matière')).toThrow();
       });
 
       it('goes back to the subjects when the address names none of them', async () => {

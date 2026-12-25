@@ -27,6 +27,7 @@ import {
 } from '@gadia/aether-ui';
 import { forkJoin, Subscription } from 'rxjs';
 
+import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYear, SchoolYears } from '@core/school-years';
@@ -42,8 +43,12 @@ import { YearStrip } from '@shared/year-strip';
 
 import { CoursePanel } from '../course-panel/course-panel';
 import { LevelHours } from './level-hours';
+import { SavedSubject, SubjectForm } from './subject-form';
 
 const WITHOUT_TEACHER = 'sans';
+const RETIRED = 'retirees';
+
+type Subject = Response<'subjects.index'>[number];
 
 /** "3 classes et 1 groupe", without what there is none of */
 function describePlaces(groups: Course['groups']) {
@@ -61,6 +66,7 @@ interface TaughtSubject {
   id: string;
   name: string;
   colour: number;
+  isActive: boolean;
   courses: Course[];
   places: string;
   teachers: string;
@@ -91,6 +97,7 @@ interface TaughtSubject {
     LevelHours,
     PageLayout,
     RouterLink,
+    SubjectForm,
     YearSelect,
     YearStrip,
   ],
@@ -102,6 +109,7 @@ export class Courses {
   private readonly router = inject(Router);
   private readonly toaster = inject(AeToaster);
   private readonly years = inject(SchoolYears);
+  private readonly abilities = inject(Abilities);
 
   readonly yearId = input<string | undefined>(undefined, { alias: 'annee' });
   readonly subjectId = input<string | undefined>(undefined, {
@@ -112,6 +120,7 @@ export class Courses {
   protected readonly isWide = isWideScreen();
   protected readonly formatHours = formatHours;
   protected readonly withoutTeacher = WITHOUT_TEACHER;
+  protected readonly retired = RETIRED;
   protected readonly counted = counted;
   protected readonly subjectColumns: TableColumn[] = [
     { key: 'name', label: 'Matière', width: '24%' },
@@ -133,7 +142,10 @@ export class Courses {
   });
   protected readonly search = signal('');
 
-  private readonly subjects = signal<Response<'subjects.index'>>([]);
+  protected readonly canManage = computed(() =>
+    this.abilities.can('structure.manage'),
+  );
+  private readonly subjects = signal<Subject[]>([]);
 
   /** Null until the first answer */
   private readonly courses = signal<Course[] | null>(null);
@@ -143,16 +155,25 @@ export class Courses {
     return failure ? describeFailure(failure) : '';
   });
 
-  /** Null until the first answer. A subject no longer in use stays while it is taught. */
-  protected readonly taught = computed<TaughtSubject[] | null>(() => {
+  /** Null until the first answer */
+  private readonly all = computed<TaughtSubject[] | null>(() => {
     const courses = this.courses();
     if (!courses) return null;
-    return this.subjects()
-      .map((subject) => this.gather(subject, courses))
-      .filter(({ id, courses: own }) => own.length || this.isActive(id));
+    return this.subjects().map((subject) => this.gather(subject, courses));
   });
+
+  /** A subject no longer in use stays while it is taught */
+  protected readonly taught = computed(
+    () =>
+      this.all()?.filter(
+        ({ courses, isActive }) => courses.length || isActive,
+      ) ?? null,
+  );
+  protected readonly hasRetired = computed(() =>
+    this.subjects().some(({ isActive }) => !isActive),
+  );
   protected readonly open = computed(
-    () => this.taught()?.find(({ id }) => id === this.subjectId()) ?? null,
+    () => this.all()?.find(({ id }) => id === this.subjectId()) ?? null,
   );
   protected readonly path = computed(() => [
     { label: 'Enseignements', link: '/enseignements' },
@@ -175,15 +196,17 @@ export class Courses {
   protected readonly shown = computed(() => {
     const words = plain(this.search().trim());
     const isGap = this.view() === WITHOUT_TEACHER;
-    return (this.taught() ?? []).filter(
-      ({ name, courses, teachers, missing }) => {
-        const places = courses.map((course) => this.describeGroups(course));
-        return (
-          plain([name, teachers, ...places].join(' ')).includes(words) &&
-          (!isGap || missing > 0)
-        );
-      },
-    );
+    const list =
+      this.view() === RETIRED
+        ? this.all()?.filter(({ isActive }) => !isActive)
+        : this.taught();
+    return (list ?? []).filter(({ name, courses, teachers, missing }) => {
+      const places = courses.map((course) => this.describeGroups(course));
+      return (
+        plain([name, teachers, ...places].join(' ')).includes(words) &&
+        (!isGap || missing > 0)
+      );
+    });
   });
 
   /** Those whose hours can be set, or the one that is open */
@@ -194,6 +217,11 @@ export class Courses {
     );
   });
   protected readonly isTiming = signal(false);
+
+  /** What the window of a subject is open for */
+  protected readonly describing = signal<{ subject: Subject | null } | null>(
+    null,
+  );
 
   /** What the panel is open for */
   protected readonly editing = signal<{ course: Course | null } | null>(null);
@@ -208,6 +236,7 @@ export class Courses {
         this.courses.set(null);
         this.editing.set(null);
         this.isTiming.set(false);
+        this.describing.set(null);
         this.load(year);
       });
     });
@@ -217,12 +246,8 @@ export class Courses {
     });
   }
 
-  private isActive(id: string) {
-    return this.subjects().some((one) => one.id === id && one.isActive);
-  }
-
   private gather(
-    { id, name, colour }: Response<'subjects.index'>[number],
+    { id, name, colour, isActive }: Subject,
     all: Course[],
   ): TaughtSubject {
     const courses = all
@@ -238,6 +263,7 @@ export class Courses {
       id,
       name,
       colour,
+      isActive,
       courses,
       places: describePlaces([...groups.values()]),
       teachers: listed([...new Set(names)]),
@@ -289,6 +315,20 @@ export class Courses {
     this.editing.set(null);
     this.toaster.show(text, { tone: 'success' });
     this.load(this.year());
+  }
+
+  protected describe(id: string | null) {
+    const subject = this.subjects().find((one) => one.id === id) ?? null;
+    this.describing.set({ subject });
+  }
+
+  protected finishSubject({ id, text }: SavedSubject) {
+    this.describing.set(null);
+    this.router.navigate([], {
+      queryParams: { matiere: id },
+      queryParamsHandling: 'merge',
+    });
+    this.finish(text);
   }
 
   protected filter(voir: string | null) {
