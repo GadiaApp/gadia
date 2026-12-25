@@ -22,7 +22,7 @@ const HOME = { address: '/', icon: 'house', label: 'Accueil' } as const;
   selector: 'gadia-main-menu',
   imports: [AeNavGroup, AeNavItem, RouterLink, RouterLinkActive, SchoolBrand],
   template: `
-    <gadia-school-brand class="px-2 pt-2" />
+    <gadia-school-brand withYear class="px-2 pt-2" />
     <nav
       class="flex flex-col gap-(--gap-md)"
       aria-label="Navigation principale"

@@ -5,7 +5,11 @@ import { Abilities } from '@core/abilities';
 /**
  * Titles of the menu, in their order
  */
-export const PAGE_GROUPS = ['Personnes', 'Administration'] as const;
+export const PAGE_GROUPS = [
+  'Établissement',
+  'Personnes',
+  'Administration',
+] as const;
 
 export type PageGroup = (typeof PAGE_GROUPS)[number];
 
@@ -25,6 +29,15 @@ export interface PageEntry {
 }
 
 export const SCHOOL_PAGES: PageEntry[] = [
+  {
+    address: '/classes',
+    group: 'Établissement',
+    icon: 'chalkboard-teacher',
+    label: 'Classes et groupes',
+    detail: 'Voyez les élèves et les professeurs de chaque classe.',
+    button: 'Voir les classes',
+    isOpen: (abilities) => abilities.can('structure.view'),
+  },
   {
     address: '/personnes',
     group: 'Personnes',

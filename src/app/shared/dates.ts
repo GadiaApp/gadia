@@ -23,6 +23,23 @@ export function formatPeriod(from: string, until: string | null) {
     : `Depuis le ${formatDay(from)}`;
 }
 
+const SHORT_DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** "24 décembre", when the year is already known */
+export const formatShortDay = (day: string) =>
+  withFirst(SHORT_DAY_FORMAT.format(new Date(day)));
+
+/** "du 3 au 21 mars", within a school year */
+export function formatSpan(from: string, until: string) {
+  const isSameMonth = from.slice(0, 7) === until.slice(0, 7);
+  const start = formatShortDay(from);
+  return `du ${isSameMonth ? start.split(' ')[0] : start} au ${formatShortDay(until)}`;
+}
+
 /**
  * Same day of the next year: "2027-12-24", from "2026-12-24". The 29th of February gives the
  * 28th, as in the API. A year still being typed gives nothing.

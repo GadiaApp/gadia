@@ -1,5 +1,6 @@
 import { Action } from '@core/abilities';
 import { Response } from '@core/api-client';
+import { formatDay } from '@shared/dates';
 import { loggedName } from '@shared/person-name';
 import { ROLE_NAMES } from '@shared/roles';
 
@@ -34,6 +35,17 @@ function describeSetting(detail: string | null) {
   const [key, state] = (detail ?? '').split(' ');
   const name = SETTINGS[key] ?? 'Réglage des droits';
   return `${name} : ${state === 'on' ? 'activé' : 'désactivé'}`;
+}
+
+/** ": EPS, 2de A, du 3 mars 2027 au 21 mars 2027", from "EPS | 2de A | 2027-03-03 / 2027-03-21" */
+function describeTeaching(detail: string | null) {
+  const [subject, groups, dates] = (detail ?? '').split(' | ');
+  if (!dates) return '';
+  const [from, until] = dates.split(' / ');
+  const period = until
+    ? `du ${formatDay(from)} au ${formatDay(until)}`
+    : `à partir du ${formatDay(from)}`;
+  return ` : ${subject}, ${groups}, ${period}`;
 }
 
 /**
@@ -78,6 +90,12 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
     detail === 'logo'
       ? 'Logo de l’établissement changé'
       : 'Nom de l’établissement changé',
+  teaching_given: (name, detail) =>
+    `Enseignement donné à ${name}${describeTeaching(detail)}`,
+  teaching_changed: (name, detail) =>
+    `Enseignement ${of(name)} modifié${describeTeaching(detail)}`,
+  teaching_ended: (name, detail) =>
+    `Enseignement ${of(name)} terminé${describeTeaching(detail)}`,
 };
 
 /** Recorded by Gadia itself, not by somebody who works on the server */
@@ -109,19 +127,34 @@ const PARTS: Record<Action, string> = {
   'log.read': 'le journal',
   'school.update': 'le nom ou le logo de l’établissement',
   'rights.adjust': 'les réglages des droits',
+  'pupil.enrol': 'les inscriptions',
+  'class.manage': 'les classes et les enseignements',
+  'structure.view': 'l’année, les matières ou les salles',
+  'structure.manage': 'l’année, les matières ou les salles',
 };
 
 const LISTS: Partial<Record<Action, string>> = {
   'pupil.identity': 'la liste des classes et des groupes',
   'family_account.manage': 'la liste des personnes',
   'staff.manage': 'la liste du personnel',
+  'pupil.enrol': 'la liste des élèves sans classe',
+  'class.manage': 'la liste des enseignements ou des professeurs',
 };
 
 function describeTarget(access: Access) {
-  const { action, targetKind, targetPerson, targetGroup } = access;
+  const { action, targetKind, targetPerson, targetGroup, targetCourse } =
+    access;
   const part = PARTS[action];
   if (targetKind === 'alerts') return 'les alertes de l’accueil';
   if (targetKind === 'list') return LISTS[action] ?? 'une liste';
+  if (targetKind === 'course')
+    return targetCourse
+      ? `l’enseignement ${targetCourse}`
+      : 'un enseignement supprimé';
+  if (targetKind === 'group' && action === 'class.manage')
+    return targetGroup
+      ? `la classe ou le groupe ${targetGroup}`
+      : 'une classe ou un groupe supprimé';
   if (targetKind === 'group')
     return `${part} des élèves ${targetGroup ? `de ${targetGroup}` : 'd’un groupe supprimé'}`;
   return targetPerson ? `${part} ${of(inside(targetPerson))}` : part;

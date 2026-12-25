@@ -44,7 +44,10 @@ import { isWideScreen } from './wide-screen';
         class="gadia-column"
         [attr.data-density]="barDensity()"
       />
-      <div class="flex min-w-0 flex-1 flex-col">
+      <div
+        class="flex min-w-0 flex-1 flex-col"
+        [class.gadia-preparing]="preparing()"
+      >
         <header
           class="ae-topbar gadia-topbar"
           [attr.data-density]="barDensity()"
@@ -60,6 +63,7 @@ import { isWideScreen } from './wide-screen';
             <gadia-person-menu />
           </div>
         </header>
+        <ng-content select="[gadiaStrip]" />
         <main
           #content
           id="content"
@@ -77,6 +81,9 @@ import { isWideScreen } from './wide-screen';
 export class PageLayout {
   /** For the lists of the staff */
   readonly compact = input(false, { transform: booleanAttribute });
+
+  /** The page is about a year to come: its background says so */
+  readonly preparing = input(false);
 
   private readonly session = inject(Session);
 

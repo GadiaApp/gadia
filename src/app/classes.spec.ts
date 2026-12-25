@@ -1,0 +1,452 @@
+import { Location } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+
+import { PAUL, TestApp } from './testing';
+
+const SESSION = '/api/auth/session';
+const JADE = {
+  ...PAUL,
+  login: 'jade.brun',
+  firstName: 'Jade',
+  lastName: 'Brun',
+  roles: ['management'],
+  actions: [
+    'pupil.identity',
+    'family_account.manage',
+    'pupil.enrol',
+    'class.manage',
+    'structure.view',
+  ],
+};
+const CLAIRE = {
+  ...JADE,
+  login: 'claire.martin',
+  roles: ['teacher'],
+  actions: ['pupil.identity', 'structure.view'],
+};
+const YEARS = [
+  {
+    id: 'next',
+    name: '2997-2998',
+    startsOn: '2997-09-01',
+    endsOn: '2998-08-31',
+    state: 'upcoming',
+  },
+  {
+    id: 'now',
+    name: '2020-2990',
+    startsOn: '2020-09-01',
+    endsOn: '2990-08-31',
+    state: 'current',
+  },
+  {
+    id: 'old',
+    name: '2018-2019',
+    startsOn: '2018-09-01',
+    endsOn: '2019-08-31',
+    state: 'over',
+  },
+];
+const LEVELS = [
+  { id: 'l2', name: 'Seconde' },
+  { id: 'l1', name: 'Première' },
+];
+const MARTIN = { id: 'p1', firstName: 'Claire', lastName: 'Martin' };
+const FAURE = { id: 'p2', firstName: 'Hélène', lastName: 'Faure' };
+const ENZO = { id: 'p3', firstName: 'Enzo', lastName: 'Rey' };
+const group = (id: string, name: string, more: object = {}) => ({
+  id,
+  name,
+  kind: 'class',
+  level: LEVELS[0],
+  pupils: 30,
+  headTeachers: [MARTIN],
+  courses: 6,
+  coursesWithoutTeacher: 0,
+  ...more,
+});
+const GROUPS = [
+  group('g3', '1re A', { level: LEVELS[1], headTeachers: [] }),
+  group('g1', '2de A', { headTeachers: [FAURE] }),
+  group('g2', '2de B', { coursesWithoutTeacher: 1 }),
+  group('g4', 'Espagnol 2de 1', {
+    kind: 'group',
+    pupils: 0,
+    headTeachers: [],
+    courses: 1,
+  }),
+];
+const teaching = (
+  teacher: object,
+  startsOn: string,
+  endsOn: string | null,
+) => ({
+  id: `t-${startsOn}`,
+  teacher,
+  startsOn,
+  endsOn,
+});
+const course = (id: string, name: string, more: object = {}) => ({
+  id,
+  subject: { id: `s-${id}`, name, shortName: name, colour: 3 },
+  weeklyMinutes: 180,
+  version: 1,
+  groups: [{ id: 'g2', kind: 'class', name: '2de B' }],
+  teachers: [teaching(MARTIN, '2020-09-01', '2990-08-31')],
+  ...more,
+});
+const COURSES = [
+  course('c1', 'Mathématiques', {
+    weeklyMinutes: 150,
+    teachers: [
+      teaching(MARTIN, '2020-09-01', '2990-08-31'),
+      teaching(ENZO, '2021-03-03', '2021-03-21'),
+    ],
+  }),
+  course('c2', 'Physique-chimie', { teachers: [], weeklyMinutes: null }),
+  course('c3', 'EPS', {
+    groups: [
+      { id: 'g1', kind: 'class', name: '2de A' },
+      { id: 'g2', kind: 'class', name: '2de B' },
+    ],
+    teachers: [
+      teaching(MARTIN, '2020-09-01', null),
+      teaching(FAURE, '2020-09-01', '2990-08-31'),
+    ],
+  }),
+];
+const LEA = {
+  id: 'e1',
+  firstName: 'Léa',
+  lastName: 'Martin',
+  others: [{ id: 'g4', kind: 'group', name: 'Espagnol 2de 1' }],
+  arrivedOn: null,
+  leavesOn: null,
+};
+const NOE = {
+  id: 'e2',
+  firstName: 'Noé',
+  lastName: 'Petit',
+  others: [],
+  arrivedOn: '2021-01-11',
+  leavesOn: null,
+};
+const SHEET = {
+  id: 'g2',
+  kind: 'class',
+  name: '2de B',
+  level: LEVELS[0],
+  year: { id: 'now', name: '2020-2990', state: 'current' },
+  headTeachers: [MARTIN],
+  pupils: [LEA, NOE],
+  courses: COURSES,
+};
+
+describe('Classes', () => {
+  let app: TestApp;
+  const address = () => TestBed.inject(Location).path();
+  const go = async (url: string) => {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await app.settle();
+  };
+  const signIn = async (account: object) => {
+    await app.answer(SESSION, account);
+    await app.answer('/api/years', YEARS);
+  };
+  const open = async (
+    url = '/classes',
+    { groups = GROUPS, account = JADE as object, year = 'now' } = {},
+  ) => {
+    await signIn(account);
+    await go(url);
+    await app.answer('/api/levels', LEVELS);
+    await app.answer(`/api/years/${year}/groups`, { pupils: 90, groups });
+  };
+  const fill = async (year = 'now') => {
+    await app.answer(`/api/years/${year}/unplaced-pupils`, [
+      { ...LEA, birthDate: '2011-03-14', groups: ['Espagnol 2de 1'] },
+      { ...NOE, birthDate: null, groups: [] },
+    ]);
+    await app.answer(`/api/years/${year}/courses`, COURSES);
+  };
+  const openSheet = async (sheet: object = SHEET, account: object = JADE) => {
+    await signIn(account);
+    await go('/classes/g2');
+    await app.answer('/api/groups/g2', sheet);
+  };
+  const lines = () =>
+    [
+      ...app.element.querySelectorAll(
+        'main tbody tr, main ul.gadia-lines > li',
+      ),
+    ].map((line) => line.textContent!.replace(/\s+/g, ' ').trim());
+  const headings = () =>
+    [...app.element.querySelectorAll('main h2')].map((one) =>
+      one.textContent?.trim(),
+    );
+  const choose = async (label: string, value: string) => {
+    const field = app.field(label);
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+    await app.settle();
+  };
+  const search = async (text: string) => {
+    const field = app.element.querySelector<HTMLInputElement>(
+      'main input[role="searchbox"]',
+    )!;
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    await app.settle();
+  };
+
+  beforeEach(() => (app = new TestApp()));
+  afterEach(() => {
+    app.http.verify();
+    app.element.remove();
+    localStorage.clear();
+  });
+
+  describe('menu', () => {
+    it('is hidden from a family', async () => {
+      await app.answer(SESSION, PAUL);
+      expect(() => app.button('Classes et groupes')).toThrow();
+      await go('/classes');
+      expect(app.title()).toBe('Accès refusé');
+    });
+
+    it('names the current year under the school', async () => {
+      app.school = { name: 'Lycée Ferry', logo: null, canSendMail: false };
+      await signIn(CLAIRE);
+      const school = app.element.querySelector('.gadia-column ae-school');
+      expect(school?.textContent).toContain('2020–2990');
+      expect(app.button('Classes et groupes')).toBeTruthy();
+    });
+
+    it('names the current year under the logo of the application too', async () => {
+      await signIn(CLAIRE);
+      const menu = app.element.querySelector('.gadia-column');
+      expect(menu?.textContent).toContain('2020–2990');
+    });
+
+    it('stays when the years cannot be read', async () => {
+      await app.answer(SESSION, CLAIRE);
+      await app.cut('/api/years');
+      expect(app.button('Classes et groupes')).toBeTruthy();
+      await go('/classes');
+      expect(app.text()).toContain('Gadia ne répond pas');
+      await app.click('Réessayer');
+      await app.answer('/api/years', YEARS);
+      await app.answer('/api/levels', LEVELS);
+      await app.answer('/api/years/now/groups', { pupils: 90, groups: GROUPS });
+      expect(headings()).toEqual(['Seconde', 'Première']);
+    });
+  });
+
+  describe('list', () => {
+    it('sorts the classes by level, in the order of the school', async () => {
+      await open();
+      await fill();
+      expect(app.text()).toContain('3 classes, 1 groupe, 90 élèves');
+      expect(headings()).toEqual(['Seconde', 'Première']);
+      expect(app.text()).toContain('2 classes, 1 groupe');
+      expect(lines().length).toBe(4);
+      expect(lines()[0]).toContain('2de A');
+      expect(lines()[0]).toContain('Hélène Faure');
+    });
+
+    it('tells what is missing', async () => {
+      await open();
+      await fill();
+      const [, second, spanish, first] = lines();
+      expect(second).toContain('1 enseignement sans professeur');
+      expect(spanish).toContain('Aucun élève');
+      expect(spanish).not.toContain('rincipal');
+      expect(first).toMatch(
+        /Professeur principal à choisir|principal à choisir/,
+      );
+    });
+
+    it('asks nothing that a teacher cannot read', async () => {
+      await open('/classes', { account: CLAIRE });
+      expect(lines().length).toBe(4);
+      expect(app.text()).not.toContain('À compléter');
+    });
+
+    it('opens the pupils without a class', async () => {
+      await open();
+      await fill();
+      await app.click('2 élèves sans classe');
+      expect(address()).toBe('/classes?voir=eleves');
+      expect(headings()).toEqual(['2 élèves sans classe']);
+      expect(lines()[0]).toContain('Martin Léa');
+      expect(lines()[0]).toContain('14 mars 2011');
+      await app.click('Revenir aux classes');
+      expect(headings()).toEqual(['Seconde', 'Première']);
+    });
+
+    it('opens the courses without a teacher', async () => {
+      await open();
+      await fill();
+      await app.click('1 enseignement sans professeur');
+      expect(lines().length).toBe(1);
+      expect(lines()[0]).toContain('Physique-chimie');
+      expect(lines()[0]).toContain('2de B');
+    });
+
+    it('reads its filters in the address', async () => {
+      await open('/classes?niveau=l2&type=groupe');
+      await fill();
+      expect(lines().length).toBe(1);
+      expect(lines()[0]).toContain('Espagnol 2de 1');
+      await choose('Type', '');
+      expect(address()).toBe('/classes?niveau=l2');
+      expect(lines().length).toBe(3);
+    });
+
+    it('finds a class or a head teacher, without the name in the address', async () => {
+      await open();
+      await fill();
+      await search('helene');
+      expect(lines().length).toBe(1);
+      expect(address()).toBe('/classes');
+      await search('latin');
+      expect(app.text()).toContain('Aucun résultat pour « latin »');
+      await app.click('Effacer la recherche et les filtres');
+      expect(lines().length).toBe(4);
+    });
+
+    it('says that a school has no class yet', async () => {
+      await open('/classes', { groups: [] });
+      await app.answer('/api/years/now/unplaced-pupils', []);
+      await app.answer('/api/years/now/courses', []);
+      expect(app.text()).toContain('Aucune classe');
+      expect(app.text()).not.toContain('À compléter');
+    });
+
+    it('can be asked again after a cut', async () => {
+      await signIn(CLAIRE);
+      await go('/classes');
+      await app.answer('/api/levels', LEVELS);
+      await app.cut('/api/years/now/groups');
+      expect(app.text()).toContain('Gadia ne répond pas');
+      await app.click('Réessayer');
+      await app.answer('/api/levels', LEVELS);
+      await app.answer('/api/years/now/groups', { pupils: 90, groups: GROUPS });
+      expect(lines().length).toBe(4);
+    });
+  });
+
+  describe('years', () => {
+    it('warns that the year is being prepared', async () => {
+      await open('/classes?annee=next', { year: 'next' });
+      await fill('next');
+      expect(app.text()).toContain('Vous préparez 2997–2998.');
+      await app.click('Revenir à l’année en cours');
+      await app.answer('/api/levels', LEVELS);
+      await app.answer('/api/years/now/groups', { pupils: 90, groups: GROUPS });
+      await fill();
+      expect(address()).toBe('/classes');
+      expect(app.text()).not.toContain('Vous préparez');
+    });
+
+    it('only shows a year that is over', async () => {
+      await open('/classes?annee=old', { year: 'old' });
+      expect(app.text()).toContain('L’année 2018–2019 est terminée.');
+      expect(app.text()).not.toContain('sans professeur');
+      expect(app.text()).not.toContain('À compléter');
+    });
+
+    it('changes the year and forgets the former answer', async () => {
+      await open();
+      const late = app.http.expectOne('/api/years/now/unplaced-pupils');
+      app.http.expectOne('/api/years/now/courses');
+      await choose('Année scolaire', 'old');
+      expect(address()).toBe('/classes?annee=old');
+      expect(late.cancelled).toBeTrue();
+      await app.answer('/api/levels', LEVELS);
+      await app.answer('/api/years/old/groups', { pupils: 0, groups: [] });
+      expect(app.text()).toContain('Aucune classe');
+    });
+  });
+
+  describe('sheet', () => {
+    it('lists the pupils of a class', async () => {
+      await openSheet();
+      expect(app.title()).toBe('2de B');
+      expect(app.text()).toContain(
+        'Seconde, 2 élèves, professeur principal : Claire Martin',
+      );
+      const [lea, noe] = lines();
+      expect(lea).toContain('Martin Léa');
+      expect(lea).toContain('Espagnol 2de 1');
+      expect(noe).toContain('Aucun');
+      expect(noe).toContain('11 janvier');
+      expect(app.button('Martin Léa').getAttribute('href')).toBe(
+        '/personnes/e1',
+      );
+    });
+
+    it('does not lead a teacher to a refused page', async () => {
+      await openSheet(SHEET, CLAIRE);
+      expect(() => app.button('Martin Léa')).toThrow();
+      expect(lines()[0]).toContain('Martin Léa');
+    });
+
+    it('tells who teaches, and when', async () => {
+      await openSheet();
+      await app.click('Enseignements 3');
+      expect(address()).toBe('/classes/g2?onglet=enseignements');
+      const [maths, physics, sport] = lines();
+      expect(maths).toContain('2 h 30');
+      expect(maths).toContain('Claire Martin, toute l’année');
+      expect(maths).toContain('Enzo Rey, du 3 au 21 mars');
+      expect(physics).toContain('Sans professeur');
+      expect(sport).toContain('Claire Martin et Hélène Faure, ensemble');
+      expect(sport).toContain('2de A et 2de B');
+    });
+
+    it('tells the class of each pupil of a group', async () => {
+      const others = [{ id: 'g1', kind: 'class', name: '2de A' }];
+      await openSheet({
+        ...SHEET,
+        kind: 'group',
+        name: 'Espagnol 2de 1',
+        headTeachers: [],
+        pupils: [
+          { ...LEA, others },
+          { ...NOE, others },
+        ],
+      });
+      expect(app.text()).toContain('Seconde, 2 élèves venus d’une classe');
+      expect(app.text()).not.toContain('professeur principal');
+      expect(lines()[0]).toContain('2de A');
+    });
+
+    it('prints the list', async () => {
+      await openSheet();
+      await app.click('Imprimer la liste');
+      expect(app.page.print).toHaveBeenCalled();
+      const sheet = app.element.querySelector('[data-print]')!;
+      expect(sheet.textContent).toContain('Martin Léa');
+    });
+
+    it('says that a class is gone, and lets the person try again', async () => {
+      await signIn(JADE);
+      await go('/classes/g2');
+      await app.refuse('/api/groups/g2', 404, 'E_GROUP_NOT_FOUND');
+      expect(app.text()).toContain('Cette classe n’existe pas');
+      await app.click('Réessayer');
+      await app.answer('/api/groups/g2', SHEET);
+      expect(app.title()).toBe('2de B');
+    });
+
+    it('warns about a year that is over', async () => {
+      await openSheet({
+        ...SHEET,
+        year: { id: 'old', name: '2018-2019', state: 'over' },
+      });
+      expect(app.text()).toContain('L’année 2018–2019 est terminée.');
+    });
+  });
+});

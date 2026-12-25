@@ -15,4 +15,8 @@ export const ACTION_NAMES: Record<Action, string> = {
   'log.read': 'Lire le journal',
   'school.update': 'Changer le nom et le logo de l’établissement',
   'rights.adjust': 'Régler les droits',
+  'pupil.enrol': 'Inscrire les élèves dans les classes et les groupes',
+  'class.manage': 'Gérer les classes, les groupes et les enseignements',
+  'structure.view': 'Voir l’année, les matières et les salles',
+  'structure.manage': 'Gérer l’année, les matières et les salles',
 };

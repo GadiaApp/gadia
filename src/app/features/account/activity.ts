@@ -60,6 +60,9 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
   right_returned: 'Droit rendu',
   setting_changed: 'Réglage modifié',
   school_changed: 'Nom ou logo de l’établissement modifié',
+  teaching_given: 'Enseignement donné',
+  teaching_changed: 'Enseignement modifié',
+  teaching_ended: 'Enseignement terminé',
 };
 
 @Component({
