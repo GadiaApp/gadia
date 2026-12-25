@@ -16,6 +16,8 @@ export const PAUL = {
   firstName: 'Paul',
   lastName: 'Martin',
   roles: ['guardian'],
+  actions: ['pupil.identity', 'pupil.record'],
+  canLend: false,
 };
 
 /**
@@ -26,6 +28,7 @@ export class TestApp {
     'open',
     'reload',
     'print',
+    'ask',
     'copy',
     'confirmLeaving',
   ]);

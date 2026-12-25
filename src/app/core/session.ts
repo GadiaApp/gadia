@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, map, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, exhaustMap, map, tap } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from './api-client';
 import { Api } from './api.types';
@@ -58,6 +58,11 @@ export class Session {
   constructor() {
     const ended = this.api.signedOut.subscribe(() => this.expire());
     ended.add(this.api.stepMissing.subscribe(() => this.startAgain()));
+    ended.add(
+      this.api.rightMissing
+        .pipe(exhaustMap(() => this.refresh().pipe(catchError(() => EMPTY))))
+        .subscribe(),
+    );
     ended.add(this.api.answered.subscribe(() => this.shared.extend()));
     const watch = () => {
       if (this.current() && this.shared.isOver()) this.hide('/connexion');
@@ -65,10 +70,10 @@ export class Session {
     const timer = setInterval(watch, IDLE_CHECK_MS);
     document.addEventListener('visibilitychange', watch);
     this.channel.onmessage = ({ data }: MessageEvent<SessionNews>) => {
-      if (data.login !== nameOf(this.current())) this.page.reload();
+      if (data.login !== nameOf(this.current())) this.startAgain();
     };
     const restored = ({ persisted }: PageTransitionEvent) => {
-      if (persisted) this.page.reload();
+      if (persisted) this.startAgain();
     };
     window.addEventListener('pageshow', restored);
     inject(DestroyRef).onDestroy(() => {
@@ -152,7 +157,10 @@ export class Session {
     );
   }
 
-  /** A role given meanwhile needs a second step: the page loads again and shows it */
+  /**
+   * The session is no longer the one shown, or misses a second step: the page empties at once,
+   * then loads again
+   */
   private startAgain() {
     this.progress.set('leaving');
     this.page.reload();

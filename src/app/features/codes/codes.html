@@ -1,0 +1,114 @@
+<gadia-page-layout>
+  <h1 class="font-display text-title font-bold">Codes à imprimer</h1>
+  @if (codes.isSending()) {
+    <p role="status">
+      Création des codes… {{ codes.sheets().length }} sur
+      {{ codes.sheets().length + codes.missing().length }}
+    </p>
+  } @else if (codes.missing().length) {
+    <ae-banner tone="danger">
+      @if (codes.culprit(); as person) {
+        <strong>{{ nameOf(person) }}</strong> bloque la suite.
+      }
+      {{ problem() }}
+      {{
+        codes.missing().length > 1
+          ? codes.missing().length + " codes manquent encore."
+          : "Un code manque encore."
+      }}
+      @if (codes.culprit(); as person) {
+        <button
+          aeActions
+          aeButton
+          size="sm"
+          (click)="codes.leaveOut(person.id)"
+        >
+          Continuer sans cette personne
+        </button>
+      } @else {
+        <button aeActions aeButton size="sm" (click)="codes.send()">
+          Continuer
+        </button>
+      }
+    </ae-banner>
+  }
+  @if (codes.sheets().length) {
+    <ae-banner tone="warning">
+      Imprimez maintenant : ces codes ne seront plus jamais affichés. Donnez
+      chaque feuille à la bonne personne.
+    </ae-banner>
+    <div class="flex flex-wrap items-center gap-3">
+      <ae-segmented-control
+        label="Présentation"
+        [options]="views"
+        [(value)]="view"
+      />
+      <button
+        aeButton
+        variant="primary"
+        icon="printer"
+        [disabled]="codes.isSending()"
+        (click)="page.print()"
+      >
+        Imprimer
+      </button>
+      <button
+        aeButton
+        [disabled]="codes.isSending()"
+        (click)="confirming.set(true)"
+      >
+        Les feuilles sont imprimées
+      </button>
+    </div>
+    @if (view() === "sheets") {
+      <div data-print class="flex flex-col gap-4">
+        @for (sheet of codes.sheets(); track sheet.id) {
+          <gadia-code-sheet [sheet]="sheet" />
+        }
+      </div>
+    } @else {
+      <div data-print class="flex flex-col gap-4">
+        @for (one of classes(); track one.name) {
+          <section class="gadia-sheet">
+            <h2 class="font-display text-heading font-bold">{{ one.name }}</h2>
+            <table class="ae-table">
+              <thead>
+                <tr>
+                  <th scope="col">Nom</th>
+                  <th scope="col">Identifiant</th>
+                  <th scope="col">Remis le</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (sheet of one.sheets; track sheet.id) {
+                  <tr>
+                    <td>{{ listedName(sheet) }}</td>
+                    <td>{{ sheet.login }}</td>
+                    <td></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      </div>
+    }
+  } @else if (!codes.missing().length) {
+    <ae-empty-state icon="printer" heading="Aucun code à imprimer">
+      Choisissez d’abord des personnes.
+      <a aeActions aeButton routerLink="/personnes">Choisir des personnes</a>
+    </ae-empty-state>
+  }
+</gadia-page-layout>
+<ae-modal heading="Quitter les feuilles" [(open)]="confirming">
+  <p>
+    Vérifiez que toutes les feuilles sont sorties de l’imprimante. Les codes ne
+    pourront plus être affichés.
+  </p>
+  <ng-container aeFooter>
+    <button aeButton (click)="confirming.set(false)">Revenir</button>
+    <button aeButton variant="primary" (click)="finish()">
+      J’ai toutes les feuilles
+    </button>
+  </ng-container>
+</ae-modal>

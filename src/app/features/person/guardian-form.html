@@ -1,0 +1,52 @@
+<form
+  class="flex flex-col gap-5"
+  novalidate
+  (submit)="$event.preventDefault(); submit()"
+>
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  <div class="flex flex-col gap-5" [hidden]="confirming()">
+    @if (!guardian()) {
+      <gadia-person-picker [excluded]="excluded()" />
+    }
+    <ae-field label="Accès">
+      <ae-radio-group
+        label="Accès"
+        [options]="options"
+        [value]="access()"
+        (valueChange)="access.set($event)"
+      />
+    </ae-field>
+    <ae-field label="À partir du">
+      <input
+        #day
+        aeInput
+        type="date"
+        [min]="firstDay"
+        [value]="from()"
+        (input)="from.set(day.value)"
+      />
+    </ae-field>
+  </div>
+  @if (confirming()) {
+    <ae-banner tone="warning">
+      {{ removal() }} Les changements prévus plus tard seront annulés.
+    </ae-banner>
+  }
+  <div class="flex flex-wrap justify-end gap-3">
+    @if (confirming()) {
+      <button aeButton type="button" (click)="confirming.set(false)">
+        Revenir
+      </button>
+      <button aeButton variant="danger" type="submit" [loading]="sending()">
+        Retirer l’accès
+      </button>
+    } @else {
+      <button aeButton type="button" (click)="closed.emit()">Annuler</button>
+      <button aeButton variant="primary" type="submit" [loading]="sending()">
+        Enregistrer
+      </button>
+    }
+  </div>
+</form>

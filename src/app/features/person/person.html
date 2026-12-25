@@ -1,0 +1,56 @@
+<gadia-page-layout>
+  <div class="flex flex-col gap-3">
+    <a aeLink routerLink="/personnes">Toutes les personnes</a>
+    @if (file(); as shown) {
+      <h1 class="font-display text-title font-bold">
+        {{ nameOf(shown.person) }}
+      </h1>
+      <p class="flex flex-wrap items-center gap-2">
+        @for (role of shown.person.roles; track role) {
+          <ae-badge tone="accent">{{ names[role] }}</ae-badge>
+        }
+        {{ groups() }}
+      </p>
+    } @else {
+      <h1 class="font-display text-title font-bold">Fiche</h1>
+    }
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  @if (file(); as shown) {
+    @if (shown.pupil; as pupil) {
+      @if (pupil.guardians) {
+        <gadia-guardians-panel
+          [pupil]="pupil"
+          [canChange]="shown.person.blocked.record === null"
+          (changed)="load()"
+        />
+      }
+    }
+    @if (shown.person.wards.length) {
+      <gadia-page-section
+        heading="Enfants"
+        detail="Les élèves dont cette personne est responsable."
+      >
+        <ul class="flex flex-col gap-3" aria-label="Enfants">
+          @for (child of shown.person.wards; track child.id) {
+            <li class="flex flex-wrap items-center gap-3">
+              <a aeLink [routerLink]="['/personnes', child.id]">{{
+                nameOf(child)
+              }}</a>
+              <ae-badge
+                [tone]="child.access === 'none' ? 'danger' : 'neutral'"
+                >{{ accessNames[child.access] }}</ae-badge
+              >
+            </li>
+          }
+        </ul>
+      </gadia-page-section>
+    }
+    <gadia-account-panel [person]="shown.person" (changed)="load()" />
+    <gadia-record-form [person]="shown.person" (changed)="load()" />
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+</gadia-page-layout>
