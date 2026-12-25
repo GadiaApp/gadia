@@ -39,6 +39,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('structure.view'),
   },
   {
+    address: '/enseignements',
+    group: 'Établissement',
+    icon: 'book-open',
+    label: 'Enseignements',
+    detail: 'Choisissez qui enseigne chaque matière, et à quelles classes.',
+    button: 'Voir les enseignements',
+    isOpen: (abilities) => abilities.can('class.manage'),
+  },
+  {
     address: '/personnes',
     group: 'Personnes',
     icon: 'users',

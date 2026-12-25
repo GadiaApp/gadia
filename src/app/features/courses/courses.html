@@ -1,0 +1,148 @@
+<gadia-page-layout compact [preparing]="year()?.state === 'upcoming'">
+  @if (year(); as shown) {
+    <gadia-year-strip gadiaStrip home="/enseignements" [year]="shown" />
+  }
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Enseignements</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
+    </div>
+    <div class="flex w-full flex-wrap gap-2.5 md:w-auto">
+      @if (year(); as shown) {
+        <gadia-year-select [year]="shown" />
+      }
+      @if (isOpen()) {
+        <button
+          aeButton
+          variant="primary"
+          icon="plus"
+          (click)="editing.set({ course: null })"
+        >
+          Créer un enseignement
+        </button>
+      }
+    </div>
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="retry()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (courses(); as list) {
+    @if (!list.length) {
+      <ae-empty-state icon="book-open" heading="Aucun enseignement">
+        Un enseignement dit quelle matière est enseignée, à qui et par qui.
+      </ae-empty-state>
+    } @else {
+      <search class="flex flex-wrap items-center gap-2.5">
+        <ae-search-field
+          class="min-w-0 flex-[1_1_16rem]"
+          label="Chercher une matière, une classe ou un professeur"
+          placeholder="Matière, classe ou professeur"
+          [value]="search()"
+          (valueChange)="search.set($event ?? '')"
+        />
+        <select
+          #viewField
+          aeInput
+          class="gadia-filter gadia-filter--whole"
+          aria-label="Professeurs"
+          (change)="filter(viewField.value)"
+        >
+          <option value="">Avec ou sans professeur</option>
+          <option
+            [value]="withoutTeacher"
+            [selected]="view() === withoutTeacher"
+          >
+            Sans professeur
+          </option>
+        </select>
+      </search>
+      @if (!shown().length) {
+        <ae-empty-state icon="magnifying-glass" heading="Aucun résultat">
+          Vérifiez l’orthographe, ou affichez tous les enseignements.
+          <button aeActions aeButton (click)="clear()">
+            Effacer la recherche et le filtre
+          </button>
+        </ae-empty-state>
+      } @else if (isWide()) {
+        <ae-data-table
+          label="Enseignements"
+          [columns]="columns()"
+          [rows]="shown()"
+        >
+          <ng-template aeCell="subject" let-course>
+            <span
+              [class]="
+                'flex items-center gap-2.5 subject-' + course.subject.colour
+              "
+            >
+              <span class="gadia-subject" aria-hidden="true"></span>
+              <strong>{{ course.subject.name }}</strong>
+            </span>
+          </ng-template>
+          <ng-template aeCell="groups" let-course>{{
+            describeGroups(course)
+          }}</ng-template>
+          <ng-template aeCell="hours" let-course>{{
+            formatHours(course.weeklyMinutes)
+          }}</ng-template>
+          <ng-template aeCell="teachers" let-course>
+            <gadia-course-teachers [course]="course" [year]="year()" />
+          </ng-template>
+          <ng-template aeCell="action" let-course>
+            <gadia-course-action
+              [course]="course"
+              [place]="describeGroups(course)"
+              [year]="year()!"
+              (opened)="editing.set({ course })"
+            />
+          </ng-template>
+        </ae-data-table>
+      } @else {
+        <ul
+          class="ae-card ae-card--flush gadia-lines"
+          aria-label="Enseignements"
+        >
+          @for (course of shown(); track course.id) {
+            <li [class]="'gadia-line subject-' + course.subject.colour">
+              <span class="gadia-subject" aria-hidden="true"></span>
+              <span class="gadia-line__text">
+                <strong>{{ course.subject.name }}</strong>
+                <span class="ae-small ae-muted">{{
+                  describeGroups(course)
+                }}</span>
+                <span class="ae-ui"
+                  ><gadia-course-teachers [course]="course" [year]="year()"
+                /></span>
+              </span>
+              @if (isOpen()) {
+                <gadia-course-action
+                  [course]="course"
+                  [place]="describeGroups(course)"
+                  [year]="year()!"
+                  (opened)="editing.set({ course })"
+                />
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  } @else if (year() && !problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  } @else if (!problem()) {
+    <ae-empty-state icon="calendar-dots" heading="Aucune année scolaire">
+      Les enseignements s’afficheront ici quand l’année sera créée.
+    </ae-empty-state>
+  }
+</gadia-page-layout>
+@if (editing(); as open) {
+  <gadia-course-panel
+    [year]="year()!"
+    [course]="open.course"
+    (saved)="finish($event)"
+    (closed)="editing.set(null)"
+  />
+}

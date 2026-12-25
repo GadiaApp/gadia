@@ -102,3 +102,40 @@ test('creates a group, fills it, and moves a pupil to another class', async ({
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByText('Le changement est annulé.')).toBeVisible();
 });
+
+test('creates a course, gives it to somebody, then deletes it', async ({
+  page,
+  request,
+}) => {
+  const panel = page.getByRole('dialog');
+  await page.goto('/enseignements');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await expect(page.getByText(/^\d+ enseignements/)).toBeVisible();
+  await checkScreen(page);
+
+  await page.getByRole('button', { name: 'Créer un enseignement' }).click();
+  await panel.getByLabel('Matière').selectOption({ index: 1 });
+  await panel
+    .getByLabel('Classes ou groupes concernés')
+    .selectOption({ label: '2de F' });
+  await panel.getByLabel('Durée par semaine').fill('1,5');
+  await checkScreen(page);
+  await panel.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('L’enseignement est créé.')).toBeVisible();
+
+  await page.getByRole('searchbox').fill('2de f');
+  await page.getByLabel('Professeurs', { exact: true }).selectOption('sans');
+  await page
+    .getByRole('button', { name: /^Choisir un professeur/ })
+    .first()
+    .click();
+  await panel.getByRole('searchbox').fill('faure');
+  await checkScreen(page);
+  await panel.getByRole('button', { name: 'Fermer la recherche' }).click();
+  await panel.getByRole('button', { name: 'Supprimer' }).click();
+  await panel
+    .getByRole('button', { name: 'Supprimer cet enseignement' })
+    .click();
+  await expect(page.getByText('L’enseignement est supprimé.')).toBeVisible();
+});

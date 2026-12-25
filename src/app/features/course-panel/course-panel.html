@@ -1,0 +1,269 @@
+<ae-modal
+  class="gadia-panel"
+  [heading]="heading()"
+  [description]="subtitle()"
+  [open]="true"
+  (openChange)="$event || closed.emit()"
+>
+  <div class="flex flex-col gap-4">
+    @if (problem()) {
+      <ae-banner tone="danger">{{ problem() }}</ae-banner>
+    }
+    @if (newer(); as course) {
+      <ae-banner
+        tone="warning"
+        [heading]="
+          'Cet enseignement a été modifié par ' +
+          (course.changedBy ? nameOf(course.changedBy) : 'quelqu’un d’autre') +
+          '.'
+        "
+      >
+        Vos changements ne sont pas enregistrés : regardez la nouvelle version
+        avant de continuer.
+        <button
+          aeActions
+          aeButton
+          variant="primary"
+          size="sm"
+          (click)="showNewer()"
+        >
+          Voir la nouvelle version
+        </button>
+      </ae-banner>
+    }
+    <ae-field label="Matière">
+      <select #subject aeInput (change)="subjectId.set(subject.value)">
+        <option value="">Choisir une matière</option>
+        @for (one of offeredSubjects(); track one.id) {
+          <option [value]="one.id" [selected]="one.id === subjectId()">
+            {{ one.name }}
+          </option>
+        }
+      </select>
+    </ae-field>
+    <div class="flex flex-col gap-2">
+      <ae-field label="Classes ou groupes concernés">
+        <select
+          #group
+          aeInput
+          (change)="addGroup(group.value); group.value = ''"
+        >
+          <option value="">Ajouter une classe ou un groupe</option>
+          @for (one of offeredGroups(); track one.id) {
+            <option [value]="one.id">{{ one.name }}</option>
+          }
+        </select>
+      </ae-field>
+      @if (groups().length) {
+        <ul class="flex flex-wrap gap-1.5" aria-label="Classes choisies">
+          @for (one of groups(); track one.id) {
+            <li>
+              <ae-tag
+                removable
+                [removeLabel]="'Retirer ' + one.name"
+                (removed)="removeGroup(one.id)"
+                >{{ one.name }}</ae-tag
+              >
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <ae-field
+      label="Durée par semaine, facultative"
+      help="En heures, par exemple 1,5"
+    >
+      <input
+        #duration
+        aeInput
+        class="gadia-duration"
+        inputmode="decimal"
+        autocomplete="off"
+        maxlength="6"
+        [value]="hours()"
+        (input)="hours.set(duration.value)"
+      />
+    </ae-field>
+    <section class="flex flex-col gap-2.5 pt-1.5">
+      <h3 class="ae-subheading">Professeurs</h3>
+      @if (isWithoutTeacher()) {
+        <div class="gadia-missing">
+          <ae-icon name="warning" />
+          <span class="flex flex-col">
+            <strong class="ae-ui">Sans professeur</strong>
+            <span class="ae-small"
+              >Vous pouvez enregistrer ainsi et choisir plus tard.</span
+            >
+          </span>
+        </div>
+      }
+      @for (member of team(); track $index) {
+        <div class="gadia-member">
+          <div class="flex items-center gap-2.5">
+            <ae-avatar decorative [name]="nameOf(member.person)" />
+            <span class="flex min-w-0 flex-1 flex-col">
+              <strong class="ae-ui">{{ nameOf(member.person) }}</strong>
+              <span class="ae-small ae-muted">{{ roleOf(member) }}</span>
+            </span>
+            @if (!member.isOver) {
+              <button
+                aeIconButton
+                type="button"
+                icon="trash"
+                [label]="'Retirer ' + nameOf(member.person)"
+                (click)="removeMember($index)"
+              ></button>
+            }
+          </div>
+          @if (!member.isWhole && !member.isOver) {
+            <div class="grid grid-cols-2 gap-2">
+              <ae-field label="Début">
+                <input
+                  #from
+                  aeInput
+                  type="date"
+                  [min]="year().startsOn"
+                  [max]="year().endsOn"
+                  [value]="member.startsOn"
+                  (input)="changeDates($index, { startsOn: from.value })"
+                />
+              </ae-field>
+              <ae-field label="Fin">
+                <input
+                  #until
+                  aeInput
+                  type="date"
+                  [min]="member.startsOn"
+                  [max]="year().endsOn"
+                  [value]="member.endsOn"
+                  (input)="changeDates($index, { endsOn: until.value })"
+                />
+              </ae-field>
+            </div>
+            @if (!member.endsOn) {
+              <p class="ae-small ae-muted">
+                Sans date de fin, jusqu’à la fin de l’année.
+              </p>
+            }
+          }
+        </div>
+      }
+      @if (periods().length) {
+        <div class="gadia-periods">
+          <strong class="ae-small">Qui enseigne, et quand</strong>
+          @for (period of periods(); track $index) {
+            <div class="flex flex-col gap-1">
+              <span class="ae-small flex justify-between gap-3">
+                <span>{{ period.name }}</span>
+                <span class="ae-muted">{{ period.text }}</span>
+              </span>
+              <span class="gadia-period" aria-hidden="true">
+                <span
+                  [class.is-whole]="period.isWhole"
+                  [style.left.%]="period.start"
+                  [style.width.%]="period.width"
+                ></span>
+              </span>
+            </div>
+          }
+        </div>
+      }
+      @if (newcomers(); as names) {
+        <ae-banner
+          tone="warning"
+          [heading]="names + ' pourra voir des élèves.'"
+        >
+          Son mot de passe actuel sera annulé. Demandez un nouveau code à un
+          administrateur.
+        </ae-banner>
+      }
+      @if (search(); as kind) {
+        <div class="gadia-member gadia-member--search">
+          <gadia-name-search
+            [label]="
+              kind === 'teacher'
+                ? 'Choisir un professeur'
+                : 'Choisir un remplaçant'
+            "
+            [ask]="findTeachers"
+            [describe]="describeTeacher"
+            (picked)="addMember($event)"
+          />
+          <button
+            aeButton
+            type="button"
+            variant="quiet"
+            size="sm"
+            class="self-start"
+            (click)="search.set(null)"
+          >
+            Fermer la recherche
+          </button>
+        </div>
+      } @else {
+        <div class="flex flex-wrap gap-2">
+          <button
+            aeButton
+            type="button"
+            size="sm"
+            icon="plus"
+            (click)="search.set('teacher')"
+          >
+            Ajouter un professeur
+          </button>
+          @if (team().length) {
+            <button
+              aeButton
+              type="button"
+              size="sm"
+              icon="user-switch"
+              (click)="search.set('substitute')"
+            >
+              Ajouter un remplaçant
+            </button>
+          }
+        </div>
+      }
+    </section>
+  </div>
+  <ng-container aeFooter>
+    @if (isDeleting()) {
+      <p class="ae-ui flex-1">Cet enseignement disparaîtra pour tous.</p>
+      <button aeButton (click)="isDeleting.set(false)">Revenir</button>
+      <button
+        aeButton
+        variant="danger"
+        [loading]="sending()"
+        (click)="remove()"
+      >
+        Supprimer cet enseignement
+      </button>
+    } @else {
+      @if (newer()) {
+        <p class="ae-small ae-muted flex-1">
+          Enregistrement en attente : une version plus récente existe.
+        </p>
+      } @else if (canDelete()) {
+        <button
+          aeButton
+          variant="quiet"
+          class="mr-auto"
+          (click)="isDeleting.set(true)"
+        >
+          Supprimer
+        </button>
+      }
+      <button aeButton (click)="closed.emit()">Annuler</button>
+      @if (!newer()) {
+        <button
+          aeButton
+          variant="primary"
+          [loading]="sending()"
+          (click)="save()"
+        >
+          Enregistrer
+        </button>
+      }
+    }
+  </ng-container>
+</ae-modal>

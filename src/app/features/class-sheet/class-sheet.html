@@ -44,23 +44,6 @@
       <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
     </ae-banner>
   }
-  <ng-template #teachers let-course>
-    @if (teachersOf(course); as team) {
-      @if (team.isMissing) {
-        <span class="gadia-warning"
-          ><ae-icon name="warning" />Sans professeur</span
-        >
-      }
-      @if (team.whole) {
-        <span class="block">{{ team.whole }}</span>
-      }
-      @for (line of team.others; track line) {
-        <span class="ae-small ae-muted flex items-center gap-1.5"
-          ><ae-icon name="user-switch" size="sm" />{{ line }}</span
-        >
-      }
-    }
-  </ng-template>
   @if (sheet(); as shown) {
     <ae-tabs
       #parts
@@ -139,7 +122,7 @@
         } @else if (isWide()) {
           <ae-data-table
             label="Enseignements"
-            [columns]="courseColumns"
+            [columns]="courseColumns()"
             [rows]="shown.courses"
           >
             <ng-template aeCell="subject" let-course>
@@ -156,14 +139,17 @@
               formatHours(course.weeklyMinutes)
             }}</ng-template>
             <ng-template aeCell="teachers" let-course>
-              <ng-container
-                [ngTemplateOutlet]="teachers"
-                [ngTemplateOutletContext]="{ $implicit: course }"
-              />
+              <gadia-course-teachers [course]="course" [year]="year()" />
             </ng-template>
             <ng-template aeCell="groups" let-course>{{
               describeGroups(course)
             }}</ng-template>
+            <ng-template aeCell="action" let-course
+              ><gadia-course-action
+                [course]="course"
+                [year]="year()!"
+                (opened)="editing.set({ course })"
+            /></ng-template>
           </ae-data-table>
         } @else {
           <ul
@@ -183,9 +169,7 @@
                     }}</strong
                   >
                   <span class="ae-ui"
-                    ><ng-container
-                      [ngTemplateOutlet]="teachers"
-                      [ngTemplateOutletContext]="{ $implicit: course }"
+                    ><gadia-course-teachers [course]="course" [year]="year()"
                   /></span>
                   @if (course.groups.length > 1) {
                     <span class="ae-small ae-muted">{{
@@ -193,9 +177,25 @@
                     }}</span>
                   }
                 </span>
+                @if (canManage()) {<gadia-course-action
+                    [course]="course"
+                    [year]="year()!"
+                    (opened)="editing.set({ course })"
+                  />
+                }
               </li>
             }
           </ul>
+        }
+        @if (canManage()) {
+          <button
+            aeButton
+            class="mt-3"
+            icon="plus"
+            (click)="editing.set({ course: null })"
+          >
+            Créer un enseignement
+          </button>
         }
       </div>
     }
@@ -307,3 +307,12 @@
     }
   }
 </ae-modal>
+@if (editing(); as open) {
+  <gadia-course-panel
+    [year]="year()!"
+    [course]="open.course"
+    [firstGroup]="sheet()"
+    (saved)="finish({ text: $event })"
+    (closed)="editing.set(null)"
+  />
+}
