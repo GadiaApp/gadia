@@ -9,7 +9,7 @@ import { PageLayout } from '@shared/page-layout';
   imports: [AeButton, PageLayout, RouterLink],
   template: `
     <gadia-page-layout>
-      <h1 class="font-display text-title font-bold">Accès refusé</h1>
+      <h1 class="ae-pagehead__title">Accès refusé</h1>
       <p>
         Vous n’avez pas le droit d’ouvrir cette page. Si vous en avez besoin,
         demandez-le à votre établissement.

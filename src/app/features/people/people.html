@@ -1,49 +1,63 @@
-<gadia-page-layout>
-  <h1 class="font-display text-title font-bold">Personnes</h1>
-  <search class="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <ae-field label="Nom">
-      <ae-search-field
-        label="Rechercher par nom"
-        placeholder="Deux lettres au moins"
-        [value]="search() ?? ''"
-        (valueChange)="type($event)"
-      />
-    </ae-field>
-    <ae-field label="Classe ou groupe">
-      <select
-        #group
-        aeInput
-        [value]="groupId() ?? ''"
-        (change)="filter('classe', group.value)"
-      >
-        <option value="">Toutes</option>
-        @for (one of groups(); track one.id) {
-          <option [value]="one.id" [selected]="one.id === groupId()">
-            {{ one.name }}
-          </option>
-        }
-      </select>
-    </ae-field>
-    <ae-field label="Type">
-      <select #kindField aeInput (change)="filter('type', kindField.value)">
-        <option value="">Tous</option>
-        @for (one of kinds; track one[0]) {
-          <option [value]="one[0]" [selected]="one[0] === kind()">
-            {{ one[1] }}
-          </option>
-        }
-      </select>
-    </ae-field>
-    <ae-field label="Compte">
-      <select #stateField aeInput (change)="filter('etat', stateField.value)">
-        <option value="">Tous</option>
-        @for (one of states; track one[0]) {
-          <option [value]="one[0]" [selected]="one[0] === state()">
-            {{ one[1].label }}
-          </option>
-        }
-      </select>
-    </ae-field>
+<gadia-page-layout compact>
+  <div class="flex flex-col gap-0.5">
+    <h1 class="ae-pagehead__title">Personnes</h1>
+    <p role="status" class="ae-ui ae-muted min-h-[1lh]">
+      @if (found(); as list) {
+        {{ list.total }} {{ list.total > 1 ? "personnes" : "personne" }}
+      }
+    </p>
+  </div>
+  <search class="flex flex-wrap items-center gap-2.5">
+    <ae-search-field
+      class="min-w-0 flex-[1_1_16rem]"
+      label="Rechercher par nom"
+      placeholder="Chercher un nom"
+      [value]="search() ?? ''"
+      (valueChange)="type($event)"
+    />
+    <select
+      #group
+      aeInput
+      class="gadia-filter"
+      aria-label="Classe ou groupe"
+      [value]="groupId() ?? ''"
+      (change)="filter('classe', group.value)"
+    >
+      <option value="">Toutes les classes</option>
+      @for (one of groups(); track one.id) {
+        <option [value]="one.id" [selected]="one.id === groupId()">
+          {{ one.name }}
+        </option>
+      }
+    </select>
+    <select
+      #kindField
+      aeInput
+      class="gadia-filter"
+      aria-label="Type de personne"
+      (change)="filter('type', kindField.value)"
+    >
+      <option value="">Tous les types</option>
+      @for (one of kinds; track one[0]) {
+        <option [value]="one[0]" [selected]="one[0] === kind()">
+          {{ one[1] }}
+        </option>
+      }
+    </select>
+    <select
+      #stateField
+      aeInput
+      class="gadia-filter"
+      aria-label="État du compte"
+      (change)="filter('etat', stateField.value)"
+    >
+      <option value="">Tous les comptes</option>
+      @for (one of states; track one[0]) {
+        <option [value]="one[0]" [selected]="one[0] === state()">
+          {{ one[1].label }}
+        </option>
+      }
+    </select>
   </search>
   @if (problem()) {
     <ae-banner tone="danger">
@@ -52,23 +66,20 @@
     </ae-banner>
   }
   @if (found(); as list) {
-    <div class="flex flex-wrap items-center gap-3">
-      <p role="status" class="mr-auto">
-        {{ list.total }} {{ list.total > 1 ? "personnes" : "personne" }}
-      </p>
-      @if (isFiltered() && list.total > 0) {
-        <button
-          aeButton
-          [loading]="gathering()"
-          [disabled]="loading()"
-          (click)="chooseAll()"
-        >
-          {{
-            list.total > 1 ? "Choisir les " + list.total : "Choisir la personne"
-          }}
-        </button>
-      }
-    </div>
+    @if (isFiltered() && list.total > 0) {
+      <button
+        class="self-start"
+        aeButton
+        size="sm"
+        [loading]="gathering()"
+        [disabled]="loading()"
+        (click)="chooseAll()"
+      >
+        {{
+          list.total > 1 ? "Choisir les " + list.total : "Choisir la personne"
+        }}
+      </button>
+    }
     @if (!list.people.length) {
       <ae-empty-state icon="users" heading="Personne ne correspond">
         Vérifiez le nom, ou retirez un filtre.
@@ -84,7 +95,7 @@
         (selectedChange)="choose($event)"
       >
         <ng-template aeCell="name" let-person>
-          <a aeLink [routerLink]="['/personnes', person.id]">{{
+          <a class="gadia-name" [routerLink]="['/personnes', person.id]">{{
             listedName(person)
           }}</a>
         </ng-template>
@@ -92,9 +103,11 @@
           describeRoles(person)
         }}</ng-template>
         <ng-template aeCell="account" let-person>
-          <ae-badge [tone]="stateOf(person.account).tone">{{
-            stateOf(person.account).label
-          }}</ae-badge>
+          <ae-badge
+            [tone]="stateOf(person.account).tone"
+            [icon]="stateOf(person.account).icon"
+            >{{ stateOf(person.account).label }}</ae-badge
+          >
         </ng-template>
       </ae-data-table>
     } @else {
@@ -109,16 +122,18 @@
               (valueChange)="toggle(person, $event)"
             />
             <div class="flex min-w-0 flex-1 flex-col gap-1">
-              <a aeLink [routerLink]="['/personnes', person.id]">{{
+              <a class="gadia-name" [routerLink]="['/personnes', person.id]">{{
                 listedName(person)
               }}</a>
               <span class="text-small text-content-muted">{{
                 describeRoles(person)
               }}</span>
               <span
-                ><ae-badge [tone]="stateOf(person.account).tone">{{
-                  stateOf(person.account).label
-                }}</ae-badge></span
+                ><ae-badge
+                  [tone]="stateOf(person.account).tone"
+                  [icon]="stateOf(person.account).icon"
+                  >{{ stateOf(person.account).label }}</ae-badge
+                ></span
               >
             </div>
           </li>
@@ -136,6 +151,9 @@
     <ae-skeleton-rows [rows]="8" />
   }
   <ae-bulk-action-bar [count]="chosen().size" (cleared)="clear()">
+    <span class="ae-small ae-muted flex-[99_1_16rem]">
+      Les codes s’affichent une seule fois, à l’impression.
+    </span>
     <button
       aeButton
       variant="primary"

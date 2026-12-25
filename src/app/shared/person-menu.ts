@@ -7,6 +7,7 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   AeAvatar,
+  AeIcon,
   AeMenu,
   AeMenuItem,
   AeMenuLabel,
@@ -25,6 +26,7 @@ import { Session } from '@core/session';
   selector: 'gadia-person-menu',
   imports: [
     AeAvatar,
+    AeIcon,
     AeMenu,
     AeMenuItem,
     AeMenuLabel,
@@ -34,7 +36,9 @@ import { Session } from '@core/session';
   template: `
     <button class="gadia-person" type="button" [aePanelTrigger]="menu">
       <ae-avatar decorative [name]="name()" />
-      <span class="sr-only">Menu de {{ name() }}</span>
+      <span class="sr-only">Menu de&ngsp;</span>
+      <span class="sr-only lg:not-sr-only">{{ name() }}</span>
+      <ae-icon class="max-lg:hidden" name="caret-down" size="sm" />
     </button>
     <ae-menu #menu label="Mon menu">
       <div aeMenuLabel>{{ name() }}</div>

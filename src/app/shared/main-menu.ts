@@ -5,7 +5,7 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { AeNavItem, IconName } from '@gadia/aether-ui';
+import { AeNavGroup, AeNavItem, IconName } from '@gadia/aether-ui';
 
 import { Abilities, Action } from '@core/abilities';
 
@@ -20,8 +20,9 @@ interface Entry {
   action?: Action;
 }
 
-const ENTRIES: Entry[] = [
-  { address: '/', icon: 'house', label: 'Accueil' },
+const GENERAL: Entry[] = [{ address: '/', icon: 'house', label: 'Accueil' }];
+
+const SCHOOL: Entry[] = [
   {
     address: '/personnes',
     icon: 'users',
@@ -36,21 +37,25 @@ const ENTRIES: Entry[] = [
  */
 @Component({
   selector: 'gadia-main-menu',
-  imports: [AeNavItem, RouterLink, RouterLinkActive, SchoolBrand],
+  imports: [AeNavGroup, AeNavItem, RouterLink, RouterLinkActive, SchoolBrand],
   template: `
-    <gadia-school-brand class="px-2" />
-    <nav aria-label="Navigation principale" class="ae-navgroup">
-      @for (entry of entries(); track entry.address) {
-        <a
-          #here="routerLinkActive"
-          aeNavItem
-          routerLinkActive
-          [routerLink]="entry.address"
-          [routerLinkActiveOptions]="{ exact: entry.address === '/' }"
-          [icon]="entry.icon"
-          [label]="entry.label"
-          [active]="here.isActive"
-        ></a>
+    <gadia-school-brand class="px-2 pt-2" />
+    <nav aria-label="Navigation principale" class="gadia-menu__groups">
+      @for (group of groups(); track group.label) {
+        <ae-nav-group [label]="group.label">
+          @for (entry of group.entries; track entry.address) {
+            <a
+              #here="routerLinkActive"
+              aeNavItem
+              routerLinkActive
+              [routerLink]="entry.address"
+              [routerLinkActiveOptions]="{ exact: entry.address === '/' }"
+              [icon]="entry.icon"
+              [label]="entry.label"
+              [active]="here.isActive"
+            ></a>
+          }
+        </ae-nav-group>
       }
     </nav>
   `,
@@ -59,7 +64,19 @@ const ENTRIES: Entry[] = [
 })
 export class MainMenu {
   private readonly abilities = inject(Abilities);
-  protected readonly entries = computed(() =>
-    ENTRIES.filter(({ action }) => !action || this.abilities.can(action)),
-  );
+
+  /** The pages of the school have a title only when they follow several other pages */
+  protected readonly groups = computed(() => {
+    const general = GENERAL.filter(this.isOpen);
+    const school = SCHOOL.filter(this.isOpen);
+    return general.length > 1
+      ? [
+          { label: undefined, entries: general },
+          { label: 'Établissement', entries: school },
+        ].filter(({ entries }) => entries.length)
+      : [{ label: undefined, entries: [...general, ...school] }];
+  });
+
+  private readonly isOpen = ({ action }: Entry) =>
+    !action || this.abilities.can(action);
 }

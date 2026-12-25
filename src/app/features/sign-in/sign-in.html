@@ -1,4 +1,7 @@
-<gadia-auth-layout heading="Connexion">
+<gadia-auth-layout
+  [heading]="school.identity()?.name || 'Connexion'"
+  lead="Connectez-vous à votre espace."
+>
   @if (problem()) {
     <ae-banner tone="danger">{{ problem() }}</ae-banner>
   } @else if (expired()) {
@@ -23,12 +26,21 @@
         autocapitalize="none"
         autocorrect="off"
         spellcheck="false"
+        placeholder="prenom.nom"
         formControlName="login"
       />
     </ae-field>
-    <ae-field label="Mot de passe" [error]="passwordError()">
-      <ae-password autocomplete="current-password" formControlName="password" />
-    </ae-field>
+    <div class="flex flex-col items-start">
+      <ae-field class="w-full" label="Mot de passe" [error]="passwordError()">
+        <ae-password
+          autocomplete="current-password"
+          formControlName="password"
+        />
+      </ae-field>
+      <a aeLink class="ae-small py-2" routerLink="/mot-de-passe-oublie"
+        >Mot de passe oublié</a
+      >
+    </div>
     <ae-checkbox
       label="Ordinateur partagé"
       hint="Vous serez déconnecté après une heure sans activité."
@@ -37,6 +49,7 @@
     <button
       aeButton
       variant="primary"
+      size="lg"
       block
       type="submit"
       [loading]="sending()"
@@ -44,11 +57,8 @@
       Se connecter
     </button>
   </form>
-  <p below class="text-center">
-    <a aeLink routerLink="/mot-de-passe-oublie">Mot de passe oublié</a>
-  </p>
-  <p below class="text-center">
+  <p below class="ae-ui ae-muted text-center">
     Première connexion ?
-    <a aeLink routerLink="/activation">Activer mon compte</a>
+    <a aeLink routerLink="/activation">Activer votre compte</a>
   </p>
 </gadia-auth-layout>

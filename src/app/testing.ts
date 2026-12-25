@@ -114,11 +114,13 @@ export class TestApp {
   }
 
   field(label: string) {
-    const found = [...this.element.querySelectorAll('label')].find((one) =>
-      one.textContent?.trim().startsWith(label),
-    );
-    if (!found?.control) throw new Error(`No field is named ${label}`);
-    return found.control as HTMLInputElement;
+    const found =
+      this.element.querySelector(`select[aria-label="${label}"]`) ??
+      [...this.element.querySelectorAll('label')].find((one) =>
+        one.textContent?.trim().startsWith(label),
+      )?.control;
+    if (!found) throw new Error(`No field is named ${label}`);
+    return found as HTMLInputElement;
   }
 
   type(label: string, value: string) {

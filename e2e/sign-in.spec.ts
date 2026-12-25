@@ -39,13 +39,9 @@ test('works with the keyboard only', async ({ page, request, browserName }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.type('une phrase assez courte');
   await page.keyboard.press('Enter');
-  await expect(
-    page.getByRole('heading', heading(/^Tableau de bord/)),
-  ).toBeFocused();
+  await expect(page.getByRole('heading', heading(/^Bonjour /))).toBeFocused();
   await page.reload();
-  await expect(
-    page.getByRole('heading', heading(/^Tableau de bord/)),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vos accès' })).toBeVisible();
   await page.keyboard.press(nextLink);
   await expect(
     page.getByRole('link', { name: 'Aller au contenu' }),
@@ -75,9 +71,7 @@ test('leaves nothing on a shared computer', async ({
   await page.goto('/connexion');
   await page.getByText('Ordinateur partagé').click();
   await signIn(page, login);
-  await expect(
-    page.getByRole('heading', heading(/^Tableau de bord/)),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vos accès' })).toBeVisible();
   const cookies = await context.cookies();
   const session = cookies.find(({ name }) => name.endsWith('gadia_session'));
   expect(session).toMatchObject({
@@ -121,9 +115,7 @@ test('keeps what was typed when the network is cut', async ({
   await expect(page.getByText('Gadia ne répond pas.')).toBeVisible();
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(
-    page.getByRole('heading', heading(/^Tableau de bord/)),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vos accès' })).toBeVisible();
   await checkScreen(page);
 });
 
@@ -176,7 +168,7 @@ test('explains the other addresses', async ({ page }) => {
 
 test('says that a page could not be downloaded', async ({ page, context }) => {
   await page.goto('/connexion');
-  const link = page.getByRole('link', { name: 'Activer mon compte' });
+  const link = page.getByRole('link', { name: 'Activer votre compte' });
   await expect(link).toBeVisible();
   await context.setOffline(true);
   await link.click();

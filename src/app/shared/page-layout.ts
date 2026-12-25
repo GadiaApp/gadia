@@ -1,11 +1,21 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+
+import { Session } from '@core/session';
 
 import { MainMenu } from './main-menu';
 import { MenuDrawer } from './menu-drawer';
 import { PersonMenu } from './person-menu';
 import { SchoolBrand } from './school-brand';
 import { ThemeButton } from './theme-button';
+import { isWideScreen } from './wide-screen';
 
 /**
  * Page of somebody who is signed in: the menu on the left, a bar above the content. The whole
@@ -28,7 +38,10 @@ import { ThemeButton } from './theme-button';
       (click)="$event.preventDefault(); content.focus()"
       >Aller au contenu</a
     >
-    <div class="flex min-h-dvh">
+    <div
+      class="flex min-h-dvh"
+      [attr.data-density]="isCompact() && isWide() ? 'compact' : null"
+    >
       <gadia-main-menu class="gadia-column" />
       <div class="flex min-w-0 flex-1 flex-col">
         <header class="ae-topbar gadia-topbar">
@@ -47,7 +60,7 @@ import { ThemeButton } from './theme-button';
           #content
           id="content"
           tabindex="-1"
-          class="mx-auto flex w-full max-w-[72rem] flex-col gap-6 px-4 py-6 outline-none md:px-6"
+          class="mx-auto flex w-full max-w-[72rem] flex-col gap-5 px-4 pt-6 pb-8 outline-none md:px-6 md:pt-7"
         >
           <ng-content />
         </main>
@@ -56,4 +69,21 @@ import { ThemeButton } from './theme-button';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PageLayout {}
+export class PageLayout {
+  /** For the lists of the staff */
+  readonly compact = input(false, { transform: booleanAttribute });
+
+  private readonly session = inject(Session);
+
+  /** Who works all day with lists has smaller texts on every page, so that nothing moves */
+  protected readonly isCompact = computed(
+    () =>
+      this.compact() ||
+      this.session
+        .account()
+        ?.roles.some((role) => role === 'admin' || role === 'school_life'),
+  );
+
+  /** A phone keeps the usual sizes, made for a finger */
+  protected readonly isWide = isWideScreen();
+}

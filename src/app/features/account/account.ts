@@ -32,7 +32,7 @@ import { SecondStepCard } from './second-step-card';
   ],
   template: `
     <gadia-page-layout>
-      <h1 class="font-display text-title font-bold">Mon compte</h1>
+      <h1 class="ae-pagehead__title">Mon compte</h1>
       <gadia-change-password (changed)="refresh()" />
       <gadia-second-step-card [version]="version()" (changed)="refresh()" />
       <gadia-devices [version]="version()" (closed)="refresh()" />

@@ -19,7 +19,7 @@ test('activates an account with the printed code', async ({ page }) => {
     await page.getByRole('button', { name: 'Vérifier le code' }).click();
   };
   await page.goto('/connexion');
-  await page.getByRole('link', { name: 'Activer mon compte' }).click();
+  await page.getByRole('link', { name: 'Activer votre compte' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Activer mon compte',
   );
@@ -48,7 +48,7 @@ test('activates an account with the printed code', async ({ page }) => {
     page.getByRole('link', { name: 'Gérer mon compte' }),
   ).toBeVisible();
   await signOut(page);
-  await page.getByRole('link', { name: 'Activer mon compte' }).click();
+  await page.getByRole('link', { name: 'Activer votre compte' }).click();
   await typeCode();
   await expect(page.getByText('Identifiant ou code incorrect.')).toBeVisible();
 });
