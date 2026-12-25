@@ -159,12 +159,20 @@ export async function setUpSecondStep(page: Page, check = false) {
   return { secret, backupCodes };
 }
 
+/** In pixels: a longer picture is refused by the browsers */
+const LARGEST_PICTURE = 32_767;
+
 /**
  * Checks what a machine can check: accessibility in both themes, nothing wider than the
  * smallest phone, and controls of 44 pixels for a finger.
  */
 export async function checkScreen(page: Page) {
   const size = page.viewportSize()!;
+  const fullPage = await page.evaluate(
+    (largest) =>
+      document.documentElement.scrollHeight * devicePixelRatio < largest,
+    LARGEST_PICTURE,
+  );
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.evaluate(() => {
@@ -184,7 +192,7 @@ export async function checkScreen(page: Page) {
     ]);
     expect(found).toEqual([]);
     await test.info().attach(`${await page.title()} ${colorScheme}`, {
-      body: await page.screenshot({ fullPage: true }),
+      body: await page.screenshot({ fullPage }),
       contentType: 'image/png',
     });
   }

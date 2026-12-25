@@ -18,7 +18,9 @@ const openOther = async (browser: Browser, baseURL?: string) =>
 
 async function openPerson(page: Page, search: string, name: string) {
   await page.goto('/personnes');
+  const found = page.waitForResponse(/people\?search=/);
   await page.getByLabel('Rechercher par nom').fill(search);
+  await found;
   await page.getByRole('link', { name, exact: true }).first().click();
 }
 
