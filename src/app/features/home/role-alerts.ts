@@ -45,12 +45,11 @@ export class RoleAlerts {
       });
   }
 
-  protected describe({ person, actor, role, createdAt }: Alert) {
+  protected describe({ person, actor, byServer, role, createdAt }: Alert) {
     const name = ROLE_NAMES[role as keyof typeof ROLE_NAMES] ?? role;
-    const giver =
-      actor && actor.id === person?.id
-        ? 'pris pour soi-même'
-        : `donné par ${loggedName(actor)}`;
+    const isTaken = actor !== null && actor.id === person?.id;
+    const other = byServer ? 'depuis le serveur' : `par ${loggedName(actor)}`;
+    const giver = isTaken ? 'pris pour soi-même' : `donné ${other}`;
     return `${loggedName(person)} : rôle ${name}, ${giver}, le ${formatMoment(createdAt)}.`;
   }
 }

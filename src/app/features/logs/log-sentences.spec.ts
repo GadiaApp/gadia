@@ -54,6 +54,31 @@ describe('Sentences of the logs', () => {
       { kind: 'code_issued', actor: null, address: null },
     ],
     [
+      'Lien de mot de passe envoyé à Léa Martin',
+      { kind: 'password_link_sent', actor: null, address: null },
+    ],
+    [
+      'Mot de passe de Léa Martin changé avec un lien',
+      { kind: 'password_reset' },
+    ],
+    [
+      'Adresse de récupération d’Enzo Rey enregistrée',
+      {
+        kind: 'recovery_email_changed',
+        detail: 'set',
+        person: ENZO,
+        actor: ENZO,
+      },
+    ],
+    [
+      'Adresse de récupération de Léa Martin retirée',
+      { kind: 'recovery_email_changed', detail: 'removed' },
+    ],
+    [
+      'Mot de passe de Léa Martin accepté, sans le code de vérification ensuite',
+      { kind: 'second_step_abandoned', actor: null, address: null },
+    ],
+    [
       'Rôle Direction donné à une personne supprimée, par Jade Brun',
       { kind: 'role_given', detail: 'management', person: GONE, actor: JADE },
     ],

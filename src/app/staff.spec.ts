@@ -334,8 +334,20 @@ describe('Staff', () => {
           createdAt: '2026-12-20T09:00:00.000Z',
           person: { id: 'x', firstName: null, lastName: null },
           actor: null,
+          byServer: false,
+        },
+        {
+          id: 'a4',
+          role: 'admin',
+          createdAt: '2026-12-20T09:00:00.000Z',
+          person: { id: 'y', firstName: 'Zoé', lastName: 'Petit' },
+          actor: null,
+          byServer: true,
         },
       ]);
+      expect(app.text()).toContain(
+        'Zoé Petit : rôle Administrateur, donné depuis le serveur, le ',
+      );
       expect(app.text()).toContain(
         'Karim Picard : rôle Direction, pris pour soi-même, le ',
       );

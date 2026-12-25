@@ -1,0 +1,150 @@
+@if (school.identity()?.canSendMail) {
+  <gadia-page-section
+    heading="Adresse de récupération"
+    detail="Pour choisir un autre mot de passe si vous oubliez le vôtre."
+  >
+    @if (problem()) {
+      <ae-banner tone="danger">
+        {{ problem() }}
+        @if (!state()) {
+          <button aeActions aeButton size="sm" (click)="load()">
+            Réessayer
+          </button>
+        }
+      </ae-banner>
+    }
+    @if (state(); as now) {
+      @if (now.address) {
+        <div class="flex flex-col gap-1">
+          <p class="font-bold wrap-anywhere">{{ now.address }}</p>
+          @if (waitsUntil(); as date) {
+            <p class="text-content-muted">
+              Utilisable à partir du {{ formatMoment(date) }}. Ce délai vous
+              laisse le temps de réagir si quelqu’un d’autre l’a ajoutée.
+            </p>
+          }
+        </div>
+      }
+      @switch (view()) {
+        @case ("code") {
+          <p class="wrap-anywhere">
+            Un code est parti à {{ now.pending }}. Il est valable trente
+            minutes.
+          </p>
+          <form
+            class="flex flex-col gap-5"
+            novalidate
+            (submit)="$event.preventDefault(); confirm()"
+          >
+            <ae-field
+              class="max-w-[20rem]"
+              label="Code à 6 chiffres"
+              [error]="error()"
+            >
+              <gadia-code-input [(value)]="code" (filled)="confirm()" />
+            </ae-field>
+            <div class="flex flex-wrap gap-3">
+              <button
+                aeButton
+                variant="primary"
+                type="submit"
+                [loading]="sending()"
+              >
+                Vérifier
+              </button>
+              <button
+                aeButton
+                type="button"
+                [disabled]="sending()"
+                (click)="ask(now.pending!, true)"
+              >
+                Renvoyer un code
+              </button>
+              <button
+                aeButton
+                variant="quiet"
+                type="button"
+                [disabled]="sending()"
+                (click)="edit(now.pending!)"
+              >
+                Utiliser une autre adresse
+              </button>
+            </div>
+          </form>
+        }
+        @case ("address") {
+          @if (!now.address) {
+            <p>
+              Choisissez une adresse que vous seul lisez. Nous y enverrons un
+              code pour la vérifier.
+            </p>
+          }
+          <form
+            class="flex max-w-[28rem] flex-col gap-5"
+            novalidate
+            (submit)="$event.preventDefault(); save()"
+          >
+            <ae-field label="Adresse e-mail" [error]="error()">
+              <input
+                #field
+                aeInput
+                type="email"
+                autocomplete="email"
+                autocapitalize="none"
+                spellcheck="false"
+                [formControl]="address"
+              />
+            </ae-field>
+            <div class="flex flex-wrap gap-3">
+              <button
+                aeButton
+                variant="primary"
+                type="submit"
+                [loading]="sending()"
+              >
+                Enregistrer
+              </button>
+              @if (now.address || now.pending) {
+                <button
+                  aeButton
+                  type="button"
+                  [disabled]="sending()"
+                  (click)="leaveEdit()"
+                >
+                  Annuler
+                </button>
+              }
+            </div>
+          </form>
+        }
+        @default {
+          <div class="flex flex-wrap gap-3">
+            <button aeButton [disabled]="sending()" (click)="edit('')">
+              Changer d’adresse
+            </button>
+            <button
+              aeButton
+              variant="danger-quiet"
+              [loading]="sending()"
+              (click)="removing.set(true)"
+            >
+              Retirer l’adresse
+            </button>
+          </div>
+        }
+      }
+    } @else if (!problem()) {
+      <ae-skeleton-rows [rows]="2" />
+    }
+  </gadia-page-section>
+  <ae-modal heading="Retirer l’adresse de récupération" [(open)]="removing">
+    <p>
+      Si vous oubliez votre mot de passe, seul votre établissement pourra vous
+      aider.
+    </p>
+    <ng-container aeFooter>
+      <button aeButton (click)="removing.set(false)">Annuler</button>
+      <button aeButton variant="danger" (click)="remove()">Retirer</button>
+    </ng-container>
+  </ae-modal>
+}

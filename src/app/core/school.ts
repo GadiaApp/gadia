@@ -2,6 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 
 import { ApiClient, Response } from './api-client';
 
+const UNKNOWN = { name: null, logo: null, canSendMail: false };
+
 /**
  * Name and logo of the school, known before the sign-in. Without an answer, the pages show the
  * application instead: nobody is stopped by a missing name. What was already read stays.
@@ -17,8 +19,7 @@ export class School {
   load() {
     this.api.call('school.show').subscribe({
       next: (school) => this.current.set(school),
-      error: () =>
-        this.current.update((school) => school ?? { name: null, logo: null }),
+      error: () => this.current.update((school) => school ?? UNKNOWN),
     });
   }
 }

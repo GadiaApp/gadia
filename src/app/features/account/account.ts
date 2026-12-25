@@ -17,6 +17,7 @@ import { PageSection } from '@shared/page-section';
 import { Activity } from './activity';
 import { ChangePassword } from './change-password';
 import { Devices } from './devices';
+import { RecoveryEmailCard } from './recovery-email';
 import { SecondStepCard } from './second-step-card';
 
 @Component({
@@ -28,6 +29,7 @@ import { SecondStepCard } from './second-step-card';
     ChangePassword,
     Devices,
     PageLayout,
+    RecoveryEmailCard,
     SecondStepCard,
   ],
   template: `
@@ -35,6 +37,7 @@ import { SecondStepCard } from './second-step-card';
       <h1 class="ae-pagehead__title">Mon compte</h1>
       <gadia-change-password (changed)="refresh()" />
       <gadia-second-step-card [version]="version()" (changed)="refresh()" />
+      <gadia-recovery-email [version]="version()" (changed)="refresh()" />
       <gadia-devices [version]="version()" (closed)="refresh()" />
       <gadia-page-section
         heading="Apparence"

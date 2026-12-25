@@ -32,9 +32,10 @@ export class TestApp {
     'copy',
     'confirmLeaving',
   ]);
-  school: { name: string | null; logo: string | null } = {
+  school: { name: string | null; logo: string | null; canSendMail: boolean } = {
     name: null,
     logo: null,
+    canSendMail: false,
   };
   readonly http: HttpTestingController;
   readonly fixture: ComponentFixture<App>;

@@ -59,6 +59,12 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
   role_ended: (name, detail) => `Rôle ${roleOf(detail)} terminé pour ${name}`,
   password_changed: (name) => `Mot de passe ${of(name)} changé`,
   password_refused: (name) => `Mot de passe actuel refusé à ${name}`,
+  password_link_sent: (name) => `Lien de mot de passe envoyé à ${name}`,
+  password_reset: (name) => `Mot de passe ${of(name)} changé avec un lien`,
+  recovery_email_changed: (name, detail) =>
+    `Adresse de récupération ${of(name)} ${detail === 'removed' ? 'retirée' : 'enregistrée'}`,
+  second_step_abandoned: (name) =>
+    `Mot de passe ${of(name)} accepté, sans le code de vérification ensuite`,
   sessions_closed: (name) => `Appareils ${of(name)} déconnectés`,
   mfa_added: (name) => `Double authentification ${of(name)} activée`,
   mfa_removed: (name) => `Double authentification ${of(name)} retirée`,
@@ -74,6 +80,12 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
       : 'Nom de l’établissement changé',
 };
 
+/** Recorded by Gadia itself, not by somebody who works on the server */
+const AUTOMATIC: SecurityEvent['kind'][] = [
+  'password_link_sent',
+  'second_step_abandoned',
+];
+
 /** Nobody is behind a login that does not exist */
 const UNKNOWN_LOGIN = 'un identifiant inconnu';
 
@@ -81,7 +93,8 @@ export function describeEvent(event: SecurityEvent) {
   const { kind, person, actor, detail, address, userAgent } = event;
   const text = EVENTS[kind](person ? inside(person) : UNKNOWN_LOGIN, detail);
   if (actor && actor.id !== person?.id) return `${text}, par ${inside(actor)}`;
-  const isFromServer = !actor && !address && !userAgent;
+  const isFromServer =
+    !actor && !address && !userAgent && !AUTOMATIC.includes(kind);
   return isFromServer ? `${text}, depuis le serveur` : text;
 }
 

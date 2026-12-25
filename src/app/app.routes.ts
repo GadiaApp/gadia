@@ -10,6 +10,7 @@ import {
   signedInGuard,
   signedOutGuard,
 } from '@core/session-guard';
+import { passwordLinkGuard } from '@core/password-link';
 
 export const routes: Routes = [
   {
@@ -63,6 +64,14 @@ export const routes: Routes = [
     loadComponent: async () =>
       (await import('@features/forgotten-password/forgotten-password'))
         .ForgottenPassword,
+  },
+  {
+    path: 'nouveau-mot-de-passe',
+    title: 'Nouveau mot de passe',
+    canActivate: [passwordLinkGuard],
+    runGuardsAndResolvers: 'always',
+    loadComponent: async () =>
+      (await import('@features/new-password/new-password')).NewPassword,
   },
   {
     path: 'personnes',

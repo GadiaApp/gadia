@@ -10,6 +10,9 @@ const TEXTS: Record<string, string> = {
     'Identifiant ou code incorrect. Si le code a expiré, demandez-en un autre.',
   E_WRONG_SECOND_STEP:
     'Ce code est incorrect ou a déjà servi. Attendez le suivant.',
+  E_WRONG_EMAIL_CODE:
+    'Ce code est incorrect ou a expiré. Vérifiez-le, ou demandez-en un autre.',
+  E_MAIL_UNSET: 'Votre établissement n’envoie plus d’e-mails pour le moment.',
   E_MFA_MISSING: 'La double authentification n’est pas activée.',
   E_RIGHT_MISSING:
     'Vous n’avez plus ce droit. Le menu montre ce que vous pouvez faire.',

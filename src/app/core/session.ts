@@ -126,6 +126,11 @@ export class Session {
     return this.open(answer, input.isShared === true);
   }
 
+  resetPassword(input: Api['password_reset.reset']['body']): Observable<void> {
+    const answer = this.api.call('password_reset.reset', { body: input });
+    return this.open(answer, input.isShared === true);
+  }
+
   /** The hour of a shared computer has already started, with the password */
   enterCode(code: string): Observable<void> {
     const answer = this.api.call('second_step.enter', { body: { code } });

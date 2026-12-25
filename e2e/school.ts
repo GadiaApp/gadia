@@ -47,6 +47,36 @@ export function newCode(login: string): string {
   return code;
 }
 
+const AGE = `
+  import pg from 'pg';
+  const [login, days] = process.argv.slice(1);
+  const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_DATABASE } = process.env;
+  const client = new pg.Client({
+    host: DB_HOST,
+    port: Number(DB_PORT),
+    user: DB_USER,
+    password: DB_PASSWORD,
+    database: DB_DATABASE,
+  });
+  await client.connect();
+  const { rowCount } = await client.query(
+    "update accounts set recovery_email_verified_at = now() - $2 * interval '1 day' where login = $1",
+    [login, Number(days)],
+  );
+  await client.end();
+  if (rowCount !== 1) throw new Error('No account is named ' + login);
+`;
+
+/**
+ * Makes the recovery address of an account older, instead of waiting.
+ */
+export function ageRecoveryAddress(login: string, days: number) {
+  const program = ['--input-type=module', '--env-file=.env', '-e', AGE];
+  execFileSync('node', [...program, login, String(days)], {
+    cwd: join(ROOT, 'api'),
+  });
+}
+
 /**
  * An account ready to sign in with PASSWORD.
  */
