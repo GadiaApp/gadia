@@ -3,10 +3,18 @@ import { IconName } from '@gadia/aether-ui';
 import { Abilities } from '@core/abilities';
 
 /**
+ * Titles of the menu, in their order
+ */
+export const PAGE_GROUPS = ['Personnes', 'Administration'] as const;
+
+export type PageGroup = (typeof PAGE_GROUPS)[number];
+
+/**
  * Page of the application, as the menu and the home present it.
  */
 export interface PageEntry {
   address: string;
+  group: PageGroup;
   icon: IconName;
   label: string;
 
@@ -19,6 +27,7 @@ export interface PageEntry {
 export const SCHOOL_PAGES: PageEntry[] = [
   {
     address: '/personnes',
+    group: 'Personnes',
     icon: 'users',
     label: 'Personnes',
     detail:
@@ -28,6 +37,7 @@ export const SCHOOL_PAGES: PageEntry[] = [
   },
   {
     address: '/personnel',
+    group: 'Personnes',
     icon: 'identification-badge',
     label: 'Personnel',
     detail: 'Donnez ou terminez un rôle dans l’établissement.',
@@ -36,6 +46,7 @@ export const SCHOOL_PAGES: PageEntry[] = [
   },
   {
     address: '/prets',
+    group: 'Personnes',
     icon: 'key',
     label: 'Prêts de droits',
     detail: 'Prêtez vos droits à un collègue pendant une absence.',
@@ -44,6 +55,7 @@ export const SCHOOL_PAGES: PageEntry[] = [
   },
   {
     address: '/journal',
+    group: 'Administration',
     icon: 'list-magnifying-glass',
     label: 'Journal',
     detail: 'Voyez qui s’est connecté, et qui a consulté ou modifié une fiche.',
@@ -52,6 +64,7 @@ export const SCHOOL_PAGES: PageEntry[] = [
   },
   {
     address: '/reglages',
+    group: 'Administration',
     icon: 'gear-six',
     label: 'Réglages',
     detail: 'Changez le nom et le logo de l’établissement, ou certains droits.',

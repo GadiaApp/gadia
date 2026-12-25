@@ -101,17 +101,48 @@ describe('Layout', () => {
 
   it('has smaller texts for those who work with lists', async () => {
     const density = () =>
-      app.element
-        .querySelector('gadia-page-layout [data-density]')
-        ?.getAttribute('data-density');
+      app.element.querySelector('#content')?.getAttribute('data-density');
     const isWide = matchMedia('(min-width: 48rem)').matches;
     await app.answer(SESSION, { ...PAUL, roles: ['guardian', 'admin'] });
-    expect(density()).toBe(isWide ? 'compact' : undefined);
+    expect(density()).toBe(isWide ? 'compact' : null);
   });
 
   it('keeps the usual texts for the families', async () => {
     await app.answer(SESSION, PAUL);
-    expect(app.element.querySelector('[data-density=compact]')).toBeNull();
+    expect(app.element.querySelector('#content[data-density]')).toBeNull();
+  });
+
+  it('keeps the same menu and bar on every page', async () => {
+    const isWide = matchMedia('(min-width: 48rem)').matches;
+    await app.answer(SESSION, PAUL);
+    for (const url of ['/', '/compte']) {
+      await goTo(url);
+      for (const bar of ['.gadia-column', '.gadia-topbar']) {
+        const density = app.element
+          .querySelector(bar)!
+          .getAttribute('data-density');
+        expect(density).toBe(isWide ? 'compact' : null);
+      }
+    }
+  });
+
+  it('sorts the pages of the menu', async () => {
+    await app.answer(SESSION, {
+      ...PAUL,
+      roles: ['admin'],
+      actions: ['family_account.manage', 'log.read', 'school.update'],
+    });
+    const groups = app.element.querySelectorAll('.gadia-column ae-nav-group');
+    const texts = [...groups].map((group) =>
+      [
+        ...group.querySelectorAll('.ae-navgroup__label, .ae-navitem__label'),
+      ].map((label) => label.textContent?.trim()),
+    );
+    expect(texts).toEqual([
+      ['Accueil'],
+      ['Personnes', 'Personnes'],
+      ['Administration', 'Journal', 'Réglages'],
+    ]);
   });
 
   it('opens the menu of a phone, then closes it with a page', async () => {

@@ -3,6 +3,7 @@ import {
   checkScreen,
   expect,
   openMenu,
+  setUpSecondStep,
   signIn,
   test,
 } from './school';
@@ -64,4 +65,40 @@ test('never hides the focus behind the bar', async ({ page, request }) => {
   const field = await page.getByLabel('Mot de passe actuel').boundingBox();
   const bar = await page.getByRole('banner').boundingBox();
   expect(field!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
+});
+
+test('keeps the same menu and bar on every page', async ({ page, request }) => {
+  const login = await activeLogin(request, 'jade.brun');
+  await page.setViewportSize({ width: 1280, height: 740 });
+  await page.goto('/connexion');
+  await signIn(page, login);
+  await setUpSecondStep(page);
+  await expect(page.locator('.gadia-column')).toBeVisible();
+  const links = page.locator('.gadia-column a');
+  const addresses = await links.evaluateAll((all) =>
+    all.map((link) => link.getAttribute('href')!),
+  );
+  expect(addresses).toContain('/personnes');
+  const measure = () =>
+    page
+      .locator(
+        '.gadia-column, .gadia-column :is(a, .ae-school, .ae-navgroup__label), .gadia-topbar, .gadia-topbar button',
+      )
+      .evaluateAll((parts) =>
+        parts
+          .filter((part) => part.checkVisibility())
+          .map((part) => {
+            const { x, y, width, height } = part.getBoundingClientRect();
+            const { fontSize } = getComputedStyle(part);
+            return [x, y, width, height, fontSize].join(' ');
+          }),
+      );
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const expected = await measure();
+  for (const address of [...addresses, '/compte', '/acces-refuse']) {
+    await page.goto(address);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await measure(), address).toEqual(expected);
+  }
 });

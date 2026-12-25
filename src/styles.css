@@ -45,6 +45,7 @@
 @media (pointer: coarse) {
   .ae-btn,
   .gadia-text-button,
+  .gadia-menu .ae-navitem,
   .ae-segment__item {
     min-height: 44px;
   }
@@ -202,9 +203,11 @@
 }
 
 /**
- * What takes the focus stops below the bar, never behind it.
+ * What takes the focus stops below the bar, never behind it. A short page keeps the place of
+ * the scroll bar, so that the buttons of the bar never move.
  */
 html:has(.gadia-topbar) {
+  scrollbar-gutter: stable;
   scroll-padding-top: calc(var(--topbar-height) + var(--space-3));
 }
 
