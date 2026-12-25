@@ -6,14 +6,16 @@
         Rôles de la vie scolaire, de la direction et des administrateurs
       </p>
     </div>
-    <button
-      aeButton
-      variant="primary"
-      icon="user-plus"
-      (click)="giving.set(true)"
-    >
-      Donner un rôle
-    </button>
+    @if (levels()) {
+      <button
+        aeButton
+        variant="primary"
+        icon="user-plus"
+        (click)="giving.set(true)"
+      >
+        Donner un rôle
+      </button>
+    }
   </div>
   @if (problem()) {
     <ae-banner tone="danger">
@@ -121,7 +123,7 @@
 <ae-modal heading="Donner un rôle" [(open)]="giving">
   @if (giving()) {
     <gadia-role-form
-      [levels]="levels()"
+      [levels]="levels()!"
       (saved)="given($event)"
       (closed)="giving.set(false)"
     />

@@ -21,9 +21,10 @@ test('adds a guardian, changes their record, then removes the access', async ({
     .getByRole('listitem')
     .filter({ hasText: name });
 
-  await page.goto('/personnes?recherche=martin&type=pupil');
+  await page.goto('/personnes?type=pupil');
   await signIn(page, await activeLogin(request, 'louise.boyer'));
   await setUpSecondStep(page);
+  await page.getByLabel('Rechercher par nom').fill('martin');
   const line = page
     .locator('tr, li')
     .filter({ has: page.getByRole('link', { name: 'Martin Léa' }) });

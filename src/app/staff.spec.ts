@@ -107,6 +107,21 @@ describe('Staff', () => {
     expect(app.title()).toBe('Accès refusé');
   });
 
+  it('gives no role before the levels are known', async () => {
+    await app.answer(SESSION, KARIM);
+    await app.answer('/api/staff/alerts', []);
+    await go('/personnel');
+    await app.cut('/api/levels');
+    app.http.match(STAFF);
+    expect(app.text()).toContain('Gadia ne répond pas');
+    expect(() => app.button('Donner un rôle')).toThrow();
+    await app.click('Réessayer');
+    await app.answer('/api/levels', LEVELS);
+    await app.answer(STAFF, [held('1'), held('2')]);
+    expect(app.text()).not.toContain('Gadia ne répond pas');
+    expect(app.button('Donner un rôle')).toBeTruthy();
+  });
+
   it('shows the roles, the levels, the dates and the accounts', async () => {
     await open([
       held('1'),
@@ -231,6 +246,7 @@ describe('Staff', () => {
     it('ends it at once', async () => {
       await open();
       await ask();
+      expect(app.text()).toContain('codes d’activation');
       await inWindow('Terminer le rôle');
       const sent = app.http.expectOne(END);
       expect(sent.request.body).toEqual({ on: null });
@@ -295,7 +311,7 @@ describe('Staff', () => {
   });
 
   describe('alerts on the home', () => {
-    it('names those who gave a role to themselves', async () => {
+    it('names who gave a role, and to whom', async () => {
       await app.answer(SESSION, KARIM);
       await app.answer('/api/staff/alerts', [
         {
@@ -303,15 +319,29 @@ describe('Staff', () => {
           role: 'management',
           createdAt: '2026-12-20T09:00:00.000Z',
           person: { id: 'k', firstName: 'Karim', lastName: 'Picard' },
+          actor: { id: 'k', firstName: 'Karim', lastName: 'Picard' },
+        },
+        {
+          id: 'a3',
+          role: 'management',
+          createdAt: '2026-12-20T09:00:00.000Z',
+          person: { id: 'z', firstName: 'Anne', lastName: 'Morel' },
+          actor: { id: 'k', firstName: 'Karim', lastName: 'Picard' },
         },
         {
           id: 'a2',
           role: 'admin',
           createdAt: '2026-12-20T09:00:00.000Z',
           person: { id: 'x', firstName: null, lastName: null },
+          actor: null,
         },
       ]);
-      expect(app.text()).toContain('Karim Picard : rôle Direction');
+      expect(app.text()).toContain(
+        'Karim Picard : rôle Direction, pris pour soi-même, le ',
+      );
+      expect(app.text()).toContain(
+        'Anne Morel : rôle Direction, donné par Karim Picard, le ',
+      );
       expect(app.text()).toContain('supprimée : rôle Administrateur');
     });
 

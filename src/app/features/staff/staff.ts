@@ -19,7 +19,7 @@ import {
   AeToaster,
   TableColumn,
 } from '@gadia/aether-ui';
-import { Subscription } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
 
 import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure } from '@core/api-client';
@@ -81,7 +81,7 @@ export class Staff {
 
   /** Null until the first answer */
   protected readonly roles = signal<StaffRole[] | null>(null);
-  protected readonly levels = signal<Level[]>([]);
+  protected readonly levels = signal<Level[] | null>(null);
   protected readonly problem = signal('');
   protected readonly giving = signal(false);
   protected readonly ending = signal<StaffRole | null>(null);
@@ -109,19 +109,23 @@ export class Staff {
 
   constructor() {
     this.load();
-    this.api.call('levels.index').subscribe({
-      next: (levels) => this.levels.set(levels),
-      error: (failure: ApiFailure) =>
-        this.problem.set(describeFailure(failure)),
-    });
     inject(DestroyRef).onDestroy(() => this.pending.unsubscribe());
   }
 
+  /**
+   * No role can be given before the levels are known: without any choice, it covers the whole
+   * school.
+   */
   protected load() {
+    const known = this.levels();
     this.pending.unsubscribe();
-    this.pending = this.api.call('staff.index').subscribe({
-      next: (roles) => {
+    this.pending = forkJoin({
+      levels: known ? of(known) : this.api.call('levels.index'),
+      roles: this.api.call('staff.index'),
+    }).subscribe({
+      next: ({ levels, roles }) => {
         this.problem.set('');
+        this.levels.set(levels);
         this.roles.set(roles);
       },
       error: (failure: ApiFailure) =>

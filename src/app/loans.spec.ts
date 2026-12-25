@@ -158,10 +158,18 @@ describe('Loans', () => {
     expect(app.text()).not.toContain(NOTICE);
   });
 
+  it('says that the codes made with the loan will stop', async () => {
+    const accounts = { ...loan('1'), actions: ['family_account.manage'] };
+    await open({ given: [accounts] });
+    await app.click('Reprendre les droits prêtés à Enzo Rey1');
+    expect(app.text()).toContain('ne marcheront plus');
+  });
+
   it('takes the rights back after a confirmation', async () => {
     await open();
     await app.click('Reprendre les droits prêtés à Enzo Rey1');
     app.http.expectNone(`${LOANS}/1`);
+    expect(app.text()).not.toContain('codes d’activation');
     await inWindow('Reprendre les droits');
     const sent = app.http.expectOne(`${LOANS}/1`);
     expect(sent.request.method).toBe('DELETE');

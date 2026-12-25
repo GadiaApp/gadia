@@ -74,6 +74,11 @@ const WHEN: ChoiceOption<'now' | 'later'>[] = [
             />
           </ae-field>
         }
+        <p>
+          Une fois le rôle terminé, les codes d’activation créés par cette
+          personne et pas encore utilisés ne marcheront plus, sauf si un autre
+          de ses rôles donne le même droit.
+        </p>
       } @else {
         <p>Ce rôle n’a pas commencé. Il sera annulé.</p>
       }

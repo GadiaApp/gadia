@@ -27,8 +27,8 @@ test('prints the codes of a class, and a pupil uses one', async ({
   await checkScreen(page);
 
   await page.getByLabel('Rechercher par nom').fill('martin');
-  await expect(page).toHaveURL(/recherche=martin/);
   await expect(page.getByText('Martin Léa')).toBeVisible();
+  expect(page.url()).not.toContain('martin');
   await page.getByLabel('Rechercher par nom').fill('');
   await page.getByLabel('Classe ou groupe').selectOption({ label: '2de B' });
   await page.getByLabel('Type de personne').selectOption('Élèves');
@@ -100,9 +100,10 @@ test('empties the sheets when the session closes in another tab', async ({
   request,
 }) => {
   const login = await activeLogin(request, 'louise.boyer');
-  await page.goto('/personnes?recherche=martin');
+  await page.goto('/personnes');
   await signIn(page, login);
   await setUpSecondStep(page);
+  await page.getByLabel('Rechercher par nom').fill('martin');
   await page
     .getByRole('checkbox', { name: 'Sélectionner Martin Léa' })
     .press('Space');

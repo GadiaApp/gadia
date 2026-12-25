@@ -23,6 +23,7 @@ import { Observable } from 'rxjs';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
+import { Proof } from '@core/proof';
 import { School } from '@core/school';
 import { UnsavedWork } from '@core/unsaved-work';
 import { PageSection } from '@shared/page-section';
@@ -158,6 +159,7 @@ const readAsAddress = (file: File) =>
 })
 export class SchoolForm {
   private readonly api = inject(ApiClient);
+  private readonly proof = inject(Proof);
   private readonly toaster = inject(AeToaster);
   private readonly work = inject(UnsavedWork);
   protected readonly school = inject(School);
@@ -235,9 +237,8 @@ export class SchoolForm {
     const fail = what === 'name' ? this.nameError : this.problem;
     this.sending.set(what);
     fail.set('');
-    change.subscribe({
+    this.proof.before(change).subscribe({
       next: () => {
-        this.sending.set(null);
         if (what === 'logo') this.picked.set(null);
         this.removing.set(false);
         this.toaster.show(message, { tone: 'success' });
@@ -248,6 +249,7 @@ export class SchoolForm {
         this.removing.set(false);
         fail.set(describeFailure(failure));
       },
+      complete: () => this.sending.set(null),
     });
   }
 }
