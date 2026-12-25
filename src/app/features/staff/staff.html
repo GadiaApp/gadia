@@ -1,0 +1,142 @@
+<gadia-page-layout compact>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Personnel</h1>
+      <p class="ae-ui ae-muted">
+        Rôles de la vie scolaire, de la direction et des administrateurs
+      </p>
+    </div>
+    <button
+      aeButton
+      variant="primary"
+      icon="user-plus"
+      (click)="giving.set(true)"
+    >
+      Donner un rôle
+    </button>
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (newcomer(); as given) {
+    <ae-banner tone="info">
+      {{ nameOf(given.person) }} ne peut pas encore se connecter. Créez son code
+      d’activation depuis sa fiche.
+      <a
+        aeActions
+        aeButton
+        size="sm"
+        [routerLink]="['/personnes', given.person.id]"
+        >Ouvrir sa fiche</a
+      >
+    </ae-banner>
+  }
+  @if (roles(); as list) {
+    @if (admins() < 2) {
+      <ae-banner tone="warning" heading="Nommez un second administrateur">
+        Un seul peut se connecter aujourd’hui. S’il perd son accès, personne ne
+        pourra le lui rendre depuis Gadia.
+      </ae-banner>
+    }
+    @if (isWide()) {
+      <ae-data-table
+        label="Rôles du personnel"
+        [columns]="columns"
+        [rows]="list"
+        [rowName]="rowName"
+      >
+        <ng-template aeCell="name" let-held>
+          <a class="gadia-name" [routerLink]="['/personnes', held.person.id]">{{
+            listedName(held.person)
+          }}</a>
+        </ng-template>
+        <ng-template aeCell="role" let-held>{{ roleOf(held) }}</ng-template>
+        <ng-template aeCell="levels" let-held>{{ levelsOf(held) }}</ng-template>
+        <ng-template aeCell="dates" let-held>{{
+          formatPeriod(held.startsOn, held.endsOn)
+        }}</ng-template>
+        <ng-template aeCell="account" let-held>
+          <ae-badge
+            [tone]="stateOf(held.person).tone"
+            [icon]="stateOf(held.person).icon"
+            >{{ stateOf(held.person).label }}</ae-badge
+          >
+        </ng-template>
+        <ng-template aeCell="end" let-held>
+          <button
+            aeButton
+            size="sm"
+            [attr.aria-label]="endLabel(held)"
+            (click)="ending.set(held)"
+          >
+            Terminer
+          </button>
+        </ng-template>
+      </ae-data-table>
+    } @else {
+      <ul
+        class="ae-card ae-card--flush gadia-rows"
+        aria-label="Rôles du personnel"
+      >
+        @for (held of list; track held.id) {
+          <li>
+            <div class="gadia-rows__text">
+              <a
+                class="gadia-name"
+                [routerLink]="['/personnes', held.person.id]"
+                >{{ listedName(held.person) }}</a
+              >
+              <span class="ae-ui"
+                >{{ roleOf(held) }}, {{ levelsOf(held) }}</span
+              >
+              <span class="ae-ui ae-muted">{{
+                formatPeriod(held.startsOn, held.endsOn)
+              }}</span>
+              <span
+                ><ae-badge
+                  [tone]="stateOf(held.person).tone"
+                  [icon]="stateOf(held.person).icon"
+                  >{{ stateOf(held.person).label }}</ae-badge
+                ></span
+              >
+            </div>
+            <button
+              aeButton
+              [attr.aria-label]="endLabel(held)"
+              (click)="ending.set(held)"
+            >
+              Terminer
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="6" />
+  }
+</gadia-page-layout>
+<ae-modal heading="Donner un rôle" [(open)]="giving">
+  @if (giving()) {
+    <gadia-role-form
+      [levels]="levels()"
+      (saved)="given($event)"
+      (closed)="giving.set(false)"
+    />
+  }
+</ae-modal>
+<ae-modal
+  heading="Terminer un rôle"
+  [open]="ending() !== null"
+  (openChange)="$event || ending.set(null)"
+>
+  @if (ending(); as held) {
+    <gadia-role-end
+      [held]="held"
+      (saved)="ended()"
+      (closed)="ending.set(null)"
+    />
+  }
+</ae-modal>

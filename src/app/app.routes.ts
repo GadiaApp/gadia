@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { abilityGuard } from '@core/abilities';
+import { abilityGuard, loanGuard } from '@core/abilities';
 import { codeSheetsGuard } from '@core/code-sheets';
 import { keptCodesGuard } from '@core/kept-codes';
 import { unsavedGuard } from '@core/unsaved-work';
@@ -87,6 +87,19 @@ export const routes: Routes = [
     data: { action: 'family_account.manage' },
     loadComponent: async () =>
       (await import('@features/person/person')).PersonPage,
+  },
+  {
+    path: 'personnel',
+    title: 'Personnel',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'staff.manage' },
+    loadComponent: async () => (await import('@features/staff/staff')).Staff,
+  },
+  {
+    path: 'prets',
+    title: 'Prêts de droits',
+    canActivate: [signedInGuard, loanGuard],
+    loadComponent: async () => (await import('@features/loans/loans')).Loans,
   },
   {
     path: 'acces-refuse',

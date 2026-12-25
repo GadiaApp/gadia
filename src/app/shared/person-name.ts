@@ -10,6 +10,14 @@ interface Named {
 export const nameOf = ({ firstName, lastName }: Named) =>
   `${firstName} ${lastName}`;
 
+/** In the logs, that keep the lines about somebody who was deleted since */
+export const loggedName = (
+  person: { firstName: string | null; lastName: string | null } | null,
+) =>
+  person?.firstName && person.lastName
+    ? `${person.firstName} ${person.lastName}`
+    : 'Une personne supprimée';
+
 /** As in a register: the family name first */
 export const listedName = ({ firstName, lastName }: Named) =>
   `${lastName} ${firstName}`;

@@ -170,8 +170,7 @@
 /**
  * Main menu, in the column of a computer or in the drawer of a phone.
  */
-.gadia-menu,
-.gadia-menu__groups {
+.gadia-menu {
   display: flex;
   flex-direction: column;
   gap: var(--gap-md);

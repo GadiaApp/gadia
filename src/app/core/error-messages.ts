@@ -33,6 +33,16 @@ const TEXTS: Record<string, string> = {
   E_LINK_SELF: 'Un élève ne peut pas être son propre responsable.',
   E_LINK_DATES: 'Cette date est déjà passée.',
   E_BIRTH_DATE: 'Seul un élève a une date de naissance.',
+  E_PERSON_CHOICE: 'Choisissez une personne, ou créez-en une nouvelle.',
+  E_ROLE_LEVELS: 'Seule la vie scolaire peut être limitée à des niveaux.',
+  E_RIGHT_NOT_OWNED:
+    'Vous n’aurez pas ce droit à cette date : vous ne pouvez pas le prêter.',
+  E_RIGHT_NOT_LENDABLE: 'Ce droit ne se prête pas.',
+  E_BORROWER_REFUSED:
+    'Cette personne ne travaillera pas ici à cette date. Choisissez un collègue.',
+  E_LOAN_EXISTS:
+    'Vous prêtez déjà un de ces droits à cette personne pendant ces dates.',
+  E_DELEGATION_NOT_FOUND: 'Ce prêt est déjà terminé.',
   E_WRONG_ORIGIN:
     'Gadia est ouvert à une adresse inhabituelle. Utilisez l’adresse donnée par votre établissement.',
 };
@@ -57,6 +67,8 @@ const FIELD_NAMES: Record<string, string> = {
   phone: 'téléphone',
   postalAddress: 'adresse postale',
   from: 'date',
+  until: 'dernier jour',
+  on: 'dernier jour',
 };
 
 /** The path of a field can start with the object that holds it: "person.phone" */
