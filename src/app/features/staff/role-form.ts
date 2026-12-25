@@ -159,7 +159,11 @@ export class RoleForm {
       next: ({ id }) => this.saved.emit(id),
       error: (failure: ApiFailure) => {
         this.sending.set(false);
-        this.problem.set(describeFailure(failure));
+        this.problem.set(
+          failure.code === 'E_LINK_OVERLAP'
+            ? 'Cette personne a déjà ce rôle pendant ces dates.'
+            : describeFailure(failure),
+        );
       },
       complete: () => this.sending.set(false),
     });

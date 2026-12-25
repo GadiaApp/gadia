@@ -335,6 +335,8 @@ html:has(.ae-actionbar) {
 }
 
 .gadia-filter.gadia-filter {
+  min-width: 0;
+  max-width: 100%;
   flex: 0 1 10.625rem;
   width: auto;
 }

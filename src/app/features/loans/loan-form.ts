@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
   input,
   output,
@@ -14,30 +13,25 @@ import {
   AeCheckbox,
   AeField,
   AeInput,
-  AeSearchField,
 } from '@gadia/aether-ui';
 
 import { Action } from '@core/abilities';
-import { ApiClient, ApiFailure, Response } from '@core/api-client';
+import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { Session } from '@core/session';
 import { ACTION_NAMES } from '@shared/actions';
 import { today, yearAfter } from '@shared/dates';
+import { injectFocus } from '@shared/focus';
+import { FoundName, NameSearch } from '@shared/name-search';
 import { listedName } from '@shared/person-name';
-
-const TYPING_MS = 250;
-const SHORTEST_SEARCH = 2;
-const SHOWN = 8;
-
-type Colleague = Response<'delegations.colleagues'>[number];
 
 /**
  * Lends some rights to a colleague between two days, for a year at most.
  */
 @Component({
   selector: 'gadia-loan-form',
-  imports: [AeBanner, AeButton, AeCheckbox, AeField, AeInput, AeSearchField],
+  imports: [AeBanner, AeButton, AeCheckbox, AeField, AeInput, NameSearch],
   template: `
     <form
       class="flex flex-col gap-5"
@@ -48,54 +42,20 @@ type Colleague = Response<'delegations.colleagues'>[number];
         <ae-banner tone="danger">{{ problem() }}</ae-banner>
       }
       @if (borrower(); as person) {
-        <p class="flex flex-wrap items-center gap-3">
+        <p data-borrower class="flex flex-wrap items-center gap-3">
           <strong>{{ listedName(person) }}</strong>
           <button aeButton type="button" size="sm" (click)="borrower.set(null)">
             Changer
           </button>
         </p>
       } @else {
-        <ae-field label="Collègue">
-          <ae-search-field
-            label="Rechercher un collègue"
-            placeholder="Deux lettres au moins"
-            [value]="text()"
-            (valueChange)="text.set($event ?? '')"
-            (keydown.enter)="$event.preventDefault()"
-          />
-        </ae-field>
-        @if (found(); as people) {
-          <p role="status" [class.sr-only]="people.length">
-            {{
-              people.length
-                ? people.length + ' résultats'
-                : 'Aucun collègue ne correspond.'
-            }}
-          </p>
-          @if (people.length) {
-            <ul class="flex flex-col gap-2" aria-label="Collègues trouvés">
-              @for (person of people.slice(0, shown); track person.id) {
-                <li>
-                  <button
-                    aeButton
-                    type="button"
-                    class="w-full justify-start"
-                    (click)="borrower.set(person)"
-                  >
-                    {{ listedName(person) }}
-                  </button>
-                </li>
-              }
-            </ul>
-            @if (people.length > shown) {
-              <p class="ae-muted">
-                D’autres collègues correspondent : précisez le nom.
-              </p>
-            }
-          }
-        }
+        <gadia-name-search
+          label="Rechercher un collègue"
+          [ask]="findColleagues"
+          (picked)="choosePerson($event)"
+        />
       }
-      <fieldset class="flex flex-col gap-3">
+      <fieldset class="flex flex-col">
         <legend class="ae-label mb-2">Droits prêtés</legend>
         @for (action of lendable(); track action) {
           <ae-checkbox
@@ -146,6 +106,7 @@ type Colleague = Response<'delegations.colleagues'>[number];
 })
 export class LoanForm {
   private readonly api = inject(ApiClient);
+  private readonly focus = injectFocus();
   private readonly proof = inject(Proof);
   private readonly session = inject(Session);
 
@@ -155,10 +116,8 @@ export class LoanForm {
 
   protected readonly names = ACTION_NAMES;
   protected readonly listedName = listedName;
-  protected readonly shown = SHOWN;
   protected readonly firstDay = today();
-  protected readonly text = signal('');
-  protected readonly borrower = signal<Colleague | null>(null);
+  protected readonly borrower = signal<FoundName | null>(null);
   protected readonly chosen = signal<ReadonlySet<Action>>(new Set());
   protected readonly from = signal(this.firstDay);
   protected readonly until = signal('');
@@ -177,36 +136,12 @@ export class LoanForm {
       ),
   );
 
-  /** The last answer, with the question it belongs to */
-  private readonly answer = signal<{
-    search: string;
-    people: Colleague[];
-  } | null>(null);
-  protected readonly found = computed(() => {
-    const answer = this.answer();
-    return answer?.search === this.text().trim() ? answer.people : null;
-  });
+  protected readonly findColleagues = (search: string) =>
+    this.api.call('delegations.colleagues', { query: { search } });
 
-  constructor() {
-    effect((onCleanup) => {
-      const search = this.text().trim();
-      if (search.length < SHORTEST_SEARCH) return;
-      const waiting = setTimeout(() => {
-        const asked = this.ask(search);
-        onCleanup(() => asked.unsubscribe());
-      }, TYPING_MS);
-      onCleanup(() => clearTimeout(waiting));
-    });
-  }
-
-  private ask(search: string) {
-    return this.api
-      .call('delegations.colleagues', { query: { search } })
-      .subscribe({
-        next: (people) => this.answer.set({ search, people }),
-        error: (failure: ApiFailure) =>
-          this.problem.set(describeFailure(failure)),
-      });
+  protected choosePerson(person: FoundName) {
+    this.borrower.set(person);
+    this.focus('[data-borrower] button');
   }
 
   protected choose(action: Action, isChosen: boolean) {

@@ -218,9 +218,7 @@ describe('Staff', () => {
         { status: 409, statusText: 'Refused' },
       );
       await app.settle();
-      expect(
-        app.element.querySelector('dialog[open] .ae-banner'),
-      ).not.toBeNull();
+      expect(app.text()).toContain('Cette personne a déjà ce rôle');
       expect(app.field('Direction').checked).toBeTrue();
     });
   });
@@ -266,6 +264,14 @@ describe('Staff', () => {
       expect(() => app.field('Après un jour choisi')).toThrow();
       await inWindow('Revenir');
       expect(app.element.querySelector('dialog[open]')).toBeNull();
+      await ask();
+      await inWindow('Annuler le rôle');
+      const sent = app.http.expectOne(END);
+      expect(sent.request.body).toEqual({ on: null });
+      sent.flush({ success: true, data: null });
+      await app.settle();
+      await app.answer(SESSION, KARIM);
+      await app.answer(STAFF, [held('1')]);
     });
 
     it('explains why the last administrator stays', async () => {

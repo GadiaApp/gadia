@@ -109,7 +109,7 @@ export class RoleEnd {
 
   protected submit() {
     if (this.sending()) return;
-    const isLater = this.hasBegun() && this.when() === 'later';
+    const isLater = this.when() === 'later';
     if (isLater && !this.on())
       return this.problem.set('Choisissez le dernier jour.');
     const { id } = this.held();

@@ -8,8 +8,12 @@ const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+/** In French, the first day of a month is "1er" */
+const withFirst = (text: string) => text.replace(/\b1 (?=\p{L})/u, '1er ');
+
 /** "24 décembre 2026", from "2026-12-24" */
-export const formatDay = (day: string) => DAY_FORMAT.format(new Date(day));
+export const formatDay = (day: string) =>
+  withFirst(DAY_FORMAT.format(new Date(day)));
 
 /** "Du 4 au 8", with whole dates, or only the end that is known */
 export function formatPeriod(from: string, until: string | null) {
@@ -39,7 +43,8 @@ export const today = () => new Date().toLocaleDateString('sv');
 /**
  * "24 décembre 2026 à 18:05", at the time of the device.
  */
-export const formatMoment = (date: string) => FORMAT.format(new Date(date));
+export const formatMoment = (date: string) =>
+  withFirst(FORMAT.format(new Date(date)));
 
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -49,6 +54,6 @@ const WEEKDAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
 
 /** "Jeudi 24 décembre", at the time of the device */
 export const formatToday = () => {
-  const text = WEEKDAY_FORMAT.format(new Date());
+  const text = withFirst(WEEKDAY_FORMAT.format(new Date()));
   return text[0].toUpperCase() + text.slice(1);
 };

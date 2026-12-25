@@ -133,7 +133,7 @@ describe('Loans', () => {
     await open();
     await app.click('Prêter des droits');
     await search([]);
-    expect(app.text()).toContain('Aucun collègue ne correspond.');
+    expect(app.text()).toContain('Aucun nom ne correspond.');
     await typeSearch('');
     await search([{ id: 'enzo', firstName: 'Enzo', lastName: 'Rey' }]);
     await inWindow('Rey Enzo');

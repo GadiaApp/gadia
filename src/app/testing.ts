@@ -61,7 +61,9 @@ export class TestApp {
    * API, that only the test gives.
    */
   async settle() {
-    for (const request of this.http.match('/api/school'))
+    for (const request of this.http.match(
+      ({ url, method }) => url === '/api/school' && method === 'GET',
+    ))
       request.flush({ success: true, data: this.school });
     const router = TestBed.inject(Router);
     do await new Promise((resolve) => setTimeout(resolve, 20));

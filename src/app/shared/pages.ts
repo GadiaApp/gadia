@@ -42,4 +42,20 @@ export const SCHOOL_PAGES: PageEntry[] = [
     button: 'Voir les prêts',
     isOpen: (abilities) => abilities.canLend(),
   },
+  {
+    address: '/journal',
+    icon: 'list-magnifying-glass',
+    label: 'Journal',
+    detail: 'Voyez qui s’est connecté, et qui a consulté ou modifié une fiche.',
+    button: 'Lire le journal',
+    isOpen: (abilities) => abilities.can('log.read'),
+  },
+  {
+    address: '/reglages',
+    icon: 'gear-six',
+    label: 'Réglages',
+    detail: 'Changez le nom et le logo de l’établissement, ou certains droits.',
+    button: 'Ouvrir les réglages',
+    isOpen: (abilities) => abilities.can('school.update'),
+  },
 ];

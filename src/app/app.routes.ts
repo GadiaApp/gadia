@@ -102,6 +102,22 @@ export const routes: Routes = [
     loadComponent: async () => (await import('@features/loans/loans')).Loans,
   },
   {
+    path: 'journal',
+    title: 'Journal',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'log.read' },
+    loadComponent: async () => (await import('@features/logs/logs')).Logs,
+  },
+  {
+    path: 'reglages',
+    title: 'Réglages',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    data: { action: 'school.update' },
+    loadComponent: async () =>
+      (await import('@features/settings/settings')).Settings,
+  },
+  {
     path: 'acces-refuse',
     title: 'Accès refusé',
     canActivate: [signedInGuard],
