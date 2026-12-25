@@ -31,9 +31,9 @@ test('prints the codes of a class, and a pupil uses one', async ({
   await expect(page.getByText('Martin Léa')).toBeVisible();
   await page.getByLabel('Rechercher par nom').fill('');
   await page.getByLabel('Classe ou groupe').selectOption({ label: '2de B' });
-  await page.getByLabel('Type').selectOption('Élèves');
+  await page.getByLabel('Type de personne').selectOption('Élèves');
   const listed = page.waitForResponse(/status=pending/);
-  await page.getByLabel('Compte').selectOption('Jamais activé');
+  await page.getByLabel('État du compte').selectOption('Jamais activé');
   await listed;
   await expect(page).toHaveURL(/classe=.*type=pupil.*etat=pending/);
   await page.getByRole('button', { name: /^Choisir (les|la) / }).click();
@@ -85,9 +85,7 @@ test('prints the codes of a class, and a pupil uses one', async ({
   await pupil.getByRole('button', { name: 'Vérifier le code' }).click();
   await pupil.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
   await pupil.getByRole('button', { name: 'Activer mon compte' }).click();
-  await expect(
-    pupil.getByRole('heading', heading('Tableau de bord')),
-  ).toBeVisible();
+  await expect(pupil.getByRole('heading', { name: 'Vos accès' })).toBeVisible();
   await pupil.goto('/personnes');
   await expect(
     pupil.getByRole('heading', heading('Accès refusé')),

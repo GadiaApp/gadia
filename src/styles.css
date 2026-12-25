@@ -103,80 +103,65 @@
 }
 
 /**
- * Left half of the pages outside the application, a strip above on a phone.
+ * School above a page outside the application.
+ */
+.gadia-mark {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-card);
+  font-size: 1.25rem;
+}
+
+/**
+ * Right half of the pages outside the application.
  */
 .gadia-visual {
-  display: flex;
-  flex-direction: column;
+  display: none;
+  position: relative;
+  flex: 1 1 50%;
   min-width: 0;
-  min-height: 8rem;
   overflow: hidden;
-  background: var(--color-accent-subtle);
+  background: var(--color-surface-sunken);
+  border-left: var(--stroke-hairline) solid var(--color-border);
 }
-.gadia-visual__name {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  overflow-wrap: anywhere;
-}
-.gadia-visual__name p {
-  min-width: 0;
-}
-.gadia-visual__logo {
-  flex: none;
-  max-width: 40%;
-  max-height: 4rem;
+@media (min-width: 56.25rem) {
+  .gadia-visual {
+    display: block;
+  }
 }
 .gadia-week {
-  display: none;
+  position: absolute;
+  inset: 3rem -7.5rem -5rem 3rem;
+  display: grid;
+  grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
 }
-@media (min-width: 48rem) {
-  .gadia-visual__name {
-    flex: none;
-    flex-direction: column;
-    padding: var(--space-8) var(--space-6) var(--space-6);
-    text-align: center;
-  }
-  .gadia-visual__logo {
-    max-width: 70%;
-    max-height: 6rem;
-  }
-  .gadia-week {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: var(--space-2);
-    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
-  }
+.gadia-week span {
+  border-radius: var(--radius-card);
+  background: var(--subject-surface);
+  border-left: 10px solid var(--subject);
 }
-.gadia-week__day {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.gadia-now {
+  position: absolute;
+  inset: 43% 0 auto;
+  height: 3px;
+  background: var(--color-now-indicator);
 }
-.gadia-week__day span {
-  flex-basis: 0;
-  border-radius: var(--radius-control);
-}
-.gadia-week .is-a {
-  background: var(--color-accent);
-}
-.gadia-week .is-b {
-  background: var(--color-accent-border);
-}
-.gadia-week .is-c {
-  background: var(--color-surface);
+.gadia-now::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 0;
+  width: 28px;
+  height: 19px;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: inherit;
 }
 
 .gadia-below {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: var(--stroke-hairline) solid var(--color-border);
 }
 .gadia-below:not(:has(*)) {
   display: none;
@@ -185,31 +170,21 @@
 /**
  * Main menu, in the column of a computer or in the drawer of a phone.
  */
-.gadia-menu {
+.gadia-menu,
+.gadia-menu__groups {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--gap-md);
 }
 .gadia-menu .ae-school__name {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.gadia-menu .ae-navitem {
-  position: relative;
-}
-.gadia-menu .ae-navitem.is-active::before {
-  content: "";
-  position: absolute;
-  inset: var(--space-2) auto var(--space-2) 0;
-  width: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-}
 .gadia-column {
   position: sticky;
   top: 0;
   flex: none;
-  width: 16rem;
+  width: var(--sidebar-width);
   height: 100dvh;
   overflow-y: auto;
   padding: var(--space-3);
@@ -235,8 +210,14 @@ html:has(.gadia-topbar) {
 }
 
 .gadia-person {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-sm);
+  color: var(--color-content);
+  font: inherit;
+  font-size: var(--text-ui-size);
+  font-weight: var(--weight-semibold);
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -352,4 +333,72 @@ html:has(.ae-actionbar) {
     height: auto;
     padding: 1.2mm 2mm;
   }
+}
+
+.gadia-filter.gadia-filter {
+  flex: 0 1 10.625rem;
+  width: auto;
+}
+@media (max-width: 47.99rem) {
+  .gadia-filter.gadia-filter {
+    flex: 1 1 9rem;
+  }
+}
+
+/**
+ * Name that opens a file, first in its line: it looks like a title, not like a link.
+ */
+.gadia-name {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-height: 24px;
+  color: var(--color-content);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+.gadia-name:hover {
+  text-decoration: underline;
+}
+
+/**
+ * Lines of a card, each with its text on the left and its button on the right.
+ */
+.ae-card.gadia-rows {
+  gap: 0;
+}
+.gadia-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+.gadia-rows > li + li {
+  border-top: var(--stroke-hairline) solid var(--color-border);
+}
+.gadia-rows__text {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/**
+ * Compact pages of the mock-ups: smaller texts, but controls and lines of a table that keep
+ * their usual height.
+ */
+[data-density="compact"] {
+  --button-height: 44px;
+  --button-radius: var(--radius-lg);
+  --field-height: 44px;
+  --field-radius: 10px;
+  --card-radius: var(--radius-xl);
+  --table-cell-padding-x: var(--space-4);
+  --table-cell-padding-y: var(--space-3);
+  --sidebar-item-radius: var(--radius-lg);
+}
+[data-density="compact"] .ae-table td {
+  height: 53px;
 }

@@ -24,9 +24,7 @@ test('shows the school and its menu', async ({ page, request }) => {
   await expect(page.getByText(NAME)).toBeVisible();
   await checkScreen(page);
   await signIn(page, login);
-  await expect(
-    page.getByRole('heading', { name: /^Tableau de bord/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vos accès' })).toBeVisible();
   await expect(page.getByText(NAME).filter({ visible: true })).toHaveCount(1);
   await checkScreen(page);
   await page.setViewportSize({ width: 320, height: 700 });

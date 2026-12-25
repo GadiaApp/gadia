@@ -45,9 +45,7 @@ test('protects an administrator from the first sign-in', async ({
   await expect(page.getByLabel(CODE)).toBeFocused();
   await checkScreen(page);
   await page.keyboard.type(phoneCode(secret, 0));
-  await expect(
-    page.getByRole('heading', heading(/^Tableau de bord/)),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vos accès' })).toBeVisible();
 
   await signOut(page);
   await signIn(page, login);
@@ -57,9 +55,7 @@ test('protects an administrator from the first sign-in', async ({
   await page.getByLabel('Code de secours').fill(backupCodes[0]);
   await checkScreen(page);
   await page.keyboard.press('Enter');
-  await expect(
-    page.getByRole('heading', heading(/^Tableau de bord/)),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vos accès' })).toBeVisible();
 });
 
 test('is not avoided with a new printed code', async ({ page, request }) => {
@@ -68,7 +64,7 @@ test('is not avoided with a new printed code', async ({ page, request }) => {
   await signIn(page, login);
   const { secret } = await setUpSecondStep(page);
   await signOut(page);
-  await page.getByRole('link', { name: 'Activer mon compte' }).click();
+  await page.getByRole('link', { name: 'Activer votre compte' }).click();
   await expect(page.getByLabel('Code')).toBeVisible();
   await page.getByLabel('Identifiant').fill(login);
   await page.getByLabel('Code').fill(newCode(login));
@@ -79,9 +75,7 @@ test('is not avoided with a new printed code', async ({ page, request }) => {
     page.getByRole('heading', heading('Vérification')),
   ).toBeVisible();
   await page.getByLabel(CODE).fill(phoneCode(secret, 0));
-  await expect(
-    page.getByRole('heading', heading(/^Tableau de bord/)),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vos accès' })).toBeVisible();
 });
 
 test('is added then removed by a teacher', async ({ page, request }) => {

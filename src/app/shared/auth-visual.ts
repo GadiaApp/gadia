@@ -1,54 +1,53 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-
-import { School } from '@core/school';
-
-import { Logo } from './logo';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * Half of the card that shows where the person is: the school above the drawing of a week.
- * On a phone, only a strip without the drawing.
+ * Lessons of the drawing: colour of the subject, day, first hour, length.
+ */
+const LESSONS = [
+  [1, 1, 1, 2],
+  [4, 1, 3, 1],
+  [8, 1, 4, 2],
+  [5, 2, 1, 1],
+  [2, 2, 2, 1],
+  [3, 2, 3, 2],
+  [12, 2, 5, 1],
+  [7, 3, 1, 1],
+  [6, 3, 2, 2],
+  [1, 3, 4, 1],
+  [2, 4, 1, 1],
+  [5, 4, 2, 1],
+  [10, 4, 3, 1],
+  [4, 4, 4, 2],
+  [9, 5, 1, 2],
+  [1, 5, 3, 1],
+  [7, 5, 5, 1],
+];
+
+/**
+ * Right half of the pages outside the application: a week of lessons and the present hour. It
+ * says nothing, and a narrow screen does without it.
  */
 @Component({
   selector: 'gadia-auth-visual',
-  imports: [Logo],
   template: `
-    <div class="gadia-visual__name">
-      @if (school.identity(); as identity) {
-        @if (identity.logo; as logo) {
-          <img class="gadia-visual__logo" alt="" [src]="logo" />
-        }
-        @if (identity.name; as name) {
-          <p class="font-display text-heading font-bold">{{ name }}</p>
-        } @else if (!identity.logo) {
-          <gadia-logo class="h-[3rem]" />
-        }
+    <div class="gadia-week">
+      @for (lesson of lessons; track $index) {
+        <span
+          [class]="lesson.look"
+          [style.grid-column]="lesson.day"
+          [style.grid-row]="lesson.hours"
+        ></span>
       }
     </div>
-    <div class="gadia-week" aria-hidden="true">
-      @for (lessons of week; track $index) {
-        <div class="gadia-week__day">
-          @for (lesson of lessons; track $index) {
-            <span [class]="lesson.look" [style.flex-grow]="lesson.hours"></span>
-          }
-        </div>
-      }
-    </div>
+    <span class="gadia-now"></span>
   `,
-  host: { class: 'gadia-visual' },
+  host: { class: 'gadia-visual', 'aria-hidden': 'true' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthVisual {
-  protected readonly school = inject(School);
-  protected readonly week = [
-    'a2 b1 -1 c2',
-    'c1 a1 -1 b2 a1',
-    'b2 c1 -3',
-    '-1 a2 -1 c1 b1',
-    'a1 b1 -1 a2 -1',
-  ].map((day) =>
-    day.split(' ').map((lesson) => ({
-      look: lesson[0] === '-' ? '' : `is-${lesson[0]}`,
-      hours: Number(lesson[1]),
-    })),
-  );
+  protected readonly lessons = LESSONS.map(([subject, day, start, length]) => ({
+    look: `subject-${subject}`,
+    day,
+    hours: `${start} / span ${length}`,
+  }));
 }

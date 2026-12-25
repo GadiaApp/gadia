@@ -75,7 +75,7 @@ describe('App', () => {
       await app.cut('/api');
       await app.cut('/api/health/ready');
       await app.answer(SESSION, PAUL);
-      expect(app.title()).toBe('Tableau de bord');
+      expect(app.title()).toBe('Bonjour Paul');
       expect(document.activeElement).toBe(app.element.querySelector('h1'));
     });
 
@@ -119,7 +119,7 @@ describe('App', () => {
         },
         ...router.config,
       ]);
-      await app.click('Activer mon compte');
+      await app.click('Activer votre compte');
       expect(app.title()).toBe('Page indisponible');
       expect(document.activeElement).toBe(app.element.querySelector('h1'));
       await app.click('Réessayer');

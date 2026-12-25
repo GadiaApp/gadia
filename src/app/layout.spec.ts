@@ -29,9 +29,9 @@ describe('Layout', () => {
   it('shows the school before the sign-in', async () => {
     app.school = SCHOOL;
     await app.refuse(SESSION, 401, 'E_SIGNED_OUT');
-    expect(app.text()).toContain('Lycée Jules-Ferry');
+    expect(app.title()).toBe('Lycée Jules-Ferry');
     expect(logos()).toBe(0);
-    const logo = app.element.querySelector('.gadia-visual img');
+    const logo = app.element.querySelector('main .ae-school__mark img');
     expect(logo?.getAttribute('src')).toBe('/api/school/logo/1');
   });
 
@@ -57,7 +57,7 @@ describe('Layout', () => {
     app.school = { ...SCHOOL, logo: null };
     await app.answer(SESSION, PAUL);
     const mark = app.element.querySelector('.gadia-column .ae-school__mark');
-    expect(mark?.textContent?.trim()).toBe('LJ');
+    expect(mark?.textContent?.trim()).toBe('JF');
   });
 
   it('gives each logo its own gradients', async () => {
@@ -70,8 +70,9 @@ describe('Layout', () => {
     expect(app.element.querySelector(`[fill="url(#${ids[0]})"]`)).toBeTruthy();
   });
 
-  it('leaves the linking words out of the initials', () => {
-    expect(initialsOf('Lycée de l’Étoile')).toBe('LÉ');
+  it('keeps the words that name the school in the initials', () => {
+    expect(initialsOf('Lycée Marguerite-Yourcenar')).toBe('MY');
+    expect(initialsOf('Lycée polyvalent de l’Étoile')).toBe('É');
     expect(initialsOf('Collège')).toBe('C');
   });
 
@@ -82,6 +83,31 @@ describe('Layout', () => {
     expect(current()?.textContent).toContain('Accueil');
     await goTo('/compte');
     expect(current()).toBeNull();
+  });
+
+  it('names the school above the other pages without a session', async () => {
+    app.school = { ...SCHOOL, logo: null };
+    await app.refuse(SESSION, 401, 'E_SIGNED_OUT');
+    await goTo('/mot-de-passe-oublie');
+    expect(app.title()).toBe('Mot de passe oublié');
+    expect(app.text()).toContain('Lycée Jules-Ferry');
+    const mark = app.element.querySelector('main .ae-school__mark');
+    expect(mark?.textContent?.trim()).toBe('JF');
+  });
+
+  it('has smaller texts for those who work with lists', async () => {
+    const density = () =>
+      app.element
+        .querySelector('gadia-page-layout [data-density]')
+        ?.getAttribute('data-density');
+    const isWide = matchMedia('(min-width: 48rem)').matches;
+    await app.answer(SESSION, { ...PAUL, roles: ['guardian', 'admin'] });
+    expect(density()).toBe(isWide ? 'compact' : undefined);
+  });
+
+  it('keeps the usual texts for the families', async () => {
+    await app.answer(SESSION, PAUL);
+    expect(app.element.querySelector('[data-density=compact]')).toBeNull();
   });
 
   it('opens the menu of a phone, then closes it with a page', async () => {

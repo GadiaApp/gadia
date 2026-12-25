@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3">
     <a aeLink routerLink="/personnes">Toutes les personnes</a>
     @if (file(); as shown) {
-      <h1 class="font-display text-title font-bold">
+      <h1 class="ae-pagehead__title">
         {{ nameOf(shown.person) }}
       </h1>
       <p class="flex flex-wrap items-center gap-2">
@@ -12,7 +12,7 @@
         {{ groups() }}
       </p>
     } @else {
-      <h1 class="font-display text-title font-bold">Fiche</h1>
+      <h1 class="ae-pagehead__title">Fiche</h1>
     }
   </div>
   @if (problem()) {

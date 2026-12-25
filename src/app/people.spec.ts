@@ -136,7 +136,7 @@ describe('People', () => {
 
     it('goes back to the first page with another filter', async () => {
       await open('/personnes?page=2', [person('1')], 60);
-      const field = app.field('Type');
+      const field = app.field('Type de personne');
       field.value = 'pupil';
       field.dispatchEvent(new Event('change'));
       await app.settle();

@@ -22,6 +22,7 @@ import {
 import { ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { readReturnAddress } from '@core/return-address';
+import { School } from '@core/school';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
 
@@ -45,6 +46,7 @@ import { AuthLayout } from '@shared/auth-layout';
 export class SignIn {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  protected readonly school = inject(School);
 
   readonly returnAddress = input<string | undefined>(undefined, {
     alias: 'retour',
