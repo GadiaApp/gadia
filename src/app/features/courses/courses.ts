@@ -225,6 +225,12 @@ export class Courses {
     null,
   );
 
+  /** Follows the list: the window can open before the last change comes back */
+  protected readonly described = computed(() => {
+    const subject = this.describing()?.subject ?? null;
+    return this.subjects().find(({ id }) => id === subject?.id) ?? subject;
+  });
+
   /** What the panel is open for */
   protected readonly editing = signal<{ course: Course | null } | null>(null);
 

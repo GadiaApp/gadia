@@ -234,9 +234,9 @@
     (closed)="isTiming.set(false)"
   />
 }
-@if (describing(); as task) {
+@if (describing()) {
   <gadia-subject-form
-    [subject]="task.subject"
+    [subject]="described()"
     (saved)="finishSubject($event)"
     (closed)="describing.set(null)"
   />

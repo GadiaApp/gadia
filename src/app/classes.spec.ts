@@ -1145,6 +1145,29 @@ describe('Classes', () => {
         await app.answer('/api/years/now/courses', YEAR_COURSES);
       });
 
+      it('shows the new values in a window opened before they arrive', async () => {
+        await openPage('/enseignements?matiere=s-en');
+        await app.click('Modifier la matière');
+        await writeField('Abréviation', 'ANG');
+        await inWindow('Enregistrer');
+        await accept('/api/subjects/s-en');
+        await app.click('Modifier la matière');
+        await writeField('Nom de la matière', 'Anglais renforcé');
+        await app.answer('/api/subjects', [
+          { ...ENGLISH, shortName: 'ANG', code: null, isActive: true },
+          ...SUBJECTS,
+        ]);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+        expect(app.field('Abréviation').value).toBe('ANG');
+        expect(app.field('Nom de la matière').value).toBe('Anglais renforcé');
+        await inWindow('Enregistrer');
+        expect(await accept('/api/subjects/s-en')).toEqual({
+          name: 'Anglais renforcé',
+        });
+        await app.answer('/api/subjects', SUBJECTS);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+      });
+
       it('deletes a subject once it is confirmed', async () => {
         await openPage('/enseignements?matiere=s-c3');
         await app.click('Modifier la matière');
