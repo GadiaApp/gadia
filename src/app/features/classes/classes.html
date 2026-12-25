@@ -12,20 +12,8 @@
       </p>
     </div>
     <div class="flex w-full flex-wrap gap-2.5 md:w-auto">
-      @if (year()) {
-        <select
-          #yearField
-          aeInput
-          class="w-full md:w-[15rem]"
-          aria-label="Année scolaire"
-          (change)="chooseYear(yearField.value)"
-        >
-          @for (one of years.all(); track one.id) {
-            <option [value]="one.id" [selected]="one.id === year()?.id">
-              {{ describeYear(one) }}
-            </option>
-          }
-        </select>
+      @if (year(); as shown) {
+        <gadia-year-select [year]="shown" />
       }
       @if (canCreate()) {
         <button
@@ -183,6 +171,12 @@
             <ng-template aeCell="hours" let-course>{{
               formatHours(course.weeklyMinutes)
             }}</ng-template>
+            <ng-template aeCell="teacher" let-course
+              ><gadia-course-action
+                [course]="course"
+                [year]="year()!"
+                (opened)="edited.set(course)"
+            /></ng-template>
           </ae-data-table>
         } @else {
           <ul
@@ -204,6 +198,11 @@
                     {{ formatHours(course.weeklyMinutes) }}
                   </span>
                 </span>
+                <gadia-course-action
+                  [course]="course"
+                  [year]="year()!"
+                  (opened)="edited.set(course)"
+                />
               </li>
             }
           </ul>
@@ -363,8 +362,16 @@
       kind="class"
       [year]="year()!"
       [pupils]="placed()"
-      (saved)="finishPlacing($event)"
+      (saved)="finish($event)"
       (closed)="placed.set([])"
     />
   }
 </ae-modal>
+@if (edited(); as course) {
+  <gadia-course-panel
+    [year]="year()!"
+    [course]="course"
+    (saved)="finish({ text: $event })"
+    (closed)="edited.set(null)"
+  />
+}

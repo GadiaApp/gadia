@@ -703,6 +703,297 @@ describe('Classes', () => {
     });
   });
 
+  describe('courses', () => {
+    const SUBJECTS = [
+      ...COURSES.map(({ subject }) => ({
+        ...subject,
+        code: null,
+        isActive: true,
+      })),
+      {
+        id: 's-old',
+        name: 'Latin',
+        shortName: 'Latin',
+        colour: 2,
+        code: null,
+        isActive: false,
+      },
+    ];
+    const fillPanel = async () => {
+      await app.answer('/api/subjects', SUBJECTS);
+      await listGroups();
+    };
+    const openPanel = async (button: string, sheet: object = SHEET) => {
+      await openSheet(sheet);
+      await app.click('Enseignements 3');
+      await app.click(button);
+      await fillPanel();
+    };
+    const pick = async (typed: string, found: object[], name: string) => {
+      const field = app.element.querySelector<HTMLInputElement>(
+        'dialog[open] input[role="searchbox"]',
+      )!;
+      field.value = typed;
+      field.dispatchEvent(new Event('input'));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      app.http
+        .expectOne(({ url }) => url === '/api/teachers')
+        .flush({ success: true, data: found });
+      await app.settle();
+      await inWindow(name);
+    };
+    const NEWCOMER = { ...ENZO, subjects: [], isNew: true };
+
+    it('creates one without a teacher', async () => {
+      await openPanel('Créer un enseignement');
+      expect(windowText()).toContain('Il existe même sans professeur');
+      expect(windowText()).toContain('Vous pouvez enregistrer ainsi');
+      expect(windowText()).not.toContain('Latin');
+      await inWindow('Enregistrer');
+      expect(windowText()).toContain('Choisissez une matière.');
+      await choose('Matière', 's-c1');
+      await choose('Classes ou groupes concernés', 'g4');
+      app.type('Durée par semaine', '1,5');
+      await inWindow('Enregistrer');
+      expect(await accept('/api/years/now/courses', { id: 'c9' })).toEqual({
+        subjectId: 's-c1',
+        groupIds: ['g2', 'g4'],
+        weeklyMinutes: 90,
+        teachers: [],
+      });
+      await app.answer('/api/groups/g2', SHEET);
+      expect(app.text()).toContain('L’enseignement est créé.');
+    });
+
+    it('refuses an impossible duration', async () => {
+      await openPanel('Modifier Mathématiques');
+      expect(app.field('Durée par semaine').value).toBe('2,5');
+      app.type('Durée par semaine', 'trois');
+      await inWindow('Enregistrer');
+      expect(windowText()).toContain('Écrivez la durée en heures');
+    });
+
+    it('chooses a teacher from what is missing', async () => {
+      await openPanel('Choisir un professeur, Physique-chimie');
+      await pick(
+        'fau',
+        [{ ...FAURE, subjects: ['EPS'], isNew: false }],
+        'Faure Hélène Enseigne EPS',
+      );
+      expect(windowText()).toContain('Titulaire, toute l’année');
+      expect(windowText()).not.toContain('pourra voir des élèves');
+      await inWindow('Enregistrer');
+      const body = await accept('/api/courses/c2');
+      expect(body).toEqual({
+        subjectId: 's-c2',
+        groupIds: ['g2'],
+        weeklyMinutes: null,
+        version: 1,
+        teachers: [{ teacherId: 'p2' }],
+      });
+      await app.answer('/api/groups/g2', SHEET);
+    });
+
+    it('adds a substitute, and warns about their password', async () => {
+      await openPanel('Choisir un professeur, Physique-chimie', {
+        ...SHEET,
+        courses: [
+          COURSES[0],
+          { ...COURSES[1], teachers: [] },
+          course('c4', 'Français'),
+        ],
+      });
+      await inWindow('Annuler');
+      await app.click('Modifier Français');
+      await fillPanel();
+      await inWindow('Ajouter un remplaçant');
+      await pick(
+        'rey',
+        [NEWCOMER],
+        'Rey Enzo N’enseigne pas encore cette année',
+      );
+      expect(windowText()).toContain('Enzo Rey pourra voir des élèves.');
+      expect(windowText()).toContain('à un administrateur');
+      app.type('Début', '2989-03-21');
+      app.type('Fin', '2989-03-03');
+      await app.settle();
+      await inWindow('Enregistrer');
+      expect(windowText()).toContain('Le dernier jour est avant le premier.');
+      app.type('Début', '2989-03-03');
+      app.type('Fin', '2989-03-21');
+      await app.settle();
+      expect(windowText()).toContain('Qui enseigne, et quand');
+      expect(windowText()).toContain('Du 3 au 21 mars');
+      await inWindow('Enregistrer');
+      expect((await accept('/api/courses/c4')).teachers).toEqual([
+        {
+          id: 't-2020-09-01',
+          teacherId: 'p1',
+          startsOn: '2020-09-01',
+          endsOn: '2990-08-31',
+        },
+        { teacherId: 'p3', startsOn: '2989-03-03', endsOn: '2989-03-21' },
+      ]);
+      await app.answer('/api/groups/g2', SHEET);
+      expect(app.text()).toContain('un nouveau code pour Enzo Rey');
+    });
+
+    it('keeps those who have finished, without sending them', async () => {
+      await openPanel('Modifier Mathématiques');
+      expect(windowText()).toContain('A enseigné du 3 au 21 mars');
+      expect(() => app.button('Retirer Enzo Rey')).toThrow();
+      app.button('Retirer Claire Martin').click();
+      await app.settle();
+      await inWindow('Enregistrer');
+      expect((await accept('/api/courses/c1')).teachers).toEqual([]);
+      await app.answer('/api/groups/g2', SHEET);
+    });
+
+    it('shows the version of a colleague before anything is lost', async () => {
+      await openPanel('Modifier Mathématiques');
+      app.type('Durée par semaine', '5');
+      await inWindow('Enregistrer');
+      await app.refuse('/api/courses/c1', 409, 'E_CHANGED_MEANWHILE');
+      await app.answer('/api/courses/c1', {
+        ...COURSES[0],
+        weeklyMinutes: 240,
+        version: 2,
+        changedBy: FAURE,
+      });
+      expect(windowText()).toContain(
+        'Cet enseignement a été modifié par Hélène Faure.',
+      );
+      expect(app.field('Durée par semaine').value).toBe('5');
+      expect(() => app.button('Enregistrer')).toThrow();
+      await inWindow('Voir la nouvelle version');
+      expect(app.field('Durée par semaine').value).toBe('4');
+      await inWindow('Enregistrer');
+      expect((await accept('/api/courses/c1')).version).toBe(2);
+      await app.answer('/api/groups/g2', SHEET);
+    });
+
+    it('deletes one that nobody has taught', async () => {
+      await openPanel('Choisir un professeur, Physique-chimie');
+      await inWindow('Supprimer');
+      await inWindow('Supprimer cet enseignement');
+      expect(await accept('/api/courses/c2')).toBeNull();
+      await app.answer('/api/groups/g2', SHEET);
+      expect(app.text()).toContain('L’enseignement est supprimé.');
+    });
+
+    it('does not offer to delete one that was taught', async () => {
+      await openPanel('Modifier Mathématiques');
+      expect(() => app.button('Supprimer')).toThrow();
+    });
+
+    it('changes nothing without the right', async () => {
+      await openSheet(SHEET, CLAIRE);
+      await app.click('Enseignements 3');
+      expect(() => app.button('Modifier Mathématiques')).toThrow();
+      expect(() => app.button('Créer un enseignement')).toThrow();
+    });
+
+    describe('page', () => {
+      const ENGLISH = {
+        id: 's-en',
+        name: 'Anglais',
+        shortName: 'Ang',
+        colour: 5,
+      };
+      const place = (id: string, name: string) => ({ id, kind: 'class', name });
+      const YEAR_COURSES = [
+        course('e1', '', {
+          subject: ENGLISH,
+          groups: [place('g2', '2de B')],
+        }),
+        course('e2', '', {
+          subject: ENGLISH,
+          groups: [place('g1', '2de A')],
+          teachers: [teaching(FAURE, '2020-09-01', null)],
+        }),
+        COURSES[1],
+      ];
+      const openPage = async (url = '/enseignements') => {
+        await signIn(JADE);
+        await go(url);
+        await app.answer('/api/subjects', [
+          { ...ENGLISH, code: null, isActive: true },
+          ...SUBJECTS,
+        ]);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+      };
+
+      it('shows each subject once, with its classes and its teachers', async () => {
+        await openPage();
+        expect(app.title()).toBe('Enseignements');
+        const english = lines().filter((line) => line.includes('Anglais'));
+        expect(english.length).toBe(1);
+        expect(english[0]).toContain('2 classes');
+        expect(english[0]).toContain('Hélène Faure et Claire Martin');
+        const physics = lines().find((line) => line.includes('Physique'));
+        expect(physics).toContain('1 enseignement sans professeur');
+        expect(lines().find((line) => line.includes('EPS'))).toContain(
+          'Aucune classe',
+        );
+        expect(app.text()).not.toContain('Latin');
+      });
+
+      it('finds a subject by its class or its teacher', async () => {
+        await openPage();
+        await search('faure');
+        expect(lines().length).toBe(1);
+        await search('2de b');
+        expect(lines().length).toBe(2);
+        await search('');
+        await choose('Professeurs', 'sans');
+        expect(lines().length).toBe(1);
+      });
+
+      it('opens a subject: who teaches it in each class', async () => {
+        await openPage();
+        await app.click('Anglais');
+        expect(address()).toBe('/enseignements?matiere=s-en');
+        expect(app.title()).toBe('Anglais');
+        const [first, second] = lines();
+        expect(first).toContain('2de A');
+        expect(first).toContain('Hélène Faure');
+        expect(second).toContain('2de B');
+        expect(second).toContain('Claire Martin');
+        await app.click('Modifier Anglais, 2de B');
+        await fillPanel();
+        expect(windowText()).toContain('2de B, année');
+      });
+
+      it('adds a class to the subject that is open', async () => {
+        await openPage('/enseignements?matiere=s-c3');
+        expect(app.text()).toContain('Aucune classe');
+        await app.click('Ajouter une classe ou un groupe');
+        await fillPanel();
+        expect(app.field('Matière').value).toBe('s-c3');
+      });
+
+      it('goes back to the subjects when the address names none of them', async () => {
+        await openPage('/enseignements?matiere=inconnue');
+        expect(app.title()).toBe('Enseignements');
+      });
+    });
+
+    it('opens from the gaps of the classes', async () => {
+      await open('/classes?voir=enseignements');
+      await fill();
+      await app.click('Choisir un professeur, Physique-chimie');
+      await fillPanel();
+      expect(windowText()).toContain('Choisir un professeur');
+    });
+
+    it('is hidden from a teacher', async () => {
+      await signIn(CLAIRE);
+      expect(() => app.button('Enseignements')).toThrow();
+      await go('/enseignements');
+      expect(app.title()).toBe('Accès refusé');
+    });
+  });
+
   describe('sheet', () => {
     it('lists the pupils of a class', async () => {
       await openSheet();

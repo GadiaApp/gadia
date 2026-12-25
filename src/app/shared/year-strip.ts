@@ -22,7 +22,7 @@ import { yearName, YearState } from '@core/school-years';
           <span
             ><strong>Vous préparez {{ name() }}.</strong> Rien ne change pour
             personne avant la rentrée.
-            <a class="gadia-strip-link" routerLink="/classes"
+            <a class="gadia-strip-link" [routerLink]="home()"
               >Revenir à l’année en cours</a
             ></span
           >
@@ -44,6 +44,9 @@ import { yearName, YearState } from '@core/school-years';
 })
 export class YearStrip {
   readonly year = input.required<{ name: string; state: YearState }>();
+
+  /** The page that shows the current year */
+  readonly home = input('/classes');
 
   protected readonly name = computed(() => yearName(this.year()));
 }

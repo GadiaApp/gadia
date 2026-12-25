@@ -124,10 +124,24 @@ export function phoneCode(secret: string, gap: -1 | 0 | 1) {
     bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)),
   );
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + gap));
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / PERIOD) + gap));
   const digest = createHmac('sha1', key).update(counter).digest();
   const value = digest.readUInt32BE(digest[19] & 15) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, '0');
+}
+
+const PERIOD = 30_000;
+const SHORTEST_REST = 3_000;
+
+/**
+ * The code before the present one, with enough time left to be sent: once the present one
+ * changes, it is too old.
+ */
+async function previousPhoneCode(secret: string) {
+  const rest = PERIOD - (Date.now() % PERIOD);
+  if (rest < SHORTEST_REST)
+    await new Promise((resolve) => setTimeout(resolve, rest));
+  return phoneCode(secret, -1);
 }
 
 /**
@@ -146,7 +160,7 @@ export async function setUpSecondStep(page: Page, check = false) {
   await look();
   const secret = (await page.locator('[data-secret]').textContent())!.trim();
   await page.getByLabel('Code à 6 chiffres').focus();
-  await page.keyboard.type(phoneCode(secret, -1));
+  await page.keyboard.type(await previousPhoneCode(secret));
   await expect(
     page.getByText(/La double authentification est activée/),
   ).toBeVisible();

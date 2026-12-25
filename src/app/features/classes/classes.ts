@@ -30,16 +30,19 @@ import { forkJoin, Subscription } from 'rxjs';
 import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
-import { SchoolYear, SchoolYears, yearName } from '@core/school-years';
-import { hasNoTeacher } from '@shared/course-texts';
+import { SchoolYear, SchoolYears } from '@core/school-years';
+import { CourseAction } from '@shared/course-action';
+import { Course, hasNoTeacher } from '@shared/course-texts';
 import { formatDay } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
 import { listedName } from '@shared/person-name';
 import { counted, formatHours, listed, plain } from '@shared/texts';
 import { isWideScreen } from '@shared/wide-screen';
+import { YearSelect } from '@shared/year-select';
 import { YearStrip } from '@shared/year-strip';
 
 import { Done } from '../class-forms/enrolment-texts';
+import { CoursePanel } from '../course-panel/course-panel';
 import { GroupForm } from '../class-forms/group-form';
 import { JoinGroup } from '../class-forms/join-group';
 import {
@@ -49,12 +52,6 @@ import {
   findNamesakes,
   ListedGroup,
 } from './class-texts';
-
-const YEAR_STATES = {
-  current: 'en cours',
-  upcoming: 'en préparation',
-  over: 'terminée',
-} as const;
 
 const KINDS = { classe: 'class', groupe: 'group' } as const;
 
@@ -80,10 +77,13 @@ type Filter = 'annee' | 'niveau' | 'type' | 'voir';
     AeModal,
     AeSearchField,
     AeSkeletonRows,
+    CourseAction,
+    CoursePanel,
     GroupForm,
     JoinGroup,
     PageLayout,
     RouterLink,
+    YearSelect,
     YearStrip,
   ],
   templateUrl: './classes.html',
@@ -119,6 +119,7 @@ export class Classes {
     { key: 'subject', label: 'Matière' },
     { key: 'groups', label: 'Classe ou groupe' },
     { key: 'hours', label: 'Durée' },
+    { key: 'teacher', label: 'Action' },
   ];
   protected readonly counted = counted;
   protected readonly countKinds = countKinds;
@@ -183,6 +184,7 @@ export class Classes {
     );
   });
   protected readonly creating = signal(false);
+  protected readonly edited = signal<Course | null>(null);
   protected readonly placed = signal<Response<'enrolments.unplaced'>>([]);
 
   private pending = new Subscription();
@@ -204,9 +206,6 @@ export class Classes {
     });
   }
 
-  protected describeYear = (year: SchoolYear) =>
-    `${yearName(year)}, ${YEAR_STATES[year.state]}`;
-
   protected retry() {
     if (this.years.all()) this.load(this.year());
     else this.years.load();
@@ -217,8 +216,9 @@ export class Classes {
     this.router.navigate(['/classes', id]);
   }
 
-  protected finishPlacing({ text }: Done) {
+  protected finish({ text }: Done) {
     this.placed.set([]);
+    this.edited.set(null);
     this.toaster.show(text, { tone: 'success' });
     this.load(this.year());
   }
@@ -261,15 +261,6 @@ export class Classes {
   protected filter(name: Filter, value: string | null) {
     this.router.navigate([], {
       queryParams: { [name]: value || null },
-      queryParamsHandling: 'merge',
-    });
-  }
-
-  /** The current year stays out of the address */
-  protected chooseYear(id: string) {
-    const annee = id === this.years.current()?.id ? null : id;
-    this.router.navigate([], {
-      queryParams: { annee, voir: null },
       queryParamsHandling: 'merge',
     });
   }

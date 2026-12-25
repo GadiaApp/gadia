@@ -82,6 +82,14 @@ export const routes: Routes = [
       (await import('@features/classes/classes')).Classes,
   },
   {
+    path: 'enseignements',
+    title: 'Enseignements',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'class.manage' },
+    loadComponent: async () =>
+      (await import('@features/courses/courses')).Courses,
+  },
+  {
     path: 'classes/:id',
     title: 'Classe ou groupe',
     canActivate: [signedInGuard, abilityGuard],

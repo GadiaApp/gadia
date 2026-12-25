@@ -9,7 +9,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import {
   AeActions,
@@ -21,7 +20,6 @@ import {
   AeCheckbox,
   AeDataTable,
   AeEmptyState,
-  AeIcon,
   AeModal,
   AeSkeletonRows,
   AeTabPanel,
@@ -37,7 +35,9 @@ import { BrowserPage } from '@core/browser-page';
 import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { SchoolYears, yearName } from '@core/school-years';
-import { Course, describeTeachers, hasNoTeacher } from '@shared/course-texts';
+import { CourseAction } from '@shared/course-action';
+import { CourseTeachers } from '@shared/course-teachers';
+import { Course } from '@shared/course-texts';
 import { formatShortDay } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
 import { listedName, nameOf } from '@shared/person-name';
@@ -51,6 +51,7 @@ import { Done } from '../class-forms/enrolment-texts';
 import { GroupForm } from '../class-forms/group-form';
 import { JoinGroup } from '../class-forms/join-group';
 import { LeaveGroup } from '../class-forms/leave-group';
+import { CoursePanel } from '../course-panel/course-panel';
 
 type Sheet = Response<'groups.show'>;
 type Pupil = Sheet['pupils'][number];
@@ -82,17 +83,18 @@ type Task = 'change' | 'join' | 'leave' | 'enrol' | 'edit' | 'delete';
     AeCheckbox,
     AeDataTable,
     AeEmptyState,
-    AeIcon,
     AeModal,
     AeSkeletonRows,
     AeTabPanel,
     AeTabs,
     ChangeClass,
+    CourseAction,
+    CoursePanel,
+    CourseTeachers,
     EnrolPupils,
     GroupForm,
     JoinGroup,
     LeaveGroup,
-    NgTemplateOutlet,
     PageLayout,
     RouterLink,
     YearStrip,
@@ -150,6 +152,13 @@ export class ClassSheet {
       [],
   );
   protected readonly task = signal<Task | null>(null);
+  protected readonly editing = signal<{ course: Course | null } | null>(null);
+
+  /** The dates of the year that is shown, over or not */
+  protected readonly year = computed(() => {
+    const sheet = this.sheet();
+    return sheet && this.years.find(sheet.year.id);
+  });
   protected readonly deleting = signal(false);
   protected readonly deletionProblem = signal('');
   protected readonly heading = computed(() => {
@@ -191,12 +200,13 @@ export class ClassSheet {
     },
     { key: 'dates', label: 'Arrivée ou départ en cours d’année' },
   ]);
-  protected readonly courseColumns: TableColumn[] = [
+  protected readonly courseColumns = computed<TableColumn[]>(() => [
     { key: 'subject', label: 'Matière', width: '26%' },
-    { key: 'hours', label: 'Durée', numeric: true, width: '12%' },
-    { key: 'teachers', label: 'Professeurs', width: '38%' },
+    { key: 'hours', label: 'Durée', numeric: true, width: '10%' },
+    { key: 'teachers', label: 'Professeurs', width: '34%' },
     { key: 'groups', label: 'Élèves concernés' },
-  ];
+    ...(this.canManage() ? [{ key: 'action', label: 'Action' }] : []),
+  ]);
 
   protected readonly summary = computed(() => {
     const sheet = this.sheet();
@@ -222,6 +232,7 @@ export class ClassSheet {
         this.sheet.set(null);
         this.selected.set([]);
         this.task.set(null);
+        this.editing.set(null);
         this.load();
       });
     });
@@ -265,6 +276,7 @@ export class ClassSheet {
       });
     if (this.destroyRef.destroyed) return;
     this.task.set(null);
+    this.editing.set(null);
     this.selected.set([]);
     this.load();
   }
@@ -358,15 +370,6 @@ export class ClassSheet {
     return [this.describeOthers(pupil), this.describeDates(pupil)]
       .filter(Boolean)
       .join(', ');
-  }
-
-  protected teachersOf(course: Course) {
-    const year = this.years.find(this.sheet()!.year.id);
-    if (!year) return { whole: '', others: [], isMissing: false };
-    return {
-      ...describeTeachers(course, year),
-      isMissing: hasNoTeacher(course, year),
-    };
   }
 
   protected describeGroups({ groups }: Course) {

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { AeSchool } from '@gadia/aether-ui';
 
+import { Abilities } from '@core/abilities';
 import { School } from '@core/school';
 import { SchoolYears, yearName } from '@core/school-years';
 
@@ -43,13 +44,13 @@ export const initialsOf = (name: string) => {
           [name]="name"
           [short]="initialsOf(name)"
           [logo]="identity.logo ?? undefined"
-          [detail]="withYear() ? year() : undefined"
+          [detail]="yearLine()"
         />
       } @else {
         <span class="flex flex-col gap-1">
           <gadia-logo class="h-[2rem]" />
-          @if (withYear() && year()) {
-            <span class="ae-school__sub">{{ year() }}</span>
+          @if (yearLine(); as line) {
+            <span class="ae-school__sub">{{ line }}</span>
           }
         </span>
       }
@@ -65,8 +66,13 @@ export class SchoolBrand {
   protected readonly school = inject(School);
   protected readonly initialsOf = initialsOf;
   private readonly years = inject(SchoolYears);
-  protected readonly year = computed(() => {
+  private readonly abilities = inject(Abilities);
+
+  /** Blank until the year is known: the menu below must not move when it arrives */
+  protected readonly yearLine = computed(() => {
+    if (!this.withYear() || !this.abilities.can('structure.view'))
+      return undefined;
     const viewed = this.years.viewed();
-    return viewed ? yearName(viewed) : undefined;
+    return viewed ? yearName(viewed) : '\u00a0';
   });
 }

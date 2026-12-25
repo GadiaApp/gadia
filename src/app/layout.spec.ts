@@ -80,6 +80,27 @@ describe('Layout', () => {
     expect(initialsOf('Collège')).toBe('C');
   });
 
+  it('keeps the room of the year until it arrives', async () => {
+    const line = () =>
+      app.element.querySelector('.gadia-menu .ae-school__sub')?.textContent;
+    await app.answer(SESSION, {
+      ...PAUL,
+      roles: ['management'],
+      actions: ['structure.view'],
+    });
+    expect(line()).toBe('\u00a0');
+    await app.answer('/api/years', [
+      {
+        id: 'now',
+        name: '2026-2027',
+        startsOn: '2026-09-01',
+        endsOn: '2027-08-31',
+        state: 'current',
+      },
+    ]);
+    expect(line()).toBe('2026–2027');
+  });
+
   it('marks the present page in the menu', async () => {
     await app.answer(SESSION, PAUL);
     const current = () =>
