@@ -135,6 +135,12 @@ type Loan = Response<'delegations.index'>['given'][number];
           {{ nameOf(loan.person) }} ne pourra plus agir en votre nom, dès
           maintenant.
         </p>
+        @if (loan.actions.includes('family_account.manage')) {
+          <p>
+            Les codes d’activation déjà créés marchent encore. En cas de doute,
+            créez de nouveaux codes : ils annulent les anciens.
+          </p>
+        }
       }
       <ng-container aeFooter>
         <button aeButton (click)="confirming.set(false)">Annuler</button>

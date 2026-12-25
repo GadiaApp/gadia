@@ -129,9 +129,16 @@ export class RightsForm {
       error: (failure: ApiFailure) => {
         finish();
         this.problem.set(describeFailure(failure));
+        if (failure.kind === 'unreachable') this.readAgain();
       },
       complete: finish,
     });
+  }
+
+  /** The change may have been made: showing the former state could be wrong */
+  private readAgain() {
+    this.rights.set(null);
+    this.load();
   }
 
   private show(key: Right['key'], isEnabled: boolean) {

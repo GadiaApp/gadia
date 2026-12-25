@@ -105,6 +105,31 @@ describe('Settings', () => {
     expect(preview()).toBe('/api/school/logo/1');
   });
 
+  it('asks for a proof before a change, or changes nothing', async () => {
+    await open();
+    app.type('Nom', 'Autre');
+    await app.settle();
+    await app.click('Enregistrer le nom');
+    const sent = app.http.expectOne(({ method }) => method === 'PUT');
+    const error = { status: 403, code: 'E_PROOF_REQUIRED', needs: 'password' };
+    sent.flush(
+      { success: false, error },
+      { status: 403, statusText: 'Refused' },
+    );
+    await app.settle();
+    app.element
+      .querySelector<HTMLElement>('gadia-proof-dialog .ae-btn[type=button]')!
+      .click();
+    await app.settle();
+    expect(app.text()).not.toContain('Nom enregistré.');
+    await app.click('Enregistrer le nom');
+    app.http
+      .expectOne(({ method }) => method === 'PUT')
+      .flush({ success: true, data: null });
+    await app.settle();
+    expect(app.text()).toContain('Nom enregistré.');
+  });
+
   it('explains why the API refuses an image', async () => {
     await open();
     await pick(png);
@@ -175,9 +200,20 @@ describe('Settings', () => {
       await app.answer(RIGHTS, [{ key: KEY, isEnabled: true }]);
       await toggle();
       expect(isOn()).toBeFalse();
-      await app.cut(`${RIGHTS}/${KEY}`);
+      await app.refuse(`${RIGHTS}/${KEY}`, 429, 'E_TOO_MANY_REQUESTS');
       expect(isOn()).toBeTrue();
+    });
+
+    it('are read again when nobody knows what happened', async () => {
+      await open(KARIM);
+      await app.answer(RIGHTS, [{ key: KEY, isEnabled: false }]);
+      await toggle();
+      await app.cut(`${RIGHTS}/${KEY}`);
+      expect(app.element.querySelector('input[role="switch"]')).toBeNull();
       expect(app.text()).toContain('Gadia ne répond pas');
+      await app.answer(RIGHTS, [{ key: KEY, isEnabled: true }]);
+      expect(isOn()).toBeTrue();
+      expect(app.text()).not.toContain('Gadia ne répond pas');
     });
 
     it('go back when the proof is given up', async () => {

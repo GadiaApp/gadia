@@ -37,6 +37,7 @@ import { PageLayout } from '@shared/page-layout';
 import { ACCOUNT_STATES, listedName, stateOf } from '@shared/person-name';
 import { isWideScreen } from '@shared/wide-screen';
 
+import { NameKept } from './name-kept';
 import {
   describeFunction,
   describeLinks,
@@ -56,7 +57,7 @@ const KINDS = {
 
 type Kind = keyof typeof KINDS;
 type State = keyof typeof ACCOUNT_STATES;
-type Filter = 'recherche' | 'classe' | 'type' | 'etat' | 'page';
+type Filter = 'classe' | 'type' | 'etat' | 'page';
 
 const known = <Key extends string>(
   value: string | undefined,
@@ -65,7 +66,7 @@ const known = <Key extends string>(
 
 /**
  * Finds people and prepares their codes. The filters are in the address, so that a page can be
- * opened again.
+ * opened again, except the name.
  */
 @Component({
   selector: 'gadia-people',
@@ -95,10 +96,8 @@ export class People {
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
   private readonly codes = inject(CodeSheets);
+  protected readonly search = inject(NameKept).text;
 
-  readonly search = input<string | undefined>(undefined, {
-    alias: 'recherche',
-  });
   readonly groupId = input<string | undefined>(undefined, { alias: 'classe' });
   readonly kind = input<string | undefined>(undefined, { alias: 'type' });
   readonly state = input<string | undefined>(undefined, { alias: 'etat' });
@@ -122,7 +121,7 @@ export class People {
 
   protected readonly groups = signal<Response<'groups.index'>>([]);
 
-  /** Null until the first answer */
+  /** Null without an answer to the current filters: the former people must not be chosen */
   protected readonly found = signal<Response<'people.index'> | null>(null);
   protected readonly loading = signal(false);
   protected readonly problem = signal('');
@@ -136,7 +135,7 @@ export class People {
   protected readonly confirming = signal(false);
 
   private readonly filters = computed(() => {
-    const search = this.search()?.trim() ?? '';
+    const search = this.search().trim();
     return {
       search: search.length < SHORTEST_SEARCH ? null : search,
       groupId: this.groupId() || null,
@@ -208,6 +207,7 @@ export class People {
       },
       error: (failure: ApiFailure) => {
         this.loading.set(false);
+        this.found.set(null);
         this.problem.set(describeFailure(failure));
       },
     });
@@ -221,7 +221,10 @@ export class People {
 
   protected type(text: string | null) {
     clearTimeout(this.typing);
-    this.typing = setTimeout(() => this.filter('recherche', text), TYPING_MS);
+    this.typing = setTimeout(() => {
+      this.search.set(text ?? '');
+      this.filter('page', null);
+    }, TYPING_MS);
   }
 
   protected filter(name: Filter, value: string | number | null) {
@@ -232,7 +235,6 @@ export class People {
     this.router.navigate([], {
       queryParams,
       queryParamsHandling: 'merge',
-      replaceUrl: name === 'recherche',
     });
   }
 

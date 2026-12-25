@@ -14,15 +14,15 @@ import { ROLE_NAMES } from '@shared/roles';
 type Alert = Response<'staff.alerts'>[number];
 
 /**
- * Administrators who gave a role to themselves in the last thirty days. They may do so, but not
- * in secret. Without an answer, the home stays as it is: the log says the same thing.
+ * Roles given in the last thirty days, and by whom. An administrator may take one, but not in
+ * secret. Without an answer, the home stays as it is: the log says the same thing.
  */
 @Component({
   selector: 'gadia-role-alerts',
   imports: [AeBanner],
   template: `
     @if (alerts().length) {
-      <ae-banner tone="warning" heading="Rôles pris pour soi-même">
+      <ae-banner tone="warning" heading="Rôles donnés depuis 30 jours">
         <ul class="flex flex-col gap-1">
           @for (alert of alerts(); track alert.id) {
             <li>{{ describe(alert) }}</li>
@@ -45,8 +45,12 @@ export class RoleAlerts {
       });
   }
 
-  protected describe({ person, role, createdAt }: Alert) {
+  protected describe({ person, actor, role, createdAt }: Alert) {
     const name = ROLE_NAMES[role as keyof typeof ROLE_NAMES] ?? role;
-    return `${loggedName(person)} : rôle ${name}, le ${formatMoment(createdAt)}.`;
+    const giver =
+      actor && actor.id === person?.id
+        ? 'pris pour soi-même'
+        : `donné par ${loggedName(actor)}`;
+    return `${loggedName(person)} : rôle ${name}, ${giver}, le ${formatMoment(createdAt)}.`;
   }
 }

@@ -119,12 +119,12 @@ describe('People', () => {
   describe('list', () => {
     it('reads its filters in the address', async () => {
       const params = await open(
-        '/personnes?recherche=no&classe=g1&type=guardian&etat=pending&page=2',
+        '/personnes?classe=g1&type=guardian&etat=pending&page=2',
         [person('1', 'pending')],
         51,
       );
       expect(params.toString()).toBe(
-        'search=no&groupId=g1&kind=guardian&status=pending&page=2',
+        'groupId=g1&kind=guardian&status=pending&page=2',
       );
       expect(app.text()).toContain('51 personnes');
       expect(app.text()).toContain('Jamais activé');
@@ -150,12 +150,57 @@ describe('People', () => {
     });
 
     it('leaves out the filters that the API would refuse', async () => {
-      const params = await open(
-        '/personnes?recherche=n&type=toString&etat=x&page=-3',
-        [],
-      );
+      const params = await open('/personnes?type=toString&etat=x&page=-3', []);
       expect(params.toString()).toBe('page=1');
       expect(app.text()).toContain('Personne ne correspond');
+    });
+
+    it('keeps the name out of the address, and finds it again', async () => {
+      await open('/personnes?page=2', [person('1')], 60);
+      const search = async (text: string) => {
+        const field = app.element.querySelector<HTMLInputElement>(
+          'main input[role="searchbox"]',
+        )!;
+        field.value = text;
+        field.dispatchEvent(new Event('input'));
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await app.settle();
+      };
+      await search('no');
+      expect(address()).toBe('/personnes');
+      await app.answer('/api/people?search=no&page=1', {
+        total: 1,
+        people: [person('1')],
+      });
+      await go('/compte');
+      app.http.match(() => true);
+      await go('/personnes');
+      await app.answer('/api/groups', GROUPS);
+      await app.answer('/api/people?search=no&page=1', {
+        total: 1,
+        people: [person('1')],
+      });
+      expect(
+        app.element.querySelector<HTMLInputElement>(
+          'main input[role="searchbox"]',
+        )!.value,
+      ).toBe('no');
+      await search('n');
+      await app.answer('/api/people?page=1', { total: 0, people: [] });
+    });
+
+    it('never offers to choose people who are not those shown', async () => {
+      await open('/personnes?type=pupil', [person('1')]);
+      await go('/personnes?type=staff');
+      await app.cut('/api/people?kind=staff&page=1');
+      expect(() => app.button('Choisir la personne')).toThrow();
+      expect(app.text()).not.toContain('Nom1');
+      await app.click('Réessayer');
+      await app.answer('/api/people?kind=staff&page=1', {
+        total: 1,
+        people: [person('9')],
+      });
+      expect(app.text()).toContain('Nom9');
     });
 
     it('goes back to the first page with another filter', async () => {

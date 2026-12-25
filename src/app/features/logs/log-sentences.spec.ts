@@ -120,6 +120,10 @@ describe('Sentences of the logs', () => {
       'Jade Brun a consulté le journal d’une personne supprimée',
       { action: 'log.read', targetKind: 'log', targetPerson: GONE },
     ],
+    [
+      'Jade Brun a consulté les alertes de l’accueil',
+      { action: 'log.read', targetKind: 'alerts', targetPerson: null },
+    ],
   ];
   for (const [sentence, more] of accesses)
     it(sentence, () => expect(access(more)).toBe(sentence));

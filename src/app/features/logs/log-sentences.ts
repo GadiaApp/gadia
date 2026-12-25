@@ -107,6 +107,7 @@ const LISTS: Partial<Record<Action, string>> = {
 function describeTarget(access: Access) {
   const { action, targetKind, targetPerson, targetGroup } = access;
   const part = PARTS[action];
+  if (targetKind === 'alerts') return 'les alertes de l’accueil';
   if (targetKind === 'list') return LISTS[action] ?? 'une liste';
   if (targetKind === 'group')
     return `${part} des élèves ${targetGroup ? `de ${targetGroup}` : 'd’un groupe supprimé'}`;
