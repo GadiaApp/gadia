@@ -99,9 +99,7 @@ test('changes the logo and a right of the school', async ({
   await expect(page.getByText('Logo enregistré.')).toBeVisible();
   const logo = page.locator('gadia-school-form .ae-school__mark img');
   await expect(logo).toHaveAttribute('src', /^\/api\/school\/logo\//);
-  expect(
-    await logo.evaluate((image: HTMLImageElement) => image.naturalWidth),
-  ).toBe(1);
+  await expect(logo).toHaveJSProperty('naturalWidth', 1);
   await page.getByRole('button', { name: 'Retirer le logo' }).click();
   await page
     .getByRole('dialog')
