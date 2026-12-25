@@ -99,8 +99,14 @@
             listedName(person)
           }}</a>
         </ng-template>
-        <ng-template aeCell="roles" let-person>{{
-          describeRoles(person)
+        <ng-template aeCell="type" let-person>{{
+          describeType(person)
+        }}</ng-template>
+        <ng-template aeCell="function" let-person>{{
+          describeFunction(person)
+        }}</ng-template>
+        <ng-template aeCell="links" let-person>{{
+          describeLinks(person)
         }}</ng-template>
         <ng-template aeCell="account" let-person>
           <ae-badge
@@ -126,7 +132,7 @@
                 listedName(person)
               }}</a>
               <span class="text-small text-content-muted">{{
-                describeRoles(person)
+                summarise(person)
               }}</span>
               <span
                 ><ae-badge

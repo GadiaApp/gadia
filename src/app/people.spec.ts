@@ -22,6 +22,11 @@ const person = (id: string, status: Status = 'none') => ({
   lastName: `Nom${id}`,
   roles: ['pupil'],
   account: status === 'none' ? null : { login: `zoe.${id}`, status },
+  classes: ['2de A'],
+  functions: [],
+  subjects: [],
+  guardians: 2 as number | null,
+  children: 0 as number | null,
 });
 const sheet = (id: string, className = '2de A') => ({
   id,
@@ -123,6 +128,25 @@ describe('People', () => {
       );
       expect(app.text()).toContain('51 personnes');
       expect(app.text()).toContain('Jamais activé');
+    });
+
+    it('tells the class, the function and the links', async () => {
+      const teacher = {
+        ...person('2'),
+        roles: ['teacher', 'guardian'],
+        classes: [],
+        subjects: ['Latin'],
+        guardians: 0,
+        children: 1,
+      };
+      await open('/personnes', [person('1'), teacher]);
+      const [pupil, worker] = app.element.querySelectorAll(
+        'main tbody tr, main ul[aria-label="Personnes"] > li',
+      );
+      for (const text of ['Élève', '2de A', '2 responsables'])
+        expect(pupil.textContent).toContain(text);
+      for (const text of ['Personnel, responsable', 'Latin', '1 enfant'])
+        expect(worker.textContent).toContain(text);
     });
 
     it('leaves out the filters that the API would refuse', async () => {

@@ -7,7 +7,11 @@ import { ApiClient, ApiFailure, Response } from './api-client';
 import { BrowserPage } from './browser-page';
 import { Proof } from './proof';
 
-export type Person = Response<'people.index'>['people'][number];
+/** What the lists and the page of a person both know */
+export type Person = Pick<
+  Response<'people.index'>['people'][number],
+  'id' | 'firstName' | 'lastName' | 'roles' | 'account'
+>;
 export type Sheet = Response<'accounts.issue_codes'>[number];
 
 /** The API accepts no more people at once */

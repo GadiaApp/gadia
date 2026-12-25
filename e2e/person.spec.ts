@@ -24,6 +24,12 @@ test('adds a guardian, changes their record, then removes the access', async ({
   await page.goto('/personnes?recherche=martin&type=pupil');
   await signIn(page, await activeLogin(request, 'louise.boyer'));
   await setUpSecondStep(page);
+  const line = page
+    .locator('tr, li')
+    .filter({ has: page.getByRole('link', { name: 'Martin Léa' }) });
+  await expect(line).toContainText('2de B');
+  await expect(line).toContainText(/\d responsable/);
+  await checkScreen(page);
   await page.getByRole('link', { name: 'Martin Léa' }).click();
   await expect(page.getByRole('heading', heading('Léa Martin'))).toBeVisible();
   await expect(page.getByText('2de B')).toBeVisible();
