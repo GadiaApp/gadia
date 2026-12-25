@@ -98,6 +98,7 @@ test('stops the codes made with a loan that is taken back', async ({
   await page.getByRole('button', { name: 'Prêter des droits' }).click();
   await window.getByLabel('Rechercher un collègue').fill('martin claire');
   await window.getByRole('button', { name: /^Martin Claire/ }).click();
+  await expect(window.getByRole('button', { name: 'Changer' })).toBeFocused();
   await window.getByLabel(/codes d’activation|comptes/).press('Space');
   const firstDay = await window.getByLabel('Premier jour').inputValue();
   await window.getByLabel('Dernier jour').fill(firstDay);
@@ -171,6 +172,7 @@ test('warns the management of a role taken for oneself', async ({
   await page.getByRole('button', { name: 'Donner un rôle' }).click();
   await window.getByLabel('Rechercher une personne').fill('picard karim');
   await window.getByRole('button', { name: /^Picard Karim/ }).click();
+  await expect(window.getByRole('button', { name: 'Changer' })).toBeFocused();
   await window.getByLabel(/^Direction/).press('Space');
   await window.getByRole('button', { name: 'Donner le rôle' }).click();
 

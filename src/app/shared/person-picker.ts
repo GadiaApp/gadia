@@ -21,6 +21,7 @@ import {
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
+import { injectFocus } from '@shared/focus';
 import { listedName, nameOf } from '@shared/person-name';
 import { ROLE_NAMES } from '@shared/roles';
 
@@ -63,6 +64,7 @@ export interface Picked {
 })
 export class PersonPicker {
   private readonly api = inject(ApiClient);
+  private readonly focus = injectFocus();
 
   /** People who cannot be picked */
   readonly excluded = input<readonly string[]>([]);
@@ -147,6 +149,11 @@ export class PersonPicker {
       error: (failure: ApiFailure) =>
         this.problem.set(describeFailure(failure)),
     });
+  }
+
+  protected choose(person: Found) {
+    this.known.set(person);
+    this.focus('[data-known] button');
   }
 
   protected describe({ roles }: Found) {

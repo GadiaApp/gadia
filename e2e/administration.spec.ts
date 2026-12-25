@@ -135,6 +135,7 @@ test('lends a right to a colleague, then takes it back', async ({
   await page.getByRole('button', { name: 'Prêter des droits' }).click();
   await window.getByLabel('Rechercher un collègue').fill('martin');
   await window.getByRole('button', { name: 'Martin Claire' }).click();
+  await expect(window.getByRole('button', { name: 'Changer' })).toBeFocused();
   await window.getByLabel('Lire le journal').press('Space');
   await window
     .getByLabel('Dernier jour')
