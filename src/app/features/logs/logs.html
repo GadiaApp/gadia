@@ -1,0 +1,163 @@
+<gadia-page-layout compact>
+  <div class="flex flex-col gap-0.5">
+    <h1 class="ae-pagehead__title">Journal</h1>
+    <p class="ae-ui ae-muted">
+      Personne ne peut modifier ce journal. Votre lecture y est inscrite.
+    </p>
+  </div>
+  <ae-tabs
+    #logs
+    label="Journaux"
+    [tabs]="tabs"
+    [value]="open()"
+    (valueChange)="openLog($event)"
+  />
+  <div class="flex flex-col gap-5" [aeTabPanel]="logs" [value]="open()">
+    <search class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap gap-2.5 max-md:w-full">
+        <label class="flex min-w-0 flex-1 items-center gap-2">
+          <span class="ae-ui">Du</span>
+          <input
+            #first
+            aeInput
+            type="date"
+            class="gadia-filter"
+            [value]="from() ?? ''"
+            (change)="filter({ du: first.value })"
+          />
+        </label>
+        <label class="flex min-w-0 flex-1 items-center gap-2">
+          <span class="ae-ui">Au</span>
+          <input
+            #last
+            aeInput
+            type="date"
+            class="gadia-filter"
+            [value]="until() ?? ''"
+            (change)="filter({ au: last.value })"
+          />
+        </label>
+      </div>
+      @if (open() === "securite") {
+        <select
+          #kindField
+          aeInput
+          class="gadia-filter"
+          aria-label="Événement"
+          (change)="filter({ evenement: kindField.value })"
+        >
+          <option value="">Tous les types</option>
+          @for (one of kinds; track one[0]) {
+            <option [value]="one[0]" [selected]="one[0] === kind()">
+              {{ one[1] }}
+            </option>
+          }
+        </select>
+      } @else {
+        <select
+          #actionField
+          aeInput
+          class="gadia-filter"
+          aria-label="Droit utilisé"
+          (change)="filter({ droit: actionField.value })"
+        >
+          <option value="">Tous les droits</option>
+          @for (one of actions; track one[0]) {
+            <option [value]="one[0]" [selected]="one[0] === action()">
+              {{ one[1] }}
+            </option>
+          }
+        </select>
+      }
+      @if (personId()) {
+        <button
+          aeButton
+          icon="x"
+          [attr.aria-label]="'Ne plus filtrer sur ' + personName()"
+          (click)="filter({ personne: null })"
+        >
+          {{ personName() }}
+        </button>
+      } @else if (abilities.can("family_account.manage")) {
+        <button aeButton (click)="choosing.set(true)">
+          Choisir une personne
+        </button>
+      }
+    </search>
+    @if (shown(); as part) {
+      @if (!part.lines.length) {
+        <ae-empty-state icon="list-magnifying-glass" heading="Aucune ligne">
+          Rien ne correspond à ces filtres.
+        </ae-empty-state>
+      } @else if (isWide()) {
+        <ae-data-table
+          label="Lignes du journal"
+          [columns]="columns()"
+          [rows]="part.lines"
+        >
+          <ng-template aeCell="nature" let-line>
+            @if (natureOf(line); as nature) {
+              <ae-badge [tone]="nature.tone">{{ nature.label }}</ae-badge>
+            }
+          </ng-template>
+        </ae-data-table>
+      } @else {
+        <ul
+          class="ae-card ae-card--flush gadia-rows"
+          aria-label="Lignes du journal"
+          data-lines
+        >
+          @for (line of part.lines; track line.id) {
+            <li>
+              <div class="gadia-rows__text">
+                <p>{{ line.sentence }}</p>
+                <p class="ae-ui ae-muted">
+                  {{ line.moment }}
+                  @if (line.device) {
+                    – {{ line.device }}
+                  }
+                </p>
+              </div>
+              @if (line.nature; as nature) {
+                <ae-badge [tone]="natures[nature].tone">{{
+                  natures[nature].label
+                }}</ae-badge>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else if (!problem()) {
+      <ae-skeleton-rows [rows]="8" />
+    }
+    @if (problem()) {
+      <ae-banner tone="danger">
+        {{ problem() }}
+        <button
+          aeActions
+          aeButton
+          size="sm"
+          [loading]="loading()"
+          (click)="readMore(part)"
+        >
+          Réessayer
+        </button>
+      </ae-banner>
+    } @else if (shown()?.next; as next) {
+      <div>
+        <button aeButton [loading]="loading()" (click)="readMore(next)">
+          Voir la suite
+        </button>
+      </div>
+    }
+  </div>
+</gadia-page-layout>
+<ae-modal heading="Choisir une personne" [(open)]="choosing">
+  @if (choosing()) {
+    <gadia-name-search
+      label="Rechercher une personne"
+      [ask]="findPeople"
+      (picked)="choose($event)"
+    />
+  }
+</ae-modal>

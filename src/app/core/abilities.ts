@@ -18,6 +18,9 @@ export class Abilities {
     () => new Set(this.session.account()?.actions),
   );
 
+  /** Only those who work at the school lend and borrow rights */
+  readonly canLend = computed(() => this.session.account()?.canLend ?? false);
+
   can(action: Action): boolean {
     return this.actions().has(action);
   }
@@ -34,3 +37,6 @@ export const refuse = (router: Router) =>
  */
 export const abilityGuard: CanActivateFn = ({ data }) =>
   inject(Abilities).can(data['action'] as Action) || refuse(inject(Router));
+
+export const loanGuard: CanActivateFn = () =>
+  inject(Abilities).canLend() || refuse(inject(Router));

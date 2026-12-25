@@ -1,0 +1,126 @@
+import {
+  Access,
+  describeAccess,
+  describeEvent,
+  SecurityEvent,
+} from './log-sentences';
+
+const LEA = { id: 'lea', firstName: 'Léa', lastName: 'Martin' };
+const ENZO = { id: 'enzo', firstName: 'Enzo', lastName: 'Rey' };
+const JADE = { id: 'jade', firstName: 'Jade', lastName: 'Brun' };
+const GONE = { id: 'gone', firstName: null, lastName: null };
+
+const event = (more: object) =>
+  describeEvent({
+    id: '1',
+    kind: 'signed_in',
+    detail: null,
+    person: LEA,
+    actor: LEA,
+    address: '10.0.0.1',
+    userAgent: null,
+    createdAt: '2026-12-24T10:00:00.000Z',
+    ...more,
+  } as SecurityEvent);
+const access = (more: object) =>
+  describeAccess({
+    id: '1',
+    action: 'pupil.record',
+    person: JADE,
+    lentBy: null,
+    targetKind: 'pupil',
+    targetPerson: LEA,
+    targetGroup: null,
+    isRefused: false,
+    isChange: false,
+    createdAt: '2026-12-24T10:00:00.000Z',
+    ...more,
+  } as Access);
+
+describe('Sentences of the logs', () => {
+  const events: [string, object][] = [
+    ['Connexion de Léa Martin', {}],
+    ['Connexion d’Enzo Rey', { person: ENZO, actor: null }],
+    [
+      'Connexion refusée à un identifiant inconnu',
+      { kind: 'sign_in_failed', person: null, actor: null },
+    ],
+    [
+      'Compte de Léa Martin désactivé, par Jade Brun',
+      { kind: 'account_disabled', actor: JADE },
+    ],
+    [
+      'Code d’activation créé pour Léa Martin, depuis le serveur',
+      { kind: 'code_issued', actor: null, address: null },
+    ],
+    [
+      'Rôle Direction donné à une personne supprimée, par Jade Brun',
+      { kind: 'role_given', detail: 'management', person: GONE, actor: JADE },
+    ],
+    [
+      'Accès d’Enzo Rey, responsable d’un élève : retiré, par Jade Brun',
+      {
+        kind: 'guardian_access_changed',
+        detail: 'none',
+        person: ENZO,
+        actor: JADE,
+      },
+    ],
+    [
+      'Accès des enseignants aux responsables de leurs élèves : désactivé, par Jade Brun',
+      {
+        kind: 'setting_changed',
+        detail: 'teacher.pupil.guardians off',
+        person: null,
+        actor: JADE,
+      },
+    ],
+    [
+      'Logo de l’établissement changé, par une personne supprimée',
+      { kind: 'school_changed', detail: 'logo', person: null, actor: GONE },
+    ],
+  ];
+  for (const [sentence, more] of events)
+    it(sentence, () => expect(event(more)).toBe(sentence));
+
+  const accesses: [string, object][] = [
+    ['Jade Brun a consulté les coordonnées de Léa Martin', {}],
+    [
+      'Jade Brun, au nom d’Enzo Rey, a modifié la fiche de Léa Martin',
+      { lentBy: ENZO, action: 'person.update', isChange: true },
+    ],
+    [
+      'Jade Brun n’a pas eu le droit d’ouvrir ou de modifier le journal',
+      {
+        action: 'log.read',
+        isRefused: true,
+        targetKind: null,
+        targetPerson: null,
+      },
+    ],
+    [
+      'Une personne supprimée a consulté la liste du personnel',
+      {
+        person: GONE,
+        action: 'staff.manage',
+        targetKind: 'list',
+        targetPerson: null,
+      },
+    ],
+    [
+      'Jade Brun a consulté les responsables des élèves de 2de B',
+      {
+        action: 'pupil.guardians',
+        targetKind: 'group',
+        targetPerson: null,
+        targetGroup: '2de B',
+      },
+    ],
+    [
+      'Jade Brun a consulté le journal d’une personne supprimée',
+      { action: 'log.read', targetKind: 'log', targetPerson: GONE },
+    ],
+  ];
+  for (const [sentence, more] of accesses)
+    it(sentence, () => expect(access(more)).toBe(sentence));
+});
