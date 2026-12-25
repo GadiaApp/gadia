@@ -59,6 +59,7 @@ const ROUTES = {
   'groups.show': ['GET', '/api/groups/:id'],
   'courses.index': ['GET', '/api/years/:id/courses'],
   'courses.create': ['POST', '/api/years/:id/courses'],
+  'courses.set_hours': ['PUT', '/api/years/:id/course-hours'],
   'courses.show': ['GET', '/api/courses/:id'],
   'courses.update': ['PUT', '/api/courses/:id'],
   'courses.remove': ['DELETE', '/api/courses/:id'],

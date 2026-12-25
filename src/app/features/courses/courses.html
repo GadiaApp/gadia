@@ -14,6 +14,11 @@
       @if (year(); as shown) {
         <gadia-year-select [year]="shown" />
       }
+      @if (isOpen() && timed().length) {
+        <button aeButton icon="clock" (click)="isTiming.set(true)">
+          Durées par niveau
+        </button>
+      }
       @if (isOpen()) {
         <button
           aeButton
@@ -199,5 +204,13 @@
     [firstSubjectId]="open()?.id ?? ''"
     (saved)="finish($event)"
     (closed)="editing.set(null)"
+  />
+}
+@if (isTiming()) {
+  <gadia-level-hours
+    [yearId]="year()!.id"
+    [subjects]="timed()"
+    (saved)="finish($event)"
+    (closed)="isTiming.set(false)"
   />
 }

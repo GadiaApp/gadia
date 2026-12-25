@@ -31,6 +31,7 @@ import { Proof } from '@core/proof';
 import { SchoolYear, yearName } from '@core/school-years';
 import { Course } from '@shared/course-texts';
 import { dayWithin, formatSpan, today } from '@shared/dates';
+import { readHours, writeHours } from '@shared/hours';
 import { NameSearch } from '@shared/name-search';
 import { nameOf } from '@shared/person-name';
 import { listed } from '@shared/texts';
@@ -40,9 +41,7 @@ import {
   FoundTeacher,
   Member,
   placeInYear,
-  readHours,
   readTeam,
-  writeHours,
   writeTeam,
 } from './course-draft';
 

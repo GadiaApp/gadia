@@ -640,3 +640,28 @@ html:has(.ae-actionbar) {
 .gadia-period > .is-whole {
   background: var(--color-border-strong);
 }
+
+/**
+ * Hours of a subject, one box for each level. On a phone, the name is above.
+ */
+.gadia-hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-3);
+  border-top: var(--stroke-hairline) solid var(--color-border);
+}
+.gadia-hours:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.gadia-hours > legend {
+  float: left;
+  width: 100%;
+}
+@media (min-width: 48rem) {
+  .gadia-hours > legend {
+    width: 13rem;
+  }
+}

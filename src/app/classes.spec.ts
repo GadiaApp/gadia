@@ -972,6 +972,62 @@ describe('Classes', () => {
         expect(app.field('Matière').value).toBe('s-c3');
       });
 
+      const HOURS = '/api/years/now/course-hours';
+      const openHours = async () => {
+        await app.click('Durées par niveau');
+        await app.answer('/api/levels', LEVELS);
+        await listGroups([
+          ...GROUPS,
+          group('g7', '1re B', { level: LEVELS[1] }),
+        ]);
+      };
+      const cell = (name: string) =>
+        app.element.querySelector<HTMLInputElement>(
+          `dialog[open] input[aria-label="${name}"]`,
+        );
+      const write = async (name: string, value: string) => {
+        const field = cell(name)!;
+        field.value = value;
+        field.dispatchEvent(new Event('input'));
+        await app.settle();
+      };
+
+      it('sets the hours of a whole level at once', async () => {
+        await openPage();
+        await openHours();
+        expect(cell('Anglais, Seconde')!.value).toBe('3');
+        expect(cell('Anglais, Première')).toBeNull();
+        expect(cell('Physique-chimie, Seconde')!.value).toBe('');
+        await write('Anglais, Seconde', '2,5');
+        await inWindow('Enregistrer');
+        expect(await accept(HOURS, { changed: 2 })).toEqual({
+          hours: [{ subjectId: 's-en', levelId: 'l2', weeklyMinutes: 150 }],
+        });
+        await app.answer('/api/subjects', SUBJECTS);
+        await app.answer('/api/years/now/courses', YEAR_COURSES);
+        expect(app.text()).toContain('2 enseignements ont changé.');
+      });
+
+      it('sends nothing when nothing is written', async () => {
+        await openPage();
+        await openHours();
+        await inWindow('Enregistrer');
+        expect(windowText()).toContain('Vous n’avez changé aucune durée.');
+        await write('Anglais, Seconde', 'beaucoup');
+        await inWindow('Enregistrer');
+        expect(windowText()).toContain('Anglais, Seconde : écrivez la durée');
+      });
+
+      it('says when the classes of a level differ', async () => {
+        YEAR_COURSES[0].weeklyMinutes = 240;
+        await openPage('/enseignements?matiere=s-en');
+        await openHours();
+        YEAR_COURSES[0].weeklyMinutes = 180;
+        expect(cell('Anglais, Seconde')!.value).toBe('');
+        expect(cell('Anglais, Seconde')!.placeholder).toBe('Variable');
+        expect(cell('Physique-chimie, Seconde')).toBeNull();
+      });
+
       it('goes back to the subjects when the address names none of them', async () => {
         await openPage('/enseignements?matiere=inconnue');
         expect(app.title()).toBe('Enseignements');

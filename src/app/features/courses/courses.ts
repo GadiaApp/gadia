@@ -41,6 +41,7 @@ import { YearSelect } from '@shared/year-select';
 import { YearStrip } from '@shared/year-strip';
 
 import { CoursePanel } from '../course-panel/course-panel';
+import { LevelHours } from './level-hours';
 
 const WITHOUT_TEACHER = 'sans';
 
@@ -87,6 +88,7 @@ interface TaughtSubject {
     CourseAction,
     CoursePanel,
     CourseTeachers,
+    LevelHours,
     PageLayout,
     RouterLink,
     YearSelect,
@@ -184,6 +186,15 @@ export class Courses {
     );
   });
 
+  /** Those whose hours can be set, or the one that is open */
+  protected readonly timed = computed(() => {
+    const open = this.open();
+    return (open ? [open] : (this.taught() ?? [])).filter(
+      ({ courses }) => courses.length,
+    );
+  });
+  protected readonly isTiming = signal(false);
+
   /** What the panel is open for */
   protected readonly editing = signal<{ course: Course | null } | null>(null);
 
@@ -196,6 +207,7 @@ export class Courses {
         this.years.view(year?.id ?? null);
         this.courses.set(null);
         this.editing.set(null);
+        this.isTiming.set(false);
         this.load(year);
       });
     });
@@ -273,6 +285,7 @@ export class Courses {
   }
 
   protected finish(text: string) {
+    this.isTiming.set(false);
     this.editing.set(null);
     this.toaster.show(text, { tone: 'success' });
     this.load(this.year());

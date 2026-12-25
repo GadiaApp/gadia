@@ -114,7 +114,19 @@ test('creates a course, gives it to somebody, then deletes it', async ({
   await expect(page.getByText(/^\d+ matières/)).toBeVisible();
   await checkScreen(page);
 
+  await page.getByRole('button', { name: 'Durées par niveau' }).click();
+  const hours = panel.getByLabel('Anglais, Première');
+  await expect(hours).toHaveValue('3');
+  await checkScreen(page);
+  await hours.fill('2,5');
+  await panel.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText(/^\d+ enseignements ont changé/)).toBeVisible();
   await page.getByRole('link', { name: 'Anglais' }).click();
+  await expect(page.getByText('2 h 30').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Durées par niveau' }).click();
+  await panel.getByLabel('Anglais, Première').fill('3');
+  await panel.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('2 h 30')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anglais');
   await checkScreen(page);
   await page
