@@ -24,3 +24,11 @@ export function countKinds(groups: ListedGroup[]) {
   const classes = groups.filter(({ kind }) => kind === 'class').length;
   return `${counted(classes, 'classe')}, ${counted(groups.length - classes, 'groupe')}`;
 }
+
+/** The names that several pupils share, such as "Lucas Bernard" */
+export function findNamesakes(
+  pupils: { firstName: string; lastName: string }[],
+) {
+  const names = pupils.map(nameOf);
+  return [...new Set(names.filter((name, at) => names.indexOf(name) !== at))];
+}

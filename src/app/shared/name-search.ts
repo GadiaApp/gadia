@@ -58,10 +58,13 @@ export interface FoundName {
               <button
                 aeButton
                 type="button"
-                class="w-full justify-start"
-                (click)="picked.emit(person)"
+                class="gadia-choice"
+                (click)="pick(person)"
               >
                 {{ listedName(person) }}
+                @if (describe()?.(person); as text) {
+                  <span class="ae-small ae-muted">{{ text }}</span>
+                }
               </button>
             </li>
           }
@@ -75,10 +78,13 @@ export interface FoundName {
   host: { class: 'flex flex-col gap-3' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NameSearch {
+export class NameSearch<Found extends FoundName = FoundName> {
   readonly label = input.required<string>();
-  readonly ask = input.required<(search: string) => Observable<FoundName[]>>();
-  readonly picked = output<FoundName>();
+  readonly ask = input.required<(search: string) => Observable<Found[]>>();
+
+  /** Tells two people of the same name apart */
+  readonly describe = input<(person: Found) => string>();
+  readonly picked = output<Found>();
 
   protected readonly listedName = listedName;
   protected readonly shown = SHOWN;
@@ -88,7 +94,7 @@ export class NameSearch {
   /** The last answer, with the question it belongs to */
   private readonly answer = signal<{
     search: string;
-    people: FoundName[];
+    people: Found[];
   } | null>(null);
   protected readonly found = computed(() => {
     const answer = this.answer();
@@ -105,6 +111,11 @@ export class NameSearch {
       }, TYPING_MS);
       onCleanup(() => clearTimeout(waiting));
     });
+  }
+
+  protected pick(person: Found) {
+    this.text.set('');
+    this.picked.emit(person);
   }
 
   private read(search: string) {

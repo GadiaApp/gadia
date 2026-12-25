@@ -15,14 +15,18 @@ import {
   AeActions,
   AeBanner,
   AeBreadcrumbs,
+  AeBulkActionBar,
   AeButton,
   AeCell,
+  AeCheckbox,
   AeDataTable,
   AeEmptyState,
   AeIcon,
+  AeModal,
   AeSkeletonRows,
   AeTabPanel,
   AeTabs,
+  AeToaster,
   TableColumn,
 } from '@gadia/aether-ui';
 import { Subscription } from 'rxjs';
@@ -31,6 +35,7 @@ import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { BrowserPage } from '@core/browser-page';
 import { describeFailure } from '@core/error-messages';
+import { Proof } from '@core/proof';
 import { SchoolYears, yearName } from '@core/school-years';
 import { Course, describeTeachers, hasNoTeacher } from '@shared/course-texts';
 import { formatShortDay } from '@shared/dates';
@@ -40,10 +45,27 @@ import { counted, formatHours, listed } from '@shared/texts';
 import { isWideScreen } from '@shared/wide-screen';
 import { YearStrip } from '@shared/year-strip';
 
+import { ChangeClass } from '../class-forms/change-class';
+import { EnrolPupils } from '../class-forms/enrol-pupils';
+import { Done } from '../class-forms/enrolment-texts';
+import { GroupForm } from '../class-forms/group-form';
+import { JoinGroup } from '../class-forms/join-group';
+import { LeaveGroup } from '../class-forms/leave-group';
+
 type Sheet = Response<'groups.show'>;
 type Pupil = Sheet['pupils'][number];
 
 const COURSES_TAB = 'enseignements';
+
+interface ClassChange {
+  fromId: string;
+  toId: string;
+  pupilIds: string[];
+  on: string;
+}
+
+/** What a window of the page is open for */
+type Task = 'change' | 'join' | 'leave' | 'enrol' | 'edit' | 'delete';
 
 /**
  * One class or one group: its pupils, and what they are taught.
@@ -54,14 +76,22 @@ const COURSES_TAB = 'enseignements';
     AeActions,
     AeBanner,
     AeBreadcrumbs,
+    AeBulkActionBar,
     AeButton,
     AeCell,
+    AeCheckbox,
     AeDataTable,
     AeEmptyState,
     AeIcon,
+    AeModal,
     AeSkeletonRows,
     AeTabPanel,
     AeTabs,
+    ChangeClass,
+    EnrolPupils,
+    GroupForm,
+    JoinGroup,
+    LeaveGroup,
     NgTemplateOutlet,
     PageLayout,
     RouterLink,
@@ -75,6 +105,9 @@ export class ClassSheet {
   private readonly abilities = inject(Abilities);
   private readonly router = inject(Router);
   private readonly years = inject(SchoolYears);
+  private readonly toaster = inject(AeToaster);
+  private readonly proof = inject(Proof);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly page = inject(BrowserPage);
 
   readonly id = input.required<string>();
@@ -94,6 +127,45 @@ export class ClassSheet {
   protected readonly canOpenPeople = computed(() =>
     this.abilities.can('family_account.manage'),
   );
+  /** With its dates. Null while it is over: nothing changes any more. */
+  protected readonly openYear = computed(() => {
+    const sheet = this.sheet();
+    const year = sheet && this.years.find(sheet.year.id);
+    return year && year.state !== 'over' ? year : null;
+  });
+  protected readonly canEnrol = computed(
+    () => !!this.openYear() && this.abilities.can('pupil.enrol'),
+  );
+  protected readonly canManage = computed(
+    () => !!this.openYear() && this.abilities.can('class.manage'),
+  );
+  protected readonly isEmpty = computed(() => {
+    const sheet = this.sheet();
+    return !sheet?.pupils.length && !sheet?.courses.length;
+  });
+  protected readonly selected = signal<string[]>([]);
+  protected readonly chosen = computed(
+    () =>
+      this.sheet()?.pupils.filter(({ id }) => this.selected().includes(id)) ??
+      [],
+  );
+  protected readonly task = signal<Task | null>(null);
+  protected readonly deleting = signal(false);
+  protected readonly deletionProblem = signal('');
+  protected readonly heading = computed(() => {
+    const name = this.sheet()?.name ?? '';
+    const isClass = this.sheet()?.kind === 'class';
+    const headings: Record<Task, string> = {
+      change: 'Changer de classe',
+      join: 'Ajouter à un groupe',
+      leave: 'Retirer du groupe',
+      enrol: `Inscrire des élèves en ${name}`,
+      edit: isClass ? 'Modifier la classe' : 'Modifier le groupe',
+      delete: `Supprimer ${name}`,
+    };
+    const task = this.task();
+    return task ? headings[task] : '';
+  });
   protected readonly path = computed(() => [
     { label: 'Classes et groupes', link: '/classes' },
     { label: this.sheet()?.name ?? 'Fiche' },
@@ -148,10 +220,12 @@ export class ClassSheet {
       this.id();
       untracked(() => {
         this.sheet.set(null);
+        this.selected.set([]);
+        this.task.set(null);
         this.load();
       });
     });
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       this.pending.unsubscribe();
       this.years.view(null);
     });
@@ -170,6 +244,76 @@ export class ClassSheet {
         error: (failure: ApiFailure) =>
           this.problem.set(describeFailure(failure)),
       });
+  }
+
+  protected toggle(id: string, isChosen: boolean) {
+    const others = this.selected().filter((one) => one !== id);
+    this.selected.set(isChosen ? [...others, id] : others);
+  }
+
+  protected start(task: Task) {
+    this.deletionProblem.set('');
+    this.task.set(task);
+  }
+
+  /** An undo can come after the page is left: there is nothing to read again then */
+  protected finish(done?: Done) {
+    if (done)
+      this.toaster.show(done.text, {
+        tone: 'success',
+        action: done.undo && { label: 'Annuler', run: done.undo },
+      });
+    if (this.destroyRef.destroyed) return;
+    this.task.set(null);
+    this.selected.set([]);
+    this.load();
+  }
+
+  protected finishChange({
+    done,
+    toId,
+    on,
+  }: {
+    done: Done;
+    toId: string;
+    on: string;
+  }) {
+    const body = {
+      fromId: toId,
+      toId: this.id(),
+      pupilIds: this.chosen().map(({ id }) => id),
+      on,
+    };
+    this.finish({ ...done, undo: () => this.undoChange(body) });
+  }
+
+  private undoChange(body: ClassChange) {
+    this.proof
+      .before(this.api.call('enrolments.change_class', { body }))
+      .subscribe({
+        next: () => this.finish({ text: 'Le changement est annulé.' }),
+        error: (failure: ApiFailure) =>
+          this.toaster.show(describeFailure(failure), { tone: 'danger' }),
+      });
+  }
+
+  protected remove() {
+    const params = { id: this.id() };
+    this.deletionProblem.set('');
+    this.deleting.set(true);
+    this.proof.before(this.api.call('groups.remove', { params })).subscribe({
+      next: () => {
+        this.toaster.show(`${this.sheet()?.name} est supprimé.`, {
+          tone: 'success',
+        });
+        this.router.navigateByUrl('/classes');
+      },
+      error: (failure: ApiFailure) => {
+        this.deleting.set(false);
+        this.deletionProblem.set(describeFailure(failure));
+      },
+      complete: () => this.deleting.set(false),
+    });
   }
 
   protected open(tab: string | undefined) {

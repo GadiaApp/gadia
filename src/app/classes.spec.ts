@@ -2,6 +2,8 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
+import { today } from '@shared/dates';
+
 import { PAUL, TestApp } from './testing';
 
 const SESSION = '/api/auth/session';
@@ -200,6 +202,38 @@ describe('Classes', () => {
     await app.settle();
   };
 
+  const inWindow = async (name: string) => {
+    const buttons = app.element.querySelectorAll<HTMLElement>(
+      'dialog[open] button',
+    );
+    const found = [...buttons].find(
+      (one) => one.textContent?.replace(/\s+/g, ' ').trim() === name,
+    );
+    if (!found) throw new Error(`No button of the window is named ${name}`);
+    found.click();
+    await app.settle();
+  };
+  const windowText = () =>
+    (app.element.querySelector('dialog[open]')?.textContent ?? '').replace(
+      /\s+/g,
+      ' ',
+    );
+  const select = async (name: string) => {
+    app.element
+      .querySelector<HTMLElement>(`input[aria-label="Sélectionner ${name}"]`)!
+      .click();
+    await app.settle();
+  };
+  const sent = (url: string) => app.http.expectOne(url).request;
+  const accept = async (url: string, data: unknown = null) => {
+    const request = app.http.expectOne(url);
+    request.flush({ success: true, data });
+    await app.settle();
+    return request.request.body;
+  };
+  const listGroups = (groups: object[] = GROUPS) =>
+    app.answer('/api/years/now/groups', { pupils: 90, groups });
+
   beforeEach(() => (app = new TestApp()));
   afterEach(() => {
     app.http.verify();
@@ -367,6 +401,305 @@ describe('Classes', () => {
       await app.answer('/api/levels', LEVELS);
       await app.answer('/api/years/old/groups', { pupils: 0, groups: [] });
       expect(app.text()).toContain('Aucune classe');
+    });
+  });
+
+  describe('change of class', () => {
+    const start = async (groups: object[] = GROUPS) => {
+      await openSheet();
+      await select('Martin Léa');
+      await app.click('Changer de classe');
+      await listGroups(groups);
+    };
+
+    it('tells what will change before doing it', async () => {
+      await start();
+      await choose('Nouvelle classe', 'g1');
+      const text = windowText();
+      expect(text).toContain('Léa Martin');
+      expect(text).toContain('Classe actuelle : 2de B');
+      expect(text).toContain('Léa quitte la 2de B');
+      expect(text).toContain('aujourd’hui');
+      expect(text).toContain('Ceux de la 2de A le verront');
+      expect(text).toContain('Léa garde le groupe Espagnol 2de 1.');
+      const options = [
+        ...(app.field('Nouvelle classe') as unknown as HTMLSelectElement)
+          .options,
+      ].map(({ textContent }) => textContent?.trim());
+      expect(options).toEqual([
+        'Choisir une classe',
+        '2de A, 30 élèves',
+        '1re A, 30 élèves',
+      ]);
+    });
+
+    it('moves the pupil, and can undo it', async () => {
+      await start();
+      await choose('Nouvelle classe', 'g1');
+      await inWindow('Changer de classe');
+      expect(await accept('/api/class-changes')).toEqual({
+        fromId: 'g2',
+        toId: 'g1',
+        pupilIds: ['e1'],
+        on: today(),
+      });
+      await app.answer('/api/groups/g2', { ...SHEET, pupils: [NOE] });
+      expect(app.text()).toContain('Léa Martin est maintenant en 2de A');
+      await app.click('Annuler');
+      expect(await accept('/api/class-changes')).toEqual({
+        fromId: 'g1',
+        toId: 'g2',
+        pupilIds: ['e1'],
+        on: today(),
+      });
+      await app.answer('/api/groups/g2', SHEET);
+      expect(lines().length).toBe(2);
+    });
+
+    it('plans a change for later', async () => {
+      await start();
+      await choose('Nouvelle classe', 'g1');
+      app.type('Date d’effet', '2989-01-12');
+      await app.settle();
+      await inWindow('Changer de classe');
+      expect((await accept('/api/class-changes')).on).toBe('2989-01-12');
+      await app.answer('/api/groups/g2', SHEET);
+      expect(app.text()).toContain('Léa Martin passera en 2de A le 12 janvier');
+    });
+
+    it('warns about a class with more pupils than the others', async () => {
+      await start([...GROUPS, group('g5', '2de C', { pupils: 36 })]);
+      await choose('Nouvelle classe', 'g5');
+      expect(windowText()).toContain('La 2de C compte déjà 36 élèves.');
+      await choose('Nouvelle classe', 'g1');
+      expect(windowText()).not.toContain('compte déjà');
+    });
+
+    it('stays open when the API refuses', async () => {
+      await start();
+      await inWindow('Changer de classe');
+      expect(windowText()).toContain('Choisissez la nouvelle classe.');
+      await choose('Nouvelle classe', 'g1');
+      await inWindow('Changer de classe');
+      await app.refuse('/api/class-changes', 409, 'E_CHANGED_MEANWHILE');
+      expect(windowText()).toContain('Quelqu’un vient de changer');
+    });
+  });
+
+  describe('groups of a pupil', () => {
+    it('adds the pupils who are not in the group yet', async () => {
+      await openSheet();
+      await select('Martin Léa');
+      await select('Petit Noé');
+      await app.click('Ajouter à un groupe');
+      await listGroups();
+      await choose('Groupe', 'g4');
+      expect(windowText()).toContain('Léa Martin y est déjà.');
+      await inWindow('Ajouter');
+      expect(await accept('/api/groups/g4/pupils')).toEqual({
+        pupilIds: ['e2'],
+        from: today(),
+      });
+      await app.answer('/api/groups/g2', SHEET);
+      expect(app.text()).toContain(
+        'Noé Petit est maintenant en Espagnol 2de 1',
+      );
+    });
+
+    it('takes pupils out of a group', async () => {
+      await openSheet({ ...SHEET, kind: 'group', name: 'Espagnol 2de 1' });
+      await select('Petit Noé');
+      expect(() => app.button('Changer de classe')).toThrow();
+      await app.click('Retirer du groupe');
+      await inWindow('Retirer');
+      expect(await accept('/api/groups/g2/pupils/remove')).toEqual({
+        pupilIds: ['e2'],
+        on: null,
+      });
+      await app.answer('/api/groups/g2', { ...SHEET, pupils: [LEA] });
+      expect(app.text()).toContain('Noé Petit n’est plus dans le groupe');
+    });
+
+    it('lets nobody else choose', async () => {
+      await openSheet(SHEET, CLAIRE);
+      expect(app.element.querySelector('main input[type=checkbox]')).toBeNull();
+      expect(() => app.button('Inscrire des élèves')).toThrow();
+    });
+
+    it('changes nothing in a year that is over', async () => {
+      await openSheet({
+        ...SHEET,
+        year: { id: 'old', name: '2018-2019', state: 'over' },
+      });
+      expect(app.element.querySelector('main input[type=checkbox]')).toBeNull();
+      expect(() => app.button('Inscrire des élèves')).toThrow();
+      expect(() => app.button('Modifier')).toThrow();
+    });
+  });
+
+  describe('enrolment', () => {
+    it('warns about two pupils of the same name', async () => {
+      await open('/classes?voir=eleves');
+      await app.answer('/api/years/now/unplaced-pupils', [
+        { ...LEA, birthDate: '2011-03-14', groups: [] },
+        { ...LEA, id: 'e9', birthDate: '2011-07-02', groups: [] },
+      ]);
+      await app.answer('/api/years/now/courses', COURSES);
+      expect(app.text()).toContain(
+        'Plusieurs élèves s’appellent Léa Martin : vérifiez la date de naissance.',
+      );
+    });
+
+    it('puts a pupil without a class in one', async () => {
+      await open('/classes?voir=eleves');
+      await fill();
+      app.button('Choisir une classe pour Martin Léa').click();
+      await app.settle();
+      await listGroups();
+      await choose('Classe', 'g1');
+      await inWindow('Inscrire');
+      expect(await accept('/api/groups/g1/pupils')).toEqual({
+        pupilIds: ['e1'],
+        from: today(),
+      });
+      await app.answer('/api/levels', LEVELS);
+      await listGroups();
+      await fill();
+      expect(app.text()).toContain('Léa Martin est maintenant en 2de A');
+    });
+
+    it('enrols several pupils in a class', async () => {
+      await openSheet({ ...SHEET, pupils: [] });
+      await app.click('Inscrire des élèves');
+      await app.answer('/api/years/now/unplaced-pupils', [
+        { ...LEA, birthDate: '2011-03-14', groups: [] },
+        { ...NOE, birthDate: null, groups: [] },
+      ]);
+      await inWindow('Inscrire');
+      expect(windowText()).toContain('Choisissez au moins un élève.');
+      expect(windowText()).toContain('14 mars 2011');
+      expect(
+        app.element.querySelector('dialog[open] input[role="searchbox"]'),
+      ).toBeNull();
+      for (const box of app.element.querySelectorAll<HTMLElement>(
+        'dialog[open] input[type=checkbox]',
+      ))
+        box.click();
+      await app.settle();
+      await inWindow('Inscrire 2 élèves');
+      expect(await accept('/api/groups/g2/pupils')).toEqual({
+        pupilIds: ['e1', 'e2'],
+        from: today(),
+      });
+      await app.answer('/api/groups/g2', SHEET);
+      expect(app.text()).toContain('2 élèves sont maintenant en 2de B');
+    });
+
+    it('finds a pupil by name for a group', async () => {
+      await openSheet({ ...SHEET, kind: 'group', pupils: [] });
+      await app.click('Inscrire des élèves');
+      await listGroups();
+      const typed = app.element.querySelector<HTMLInputElement>(
+        'dialog[open] input[role="searchbox"]',
+      )!;
+      typed.value = 'petit';
+      typed.dispatchEvent(new Event('input'));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const asked = app.http.expectOne(({ url }) => url === '/api/people');
+      expect(asked.request.params.get('kind')).toBe('pupil');
+      asked.flush({
+        success: true,
+        data: { people: [{ ...NOE, classes: ['2de B'] }], total: 1 },
+      });
+      await app.settle();
+      await inWindow('Petit Noé 2de B');
+      await inWindow('Inscrire');
+      expect((await accept('/api/groups/g2/pupils')).pupilIds).toEqual(['e2']);
+      await app.answer('/api/groups/g2', SHEET);
+    });
+  });
+
+  describe('classes and groups', () => {
+    it('creates a class, then opens it', async () => {
+      await open();
+      await fill();
+      await app.click('Créer une classe ou un groupe');
+      await inWindow('Créer');
+      expect(windowText()).toContain('Donnez un nom.');
+      app.type('Nom', '2de H');
+      await choose('Niveau de la classe', 'l2');
+      await inWindow('Créer');
+      const body = await accept('/api/years/now/groups', { id: 'g2' });
+      expect(body).toEqual({ name: '2de H', kind: 'class', levelId: 'l2' });
+      expect(address()).toBe('/classes/g2');
+      await app.answer('/api/groups/g2', { ...SHEET, name: '2de H' });
+      expect(app.title()).toBe('2de H');
+    });
+
+    it('says that a name is already taken', async () => {
+      await open();
+      await fill();
+      await app.click('Créer une classe ou un groupe');
+      app.type('Nom', '2de A');
+      await inWindow('Créer');
+      await app.refuse('/api/years/now/groups', 409, 'E_NAME_TAKEN');
+      expect(windowText()).toContain('Ce nom est déjà pris.');
+    });
+
+    it('changes the name, and only what changed', async () => {
+      await openSheet();
+      await app.click('Modifier');
+      await app.answer('/api/levels', LEVELS);
+      expect(app.field('Nom').value).toBe('2de B');
+      app.type('Nom', '2de Bis');
+      await inWindow('Enregistrer');
+      expect(await accept('/api/groups/g2')).toEqual({ name: '2de Bis' });
+      await app.answer('/api/groups/g2', { ...SHEET, name: '2de Bis' });
+      expect(app.title()).toBe('2de Bis');
+    });
+
+    it('chooses the head teacher among those who already teach', async () => {
+      await openSheet();
+      await app.click('Modifier');
+      await app.answer('/api/levels', LEVELS);
+      const typed = app.element.querySelector<HTMLInputElement>(
+        'dialog[open] input[role="searchbox"]',
+      )!;
+      typed.value = 'rey';
+      typed.dispatchEvent(new Event('input'));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const asked = app.http.expectOne(({ url }) => url === '/api/teachers');
+      expect(asked.request.params.get('search')).toBe('rey');
+      asked.flush({
+        success: true,
+        data: [
+          { ...ENZO, subjects: ['EPS'], isNew: false },
+          { ...FAURE, subjects: [], isNew: true },
+        ],
+      });
+      await app.settle();
+      expect(windowText()).not.toContain('Faure Hélène');
+      await inWindow('Rey Enzo EPS');
+      app.button('Retirer Claire Martin').click();
+      await app.settle();
+      await inWindow('Enregistrer');
+      expect(await accept('/api/groups/g2/head-teachers')).toEqual({
+        teacherIds: ['p3'],
+      });
+      await app.answer('/api/groups/g2', { ...SHEET, headTeachers: [ENZO] });
+      expect(app.text()).toContain('professeur principal : Enzo Rey');
+    });
+
+    it('deletes a class that nobody uses', async () => {
+      await openSheet({ ...SHEET, pupils: [], courses: [] });
+      await app.click('Supprimer');
+      await inWindow('Supprimer');
+      expect(sent('/api/groups/g2').method).toBe('DELETE');
+    });
+
+    it('does not offer to delete a class that is used', async () => {
+      await openSheet();
+      expect(() => app.button('Supprimer')).toThrow();
     });
   });
 

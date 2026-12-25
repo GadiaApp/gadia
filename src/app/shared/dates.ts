@@ -57,6 +57,18 @@ export function yearAfter(day: string) {
 /** "2026-12-24", at the time of the device */
 export const today = () => new Date().toLocaleDateString('sv');
 
+export interface Period {
+  startsOn: string;
+  endsOn: string;
+}
+
+/** Today, or the nearest day of a year that is over or to come */
+export function dayWithin({ startsOn, endsOn }: Period) {
+  const day = today();
+  if (day < startsOn) return startsOn;
+  return day > endsOn ? endsOn : day;
+}
+
 /**
  * "24 décembre 2026 à 18:05", at the time of the device.
  */

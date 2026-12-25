@@ -49,6 +49,24 @@ const TEXTS: Record<string, string> = {
   E_IMAGE_KIND: 'Ce fichier n’est pas une image PNG, JPEG ou WebP.',
   E_IMAGE_SIZE: 'Cette image est trop lourde : 1 Mo au plus.',
   E_SETTING_NOT_FOUND: 'Ce réglage n’existe plus. Rechargez la page.',
+  E_NAME_TAKEN: 'Ce nom est déjà pris.',
+  E_CHANGED_MEANWHILE:
+    'Quelqu’un vient de changer ces informations. Rechargez la page.',
+  E_IN_USE:
+    'Des élèves, des enseignements ou l’historique s’en servent encore.',
+  E_YEAR_OVER: 'Cette année est terminée : plus rien ne peut y changer.',
+  E_OUT_OF_YEAR: 'Cette date est en dehors de l’année scolaire.',
+  E_INVALID_PERIOD: 'Le dernier jour est avant le premier.',
+  E_REFERENCE_NOT_FOUND:
+    'Un des éléments choisis n’existe plus. Rechargez la page.',
+  E_STRUCTURE_NOT_FOUND: 'Cet élément n’existe plus. Rechargez la page.',
+  E_TEACHER_REFUSED:
+    'Une de ces personnes ne peut pas enseigner ici. Choisissez quelqu’un d’autre.',
+  E_TEACHING_OVERLAP: 'La même personne apparaît deux fois aux mêmes dates.',
+  E_LASTING_GAIN:
+    'Un droit prêté ne permet pas ce changement : vous garderiez l’accès à des élèves après le prêt.',
+  E_LAST_ENROLMENT:
+    'Cet élève n’aurait plus ni classe ni groupe. Inscrivez-le d’abord ailleurs.',
   E_WRONG_ORIGIN:
     'Gadia est ouvert à une adresse inhabituelle. Utilisez l’adresse donnée par votre établissement.',
 };
@@ -74,7 +92,8 @@ const FIELD_NAMES: Record<string, string> = {
   postalAddress: 'adresse postale',
   from: 'date',
   until: 'dernier jour',
-  on: 'dernier jour',
+  on: 'date',
+  name: 'nom',
 };
 
 /** The path of a field can start with the object that holds it: "person.phone" */
