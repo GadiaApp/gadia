@@ -44,6 +44,7 @@ import { YearStrip } from '@shared/year-strip';
 import { CoursePanel } from '../course-panel/course-panel';
 import { LevelHours } from './level-hours';
 import { SavedSubject, SubjectForm } from './subject-form';
+import { SubjectTeachers } from './subject-teachers';
 
 const WITHOUT_TEACHER = 'sans';
 const RETIRED = 'retirees';
@@ -98,6 +99,7 @@ interface TaughtSubject {
     PageLayout,
     RouterLink,
     SubjectForm,
+    SubjectTeachers,
     YearSelect,
     YearStrip,
   ],
@@ -222,6 +224,12 @@ export class Courses {
   protected readonly describing = signal<{ subject: Subject | null } | null>(
     null,
   );
+
+  /** Follows the list: the window can open before the last change comes back */
+  protected readonly described = computed(() => {
+    const subject = this.describing()?.subject ?? null;
+    return this.subjects().find(({ id }) => id === subject?.id) ?? subject;
+  });
 
   /** What the panel is open for */
   protected readonly editing = signal<{ course: Course | null } | null>(null);

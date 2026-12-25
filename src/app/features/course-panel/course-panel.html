@@ -177,8 +177,48 @@
           administrateur.
         </ae-banner>
       }
+      @if (unusual().length) {
+        <div class="gadia-missing">
+          <ae-icon name="warning" />
+          <span class="flex flex-col gap-2">
+            @for (text of unusual(); track text) {
+              <strong class="ae-ui">{{ text }}</strong>
+            }
+            <ae-checkbox
+              label="Je confirme : cette personne va enseigner ici"
+              [value]="isConfirmed()"
+              (valueChange)="isConfirmed.set(!!$event)"
+            />
+          </span>
+        </div>
+      }
       @if (search(); as kind) {
         <div class="gadia-member gadia-member--search">
+          @if (suggested(); as people) {
+            @if (people.length) {
+              <strong class="ae-small">Professeurs de cette matière</strong>
+              <ul
+                class="flex flex-col gap-2"
+                aria-label="Professeurs de cette matière"
+              >
+                @for (person of people; track person.id) {
+                  <li>
+                    <button
+                      aeButton
+                      type="button"
+                      class="gadia-choice"
+                      (click)="addMember(person)"
+                    >
+                      {{ listedName(person) }}
+                      <span class="ae-small ae-muted">{{
+                        describeTeacher(person)
+                      }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
           <gadia-name-search
             [label]="
               kind === 'teacher'

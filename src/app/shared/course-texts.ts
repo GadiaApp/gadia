@@ -36,3 +36,14 @@ export function describeTeachers({ teachers }: Course, year: Period) {
     ),
   };
 }
+
+export type FoundTeacher = Response<'teachers.index'>[number];
+
+/** Says at once that somebody is not a colleague, so that nobody is chosen by mistake */
+export function describeFound({ subjects, origin }: FoundTeacher) {
+  if (origin === 'guardian') return 'Parent d’élève, ne travaille pas ici';
+  if (origin === 'former_pupil') return 'Ancien élève, ne travaille pas ici';
+  return subjects.length
+    ? `Enseigne ${listed(subjects)}`
+    : 'N’enseigne pas encore cette année';
+}

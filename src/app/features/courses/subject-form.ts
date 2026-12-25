@@ -43,6 +43,14 @@ const COLOURS = [
   'Gris',
 ].map((name, index) => ({ name, number: index + 1 }));
 
+/** A field that follows the saved value, until somebody changes it */
+const fieldOf = <Value>(saved: () => Value) =>
+  linkedSignal<Value, Value>({
+    source: saved,
+    computation: (value, before) =>
+      before && before.value !== before.source ? before.value : value,
+  });
+
 /** What the page does once a subject is saved. Without an id, it no longer exists. */
 export interface SavedSubject {
   id: string | null;
@@ -192,17 +200,11 @@ export class SubjectForm {
   readonly closed = output<void>();
 
   protected readonly colours = COLOURS;
-  protected readonly name = linkedSignal(() => this.subject()?.name ?? '');
-  protected readonly shortName = linkedSignal(
-    () => this.subject()?.shortName ?? '',
-  );
-  protected readonly code = linkedSignal(() => this.subject()?.code ?? '');
-  protected readonly colour = linkedSignal(
-    () => this.subject()?.colour ?? null,
-  );
-  protected readonly isActive = linkedSignal(
-    () => this.subject()?.isActive ?? true,
-  );
+  protected readonly name = fieldOf(() => this.subject()?.name ?? '');
+  protected readonly shortName = fieldOf(() => this.subject()?.shortName ?? '');
+  protected readonly code = fieldOf(() => this.subject()?.code ?? '');
+  protected readonly colour = fieldOf(() => this.subject()?.colour ?? null);
+  protected readonly isActive = fieldOf(() => this.subject()?.isActive ?? true);
   protected readonly colourName = computed(
     () => COLOURS.find(({ number }) => number === this.colour())?.name,
   );

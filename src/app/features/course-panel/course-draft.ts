@@ -1,6 +1,5 @@
-import { Response } from '@core/api-client';
 import { SchoolYear } from '@core/school-years';
-import { Course } from '@shared/course-texts';
+import { Course, FoundTeacher } from '@shared/course-texts';
 import { formatSpan, today } from '@shared/dates';
 
 type Person = Course['teachers'][number]['teacher'];
@@ -19,13 +18,14 @@ export interface Member {
 
   /** Does not work here yet, and will need another password */
   isNew: boolean;
+
+  /** Is a guardian or a former pupil: to be confirmed before it is saved */
+  origin: FoundTeacher['origin'];
   startsOn: string;
 
   /** Empty to go on until the end of the year */
   endsOn: string;
 }
-
-export type FoundTeacher = Response<'teachers.index'>[number];
 
 export function readTeam({ teachers }: Course, year: SchoolYear): Member[] {
   return teachers.map(({ id, teacher, startsOn, endsOn }) => ({
@@ -35,6 +35,7 @@ export function readTeam({ teachers }: Course, year: SchoolYear): Member[] {
       startsOn <= year.startsOn && (endsOn === null || endsOn >= year.endsOn),
     isOver: endsOn !== null && endsOn < today(),
     isNew: false,
+    origin: null,
     startsOn,
     endsOn: endsOn ?? '',
   }));

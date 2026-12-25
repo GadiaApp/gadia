@@ -54,6 +54,7 @@
         Cette matière n’est plus proposée dans les nouveaux enseignements.
       </ae-banner>
     }
+    <gadia-subject-teachers [subject]="subject" />
     @if (!subject.courses.length) {
       <ae-empty-state icon="book-open" heading="Aucune classe">
         Ajoutez une classe ou un groupe, puis choisissez qui y enseigne.
@@ -233,9 +234,9 @@
     (closed)="isTiming.set(false)"
   />
 }
-@if (describing(); as task) {
+@if (describing()) {
   <gadia-subject-form
-    [subject]="task.subject"
+    [subject]="described()"
     (saved)="finishSubject($event)"
     (closed)="describing.set(null)"
   />
