@@ -102,9 +102,13 @@ export async function signIn(page: Page, login: string, password = PASSWORD) {
 export const openMenu = (page: Page) =>
   page.getByRole('button', { name: /^Menu de / }).click();
 
+/** Waits for the end: leaving the page earlier would cut the request */
 export async function signOut(page: Page) {
   await openMenu(page);
   await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Connexion', level: 1 }),
+  ).toBeVisible();
 }
 
 /**
