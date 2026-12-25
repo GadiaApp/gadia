@@ -158,11 +158,11 @@ describe('Loans', () => {
     expect(app.text()).not.toContain(NOTICE);
   });
 
-  it('says that the codes already printed still work', async () => {
+  it('says that the codes made with the loan will stop', async () => {
     const accounts = { ...loan('1'), actions: ['family_account.manage'] };
     await open({ given: [accounts] });
     await app.click('Reprendre les droits prêtés à Enzo Rey1');
-    expect(app.text()).toContain('Les codes d’activation déjà créés');
+    expect(app.text()).toContain('ne marcheront plus');
   });
 
   it('takes the rights back after a confirmation', async () => {

@@ -85,6 +85,61 @@ test('opens the account of a mother, then again after a lost phone', async ({
   await mother.context().close();
 });
 
+test('stops the codes made with a loan that is taken back', async ({
+  page,
+  request,
+  browser,
+  baseURL,
+}) => {
+  const window = page.getByRole('dialog');
+  await page.goto('/prets');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await page.getByRole('button', { name: 'Prêter des droits' }).click();
+  await window.getByLabel('Rechercher un collègue').fill('martin claire');
+  await window.getByRole('button', { name: /^Martin Claire/ }).click();
+  await window.getByLabel(/codes d’activation|comptes/).press('Space');
+  const firstDay = await window.getByLabel('Premier jour').inputValue();
+  await window.getByLabel('Dernier jour').fill(firstDay);
+  await window.getByRole('button', { name: 'Prêter', exact: true }).click();
+  await expect(window).toBeHidden();
+
+  const teacher = await openOther(browser, baseURL);
+  await teacher.goto('/connexion');
+  await signIn(teacher, await activeLogin(request, 'claire.martin'));
+  await setUpSecondStep(teacher);
+  await expect(
+    teacher.getByRole('heading', { name: 'Vos accès' }),
+  ).toBeVisible();
+  await openPerson(teacher, 'aubert', 'Aubert Zoé');
+  await teacher.getByRole('button', { name: 'Créer un nouveau code' }).click();
+  await teacher.getByRole('button', { name: 'Créer le code' }).click();
+  const printed = teacher.locator('gadia-code-sheet code');
+  await expect(printed).toHaveCount(2);
+  const [login, code] = await printed.allTextContents();
+
+  await page
+    .getByRole('button', {
+      name: 'Reprendre les droits prêtés à Claire Martin',
+    })
+    .click();
+  await expect(window).toContainText('ne marcheront plus');
+  await checkScreen(page);
+  await window.getByRole('button', { name: 'Reprendre les droits' }).click();
+  await expect(page.getByText('Vous ne prêtez aucun droit.')).toBeVisible();
+
+  const mother = await openOther(browser, baseURL);
+  await mother.goto('/activation');
+  await mother.getByLabel('Identifiant').fill(login);
+  await mother.getByLabel('Code').fill(code);
+  await mother.getByRole('button', { name: 'Vérifier le code' }).click();
+  await expect(
+    mother.getByText('Identifiant ou code incorrect.'),
+  ).toBeVisible();
+  await mother.context().close();
+  await teacher.context().close();
+});
+
 test('shows one level to those who follow only this one', async ({
   page,
   request,

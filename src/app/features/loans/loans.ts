@@ -137,8 +137,8 @@ type Loan = Response<'delegations.index'>['given'][number];
         </p>
         @if (loan.actions.includes('family_account.manage')) {
           <p>
-            Les codes d’activation déjà créés marchent encore. En cas de doute,
-            créez de nouveaux codes : ils annulent les anciens.
+            Les codes d’activation créés grâce à ce prêt et pas encore utilisés
+            ne marcheront plus. Il faudra donner de nouvelles feuilles.
           </p>
         }
       }

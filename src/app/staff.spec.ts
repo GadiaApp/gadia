@@ -246,6 +246,7 @@ describe('Staff', () => {
     it('ends it at once', async () => {
       await open();
       await ask();
+      expect(app.text()).toContain('codes d’activation');
       await inWindow('Terminer le rôle');
       const sent = app.http.expectOne(END);
       expect(sent.request.body).toEqual({ on: null });
