@@ -1,23 +1,11 @@
 import { Response } from '@core/api-client';
 
-import { formatSpan, today } from './dates';
+import { dayWithin, formatSpan, Period } from './dates';
 import { nameOf } from './person-name';
 import { listed } from './texts';
 
 export type Course = Response<'groups.show'>['courses'][number];
 type Teaching = Course['teachers'][number];
-
-interface Period {
-  startsOn: string;
-  endsOn: string;
-}
-
-/** Today, or the nearest day of a year that is over or to come */
-function dayWithin({ startsOn, endsOn }: Period) {
-  const day = today();
-  if (day < startsOn) return startsOn;
-  return day > endsOn ? endsOn : day;
-}
 
 /** Nobody teaches it on the day that the page shows */
 export function hasNoTeacher({ teachers }: Course, year: Period) {

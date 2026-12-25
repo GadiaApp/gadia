@@ -19,8 +19,10 @@ import {
   AeEmptyState,
   AeIcon,
   AeInput,
+  AeModal,
   AeSearchField,
   AeSkeletonRows,
+  AeToaster,
   TableColumn,
 } from '@gadia/aether-ui';
 import { forkJoin, Subscription } from 'rxjs';
@@ -37,10 +39,14 @@ import { counted, formatHours, listed, plain } from '@shared/texts';
 import { isWideScreen } from '@shared/wide-screen';
 import { YearStrip } from '@shared/year-strip';
 
+import { Done } from '../class-forms/enrolment-texts';
+import { GroupForm } from '../class-forms/group-form';
+import { JoinGroup } from '../class-forms/join-group';
 import {
   countKinds,
   describeHeads,
   describeMissing,
+  findNamesakes,
   ListedGroup,
 } from './class-texts';
 
@@ -71,8 +77,11 @@ type Filter = 'annee' | 'niveau' | 'type' | 'voir';
     AeEmptyState,
     AeIcon,
     AeInput,
+    AeModal,
     AeSearchField,
     AeSkeletonRows,
+    GroupForm,
+    JoinGroup,
     PageLayout,
     RouterLink,
     YearStrip,
@@ -84,6 +93,7 @@ export class Classes {
   private readonly api = inject(ApiClient);
   private readonly abilities = inject(Abilities);
   private readonly router = inject(Router);
+  private readonly toaster = inject(AeToaster);
   protected readonly years = inject(SchoolYears);
 
   readonly yearId = input<string | undefined>(undefined, { alias: 'annee' });
@@ -103,6 +113,7 @@ export class Classes {
     { key: 'name', label: 'Élève' },
     { key: 'birthDate', label: 'Né le' },
     { key: 'groups', label: 'Groupes suivis' },
+    { key: 'place', label: 'Action' },
   ];
   protected readonly courseColumns: TableColumn[] = [
     { key: 'subject', label: 'Matière' },
@@ -163,6 +174,17 @@ export class Classes {
       .filter((section) => section.groups.length);
   });
 
+  protected readonly namesakes = computed(() => findNamesakes(this.unplaced()));
+
+  protected readonly canCreate = computed(() => {
+    const year = this.year();
+    return (
+      !!year && year.state !== 'over' && this.abilities.can('class.manage')
+    );
+  });
+  protected readonly creating = signal(false);
+  protected readonly placed = signal<Response<'enrolments.unplaced'>>([]);
+
   private pending = new Subscription();
 
   constructor() {
@@ -170,6 +192,9 @@ export class Classes {
       const year = this.year();
       untracked(() => {
         this.years.view(year?.id ?? null);
+        this.overview.set(null);
+        this.unplaced.set([]);
+        this.courses.set([]);
         this.load(year);
       });
     });
@@ -187,14 +212,22 @@ export class Classes {
     else this.years.load();
   }
 
+  protected openGroup(id: string) {
+    this.creating.set(false);
+    this.router.navigate(['/classes', id]);
+  }
+
+  protected finishPlacing({ text }: Done) {
+    this.placed.set([]);
+    this.toaster.show(text, { tone: 'success' });
+    this.load(this.year());
+  }
+
   /** What was asked about another year is forgotten: a slow answer cannot come after */
   private load(year: SchoolYear | null) {
     this.pending.unsubscribe();
     this.pending = new Subscription();
     this.refusal.set(null);
-    this.overview.set(null);
-    this.unplaced.set([]);
-    this.courses.set([]);
     if (!year) return;
     const params = { id: year.id };
     const error = (failure: ApiFailure) => this.refusal.set(failure);

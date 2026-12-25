@@ -522,3 +522,34 @@ html:has(.ae-actionbar) {
   border-radius: 9999px;
   background: var(--subject);
 }
+
+/**
+ * Name to choose in a list, with a few words that can go to the next line.
+ */
+.ae-btn.gadia-choice {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: var(--button-height);
+  padding-block: var(--space-2);
+  gap: 0 var(--space-3);
+  text-align: start;
+  white-space: normal;
+}
+
+/**
+ * What a change will do, said before it is made.
+ */
+.gadia-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sunken);
+}
+.gadia-effects li {
+  display: flex;
+  gap: 10px;
+}

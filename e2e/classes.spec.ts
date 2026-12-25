@@ -15,7 +15,7 @@ test('goes from the classes to the pupils and the courses of one', async ({
   await signIn(page, await activeLogin(request, 'jade.brun'));
   await setUpSecondStep(page);
   await expect(page.getByRole('heading', { name: 'Seconde' })).toBeVisible();
-  await expect(page.getByText(/20 classes, 12 groupes, /)).toBeVisible();
+  await expect(page.getByText(/20 classes, \d+ groupes, /)).toBeVisible();
   await checkScreen(page);
 
   await page.getByLabel('Type').selectOption('Groupes seulement');
@@ -44,4 +44,61 @@ test('shows a teacher the classes they teach', async ({ page, request }) => {
   await expect(page.getByRole('link', { name: 'Martin Léa' })).toHaveCount(0);
   await page.goto('/classes?annee=inconnue&niveau=inconnu');
   await expect(page.getByText('Aucun résultat')).toBeVisible();
+});
+
+test('creates a group, fills it, and moves a pupil to another class', async ({
+  page,
+  request,
+}, info) => {
+  const name = `Essai ${info.project.name} ${info.retry}`;
+  const dialog = page.getByRole('dialog');
+  await page.goto('/classes');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+
+  await page
+    .getByRole('button', { name: 'Créer une classe ou un groupe' })
+    .click();
+  await dialog.getByLabel('Un groupe').press('Space');
+  await dialog.getByLabel('Nom').fill(name);
+  await dialog.getByLabel('Niveau du groupe').selectOption('Seconde');
+  await checkScreen(page);
+  await dialog.getByRole('button', { name: 'Créer', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+
+  await page.getByRole('button', { name: 'Inscrire des élèves' }).click();
+  await dialog
+    .getByLabel('Choisir dans une classe')
+    .selectOption({ label: '2de C, 30 élèves' });
+  const first = dialog.getByRole('checkbox').first();
+  await first.press('Space');
+  await checkScreen(page);
+  await dialog.getByRole('button', { name: 'Inscrire', exact: true }).click();
+  await expect(page.getByText(/est maintenant en Essai/)).toBeVisible();
+
+  const box = page.getByRole('main').getByRole('checkbox').last();
+  await box.press('Space');
+  await checkScreen(page);
+  await page.getByRole('button', { name: 'Retirer du groupe' }).click();
+  await dialog.getByRole('button', { name: 'Retirer', exact: true }).click();
+  await expect(page.getByText('Aucun élève')).toBeVisible();
+  await page.getByRole('button', { name: 'Supprimer' }).click();
+  await dialog.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Classes et groupes',
+  );
+
+  await page.getByRole('searchbox').fill('2de d');
+  await page.getByRole('link', { name: /2de D/ }).click();
+  await page.getByRole('main').getByRole('checkbox').last().press('Space');
+  await page.getByRole('button', { name: 'Changer de classe' }).click();
+  await dialog
+    .getByLabel('Nouvelle classe')
+    .selectOption({ label: '2de E, 30 élèves' });
+  await expect(dialog.getByText('Ce qui va changer')).toBeVisible();
+  await checkScreen(page);
+  await dialog.getByRole('button', { name: 'Changer de classe' }).click();
+  await expect(page.getByText(/est maintenant en 2de E/)).toBeVisible();
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await expect(page.getByText('Le changement est annulé.')).toBeVisible();
 });

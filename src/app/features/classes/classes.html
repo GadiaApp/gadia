@@ -11,21 +11,33 @@
         }
       </p>
     </div>
-    @if (year()) {
-      <select
-        #yearField
-        aeInput
-        class="w-full md:w-[15rem]"
-        aria-label="Année scolaire"
-        (change)="chooseYear(yearField.value)"
-      >
-        @for (one of years.all(); track one.id) {
-          <option [value]="one.id" [selected]="one.id === year()?.id">
-            {{ describeYear(one) }}
-          </option>
-        }
-      </select>
-    }
+    <div class="flex w-full flex-wrap gap-2.5 md:w-auto">
+      @if (year()) {
+        <select
+          #yearField
+          aeInput
+          class="w-full md:w-[15rem]"
+          aria-label="Année scolaire"
+          (change)="chooseYear(yearField.value)"
+        >
+          @for (one of years.all(); track one.id) {
+            <option [value]="one.id" [selected]="one.id === year()?.id">
+              {{ describeYear(one) }}
+            </option>
+          }
+        </select>
+      }
+      @if (canCreate()) {
+        <button
+          aeButton
+          variant="primary"
+          icon="plus"
+          (click)="creating.set(true)"
+        >
+          Créer une classe ou un groupe
+        </button>
+      }
+    </div>
   </div>
   @if (problem()) {
     <ae-banner tone="danger">
@@ -78,6 +90,12 @@
         <h2 class="ae-heading">
           {{ counted(gaps().pupils.length, "élève") }} sans classe
         </h2>
+        @for (name of namesakes(); track name) {
+          <p class="ae-ui ae-muted">
+            Plusieurs élèves s’appellent {{ name }} : vérifiez la date de
+            naissance.
+          </p>
+        }
         @if (isWide()) {
           <ae-data-table
             label="Élèves sans classe"
@@ -93,6 +111,18 @@
             <ng-template aeCell="groups" let-pupil>{{
               listed(pupil.groups) || "Aucun"
             }}</ng-template>
+            <ng-template aeCell="place" let-pupil
+              ><button
+                aeButton
+                size="sm"
+                [attr.aria-label]="
+                  'Choisir une classe pour ' + listedName(pupil)
+                "
+                (click)="placed.set([pupil])"
+              >
+                Choisir une classe
+              </button></ng-template
+            >
           </ae-data-table>
         } @else {
           <ul
@@ -112,6 +142,16 @@
                     listed(pupil.groups)
                   }}</span>
                 </span>
+                <button
+                  aeButton
+                  size="sm"
+                  [attr.aria-label]="
+                    'Choisir une classe pour ' + listedName(pupil)
+                  "
+                  (click)="placed.set([pupil])"
+                >
+                  Choisir une classe
+                </button>
               </li>
             }
           </ul>
@@ -303,3 +343,28 @@
     <ae-skeleton-rows [rows]="8" />
   }
 </gadia-page-layout>
+<ae-modal heading="Créer une classe ou un groupe" [(open)]="creating">
+  @if (creating()) {
+    <gadia-group-form
+      [yearId]="year()!.id"
+      [levels]="levels()"
+      (saved)="openGroup($event)"
+      (closed)="creating.set(false)"
+    />
+  }
+</ae-modal>
+<ae-modal
+  heading="Choisir une classe"
+  [open]="placed().length > 0"
+  (openChange)="$event || placed.set([])"
+>
+  @if (placed().length) {
+    <gadia-join-group
+      kind="class"
+      [year]="year()!"
+      [pupils]="placed()"
+      (saved)="finishPlacing($event)"
+      (closed)="placed.set([])"
+    />
+  }
+</ae-modal>

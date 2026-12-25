@@ -9,11 +9,33 @@
         <h1 class="ae-pagehead__title">{{ sheet()?.name ?? "Fiche" }}</h1>
         <p class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
       </div>
-      @if (sheet()?.pupils?.length) {
-        <button aeButton icon="printer" (click)="page.print()">
-          Imprimer la liste
-        </button>
-      }
+      <div class="flex flex-wrap gap-2.5">
+        @if (sheet()?.pupils?.length) {
+          <button aeButton icon="printer" (click)="page.print()">
+            Imprimer la liste
+          </button>
+        }
+        @if (canManage()) {
+          <button aeButton icon="pencil-simple" (click)="start('edit')">
+            Modifier
+          </button>
+          @if (isEmpty()) {
+            <button aeButton icon="trash" (click)="start('delete')">
+              Supprimer
+            </button>
+          }
+        }
+        @if (canEnrol()) {
+          <button
+            aeButton
+            variant="primary"
+            icon="user-plus"
+            (click)="start('enrol')"
+          >
+            Inscrire des élèves
+          </button>
+        }
+      </div>
     </div>
   </div>
   @if (problem()) {
@@ -58,6 +80,9 @@
             label="Élèves"
             [columns]="pupilColumns()"
             [rows]="shown.pupils"
+            [selectable]="canEnrol()"
+            [rowName]="listedName"
+            [(selected)]="selected"
           >
             <ng-template aeCell="name" let-pupil>
               @if (canOpenPeople()) {
@@ -79,6 +104,13 @@
           <ul class="ae-card ae-card--flush gadia-lines" aria-label="Élèves">
             @for (pupil of shown.pupils; track pupil.id) {
               <li class="gadia-line">
+                @if (canEnrol()) {
+                  <ae-checkbox
+                    [aria-label]="'Sélectionner ' + listedName(pupil)"
+                    [value]="selected().includes(pupil.id)"
+                    (valueChange)="toggle(pupil.id, $event)"
+                  />
+                }
                 <span class="gadia-line__text">
                   @if (canOpenPeople()) {
                     <a
@@ -167,6 +199,26 @@
         }
       </div>
     }
+    <ae-bulk-action-bar [count]="chosen().length" (cleared)="selected.set([])">
+      <button aeButton size="sm" icon="users-three" (click)="start('join')">
+        Ajouter à un groupe
+      </button>
+      @if (shown.kind === "class") {
+        <button
+          aeButton
+          variant="primary"
+          size="sm"
+          icon="arrows-left-right"
+          (click)="start('change')"
+        >
+          Changer de classe
+        </button>
+      } @else {
+        <button aeButton size="sm" icon="sign-out" (click)="start('leave')">
+          Retirer du groupe
+        </button>
+      }
+    </ae-bulk-action-bar>
     <section class="hidden print:block" data-print>
       <h2 class="ae-heading">{{ shown.name }}, {{ yearName(shown.year) }}</h2>
       <p>{{ summary() }}</p>
@@ -180,3 +232,78 @@
     <ae-skeleton-rows [rows]="8" />
   }
 </gadia-page-layout>
+<ae-modal
+  [heading]="heading()"
+  [open]="task() !== null"
+  (openChange)="$event || task.set(null)"
+>
+  @if (sheet(); as shown) {
+    @if (openYear(); as year) {
+      @switch (task()) {
+        @case ("change") {
+          <gadia-change-class
+            [from]="shown"
+            [year]="year"
+            [pupils]="chosen()"
+            (saved)="finishChange($event)"
+            (closed)="task.set(null)"
+          />
+        }
+        @case ("join") {
+          <gadia-join-group
+            kind="group"
+            [year]="year"
+            [pupils]="chosen()"
+            [levelId]="shown.level?.id"
+            (saved)="finish($event)"
+            (closed)="task.set(null)"
+          />
+        }
+        @case ("leave") {
+          <gadia-leave-group
+            [group]="shown"
+            [year]="year"
+            [pupils]="chosen()"
+            (saved)="finish($event)"
+            (closed)="task.set(null)"
+          />
+        }
+        @case ("enrol") {
+          <gadia-enrol-pupils
+            [group]="shown"
+            [year]="year"
+            (saved)="finish($event)"
+            (closed)="task.set(null)"
+          />
+        }
+        @case ("edit") {
+          <gadia-group-form
+            [yearId]="year.id"
+            [group]="shown"
+            (saved)="finish()"
+            (closed)="task.set(null)"
+          />
+        }
+        @case ("delete") {
+          <div class="flex flex-col gap-4">
+            @if (deletionProblem()) {
+              <ae-banner tone="danger">{{ deletionProblem() }}</ae-banner>
+            }
+            <p>Aucun élève et aucun enseignement ne s’en sert.</p>
+            <div class="flex flex-wrap justify-end gap-3">
+              <button aeButton (click)="task.set(null)">Annuler</button>
+              <button
+                aeButton
+                variant="danger"
+                [loading]="deleting()"
+                (click)="remove()"
+              >
+                Supprimer
+              </button>
+            </div>
+          </div>
+        }
+      }
+    }
+  }
+</ae-modal>
