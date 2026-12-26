@@ -97,6 +97,9 @@ export class Classes {
   private readonly router = inject(Router);
   private readonly toaster = inject(AeToaster);
   protected readonly years = inject(SchoolYears);
+  protected readonly canManageYear = computed(() =>
+    this.abilities.can('structure.manage'),
+  );
 
   readonly yearId = input<string | undefined>(undefined, { alias: 'annee' });
   readonly levelId = input<string | undefined>(undefined, { alias: 'niveau' });

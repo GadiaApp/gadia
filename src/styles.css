@@ -876,3 +876,144 @@ html:has(.ae-actionbar) {
   gap: 18px;
   padding: 32px;
 }
+
+/**
+ * Drawing of a school year: a name on the left, the days on the right. On a phone, the name
+ * goes above.
+ */
+.gadia-timeline-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.gadia-timeline-label {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 9.375rem;
+}
+.gadia-timeline-names {
+  margin-top: -6px;
+}
+.gadia-timeline-track {
+  position: relative;
+  display: block;
+  flex: 1;
+  height: 1.625rem;
+  background: var(--color-surface-sunken);
+  border-radius: 6px;
+}
+.gadia-timeline-track--thin {
+  height: 1.125rem;
+}
+.gadia-timeline-track > * {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+}
+.gadia-timeline-month {
+  position: absolute;
+  top: 0;
+  height: 1rem;
+  padding-left: var(--space-1);
+  border-left: var(--stroke-hairline) solid var(--color-border-strong);
+}
+.gadia-timeline-term {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+  background: var(--color-accent-subtle);
+  border: var(--stroke-hairline) solid var(--color-border-strong);
+  border-radius: 6px;
+}
+.gadia-timeline-term:nth-child(even) {
+  background: var(--color-surface-pressed);
+}
+.gadia-timeline-track > .gadia-timeline-conflict {
+  top: -4px;
+  bottom: -4px;
+  background: var(--color-danger-subtle);
+  border: 2px solid var(--color-danger-content);
+  border-radius: 4px;
+}
+.gadia-timeline-missing {
+  right: 0;
+  left: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 var(--space-2);
+  color: var(--color-warning-content);
+  background: var(--color-warning-subtle);
+  border: var(--stroke-hairline) dashed var(--color-warning);
+  border-radius: 6px;
+}
+.gadia-timeline-closure {
+  background: var(--color-content-muted);
+  border-radius: 4px;
+}
+@media (max-width: 47.99rem) {
+  .gadia-timeline-row {
+    flex-direction: column;
+    gap: var(--space-1);
+    align-items: stretch;
+  }
+  .gadia-timeline-label {
+    width: auto;
+  }
+  .gadia-timeline-names {
+    display: none;
+  }
+  .gadia-timeline-row > .flex-1,
+  .gadia-timeline-track {
+    flex: none;
+  }
+}
+
+/**
+ * One year among those of the school.
+ */
+.gadia-year-choice {
+  display: flex;
+  flex: 1 1 12.5rem;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-content);
+  text-align: left;
+  background: var(--color-surface-raised);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+.gadia-year-choice[aria-pressed="true"] {
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent);
+}
+
+.ae-card.gadia-timeline {
+  gap: 0.875rem;
+  padding: 1.25rem;
+}
+.ae-card.gadia-tight-card {
+  gap: 0.625rem;
+  padding: var(--space-4);
+}
+
+/**
+ * Question in the place of the line that would go.
+ */
+.gadia-delete-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0.875rem var(--space-4);
+  background: var(--color-danger-subtle);
+}
+.gadia-delete-question:focus {
+  outline: none;
+}

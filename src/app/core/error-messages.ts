@@ -60,6 +60,11 @@ const TEXTS: Record<string, string> = {
     'Quelqu’un vient de changer ces informations. Rechargez la page.',
   E_IN_USE:
     'Des élèves, des enseignements ou l’historique s’en servent encore.',
+  E_YEARS_OVERLAP:
+    'Une autre année scolaire couvre déjà une partie de ces dates.',
+  E_TERMS_OVERLAP: 'Deux périodes se chevauchent. Corrigez leurs dates.',
+  E_OFFICIAL_CALENDAR_UNREACHABLE:
+    'Le calendrier officiel ne répond pas. Réessayez plus tard, ou ajoutez les dates vous-même.',
   E_YEAR_OVER: 'Cette année est terminée : plus rien ne peut y changer.',
   E_OUT_OF_YEAR: 'Cette date est en dehors de l’année scolaire.',
   E_INVALID_PERIOD: 'Le dernier jour est avant le premier.',
@@ -103,6 +108,8 @@ const FIELD_NAMES: Record<string, string> = {
   until: 'dernier jour',
   on: 'date',
   name: 'nom',
+  startsOn: 'premier jour',
+  endsOn: 'dernier jour',
 };
 
 /** The path of a field can start with the object that holds it: "person.phone" */

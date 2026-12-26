@@ -117,8 +117,78 @@ export interface Api {
     url: '/api/years/:id/closures'
     params: { id: string | number }
     query: {}
-    body: { name: string; startsOn: string; endsOn: string }
+    body: {
+      name: string
+      startsOn: string
+      endsOn: string
+      kind: 'bridge' | 'holidays' | 'public_holiday'
+    }
     response: { id: string }
+  }
+  'closures.create_many': {
+    method: 'POST'
+    url: '/api/years/:id/closures/batch'
+    params: { id: string | number }
+    query: {}
+    body: {
+      closures: Array<{
+        name: string
+        startsOn: string
+        endsOn: string
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+      }>
+    }
+    response: { added: number }
+  }
+  'closures.read_official': {
+    method: 'GET'
+    url: '/api/years/:id/official-closures'
+    params: { id: string | number }
+    query: {
+      academy:
+        | 'aix-marseille'
+        | 'amiens'
+        | 'besancon'
+        | 'bordeaux'
+        | 'clermont-ferrand'
+        | 'corse'
+        | 'creteil'
+        | 'dijon'
+        | 'grenoble'
+        | 'guadeloupe'
+        | 'guyane'
+        | 'lille'
+        | 'limoges'
+        | 'lyon'
+        | 'martinique'
+        | 'mayotte'
+        | 'montpellier'
+        | 'nancy-metz'
+        | 'nancy-metz-moselle'
+        | 'nantes'
+        | 'nice'
+        | 'normandie'
+        | 'orleans-tours'
+        | 'paris'
+        | 'poitiers'
+        | 'polynesie'
+        | 'reims'
+        | 'rennes'
+        | 'reunion'
+        | 'saint-pierre-et-miquelon'
+        | 'strasbourg'
+        | 'toulouse'
+        | 'versailles'
+    }
+    body: {}
+    response: Array<{
+      isKnown: boolean
+      name: string
+      kind: 'bridge' | 'holidays' | 'public_holiday'
+      isLocal: boolean
+      startsOn: string
+      endsOn: string
+    }>
   }
   'closures.remove': {
     method: 'DELETE'
@@ -133,7 +203,12 @@ export interface Api {
     url: '/api/closures/:id'
     params: { id: string | number }
     query: {}
-    body: { name?: string | null; startsOn?: string | null; endsOn?: string | null }
+    body: {
+      name?: string | null
+      startsOn?: string | null
+      endsOn?: string | null
+      kind?: 'bridge' | 'holidays' | 'public_holiday' | null
+    }
     response: null
   }
   'courses.create': {
@@ -220,6 +295,7 @@ export interface Api {
     query: {}
     body: {
       weeklyMinutes?: number | string | null
+      version: number | string
       subjectId: string
       groupIds: Array<string>
       teachers: Array<{
@@ -228,7 +304,6 @@ export interface Api {
         id?: string | null
         teacherId: string
       }>
-      version: number | string
     }
     response: null
   }
@@ -345,12 +420,20 @@ export interface Api {
     body: {}
     response: null
   }
+  'enrolments.cancel_departure': {
+    method: 'POST'
+    url: '/api/departures/cancel'
+    params: {}
+    query: {}
+    body: { pupilIds: Array<string> }
+    response: null
+  }
   'enrolments.change_class': {
     method: 'POST'
     url: '/api/class-changes'
     params: {}
     query: {}
-    body: { on?: string | null; fromId: string; toId: string; pupilIds: Array<string> }
+    body: { on?: string | null; pupilIds: Array<string>; fromId: string; toId: string }
     response: null
   }
   'enrolments.create': {
@@ -386,6 +469,14 @@ export interface Api {
         hasSameNumber: boolean
       }>
     }
+  }
+  'enrolments.depart': {
+    method: 'POST'
+    url: '/api/departures'
+    params: {}
+    query: {}
+    body: { pupilIds: Array<string>; lastDay: string }
+    response: null
   }
   'enrolments.enrol': {
     method: 'POST'
@@ -1444,6 +1535,7 @@ export interface Api {
     body: {}
     response: {
       groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+      departure: string | null
       record: {
         isContactHidden: boolean
         contactEmail: string | null
@@ -1680,7 +1772,13 @@ export interface Api {
         levelIds: Array<string>
         terms: Array<{ id: string; name: string; startsOn: string; endsOn: string }>
       }>
-      closures: Array<{ id: string; name: string; startsOn: string; endsOn: string }>
+      closures: Array<{
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+        id: string
+        name: string
+        startsOn: string
+        endsOn: string
+      }>
       state: 'current' | 'over' | 'upcoming'
       id: string
       name: string
