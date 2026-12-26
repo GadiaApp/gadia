@@ -48,6 +48,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('class.manage'),
   },
   {
+    address: '/salles',
+    group: 'Établissement',
+    icon: 'door-open',
+    label: 'Salles',
+    detail: 'Voyez les salles, leur type et leur nombre de places.',
+    button: 'Voir les salles',
+    isOpen: (abilities) => abilities.can('structure.view'),
+  },
+  {
     address: '/annee',
     group: 'Établissement',
     icon: 'calendar-dots',

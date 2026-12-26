@@ -1,0 +1,242 @@
+<gadia-page-layout compact>
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Salles</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
+    </div>
+    @if (canManage() && plan()?.rooms?.length) {
+      <div class="flex flex-wrap gap-2">
+        <button
+          aeButton
+          [variant]="isWide() ? 'quiet' : 'secondary'"
+          (click)="open('settings')"
+        >
+          {{
+            plan()!.sites.length > 1
+              ? isWide()
+                ? "Sites et types de salle"
+                : "Types et sites"
+              : "Types de salle"
+          }}
+        </button>
+        @if (isWide()) {
+          <ng-container [ngTemplateOutlet]="actions" />
+        }
+      </div>
+    }
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (plan(); as known) {
+    @if (!known.rooms.length) {
+      <div class="ae-card">
+        <ae-empty-state icon="door-open" heading="Aucune salle">
+          {{
+            canManage()
+              ? "Ajoutez-les en série si leurs noms se suivent, comme B201 à B210. Sinon, créez-les une par une."
+              : "La direction ne les a pas encore ajoutées."
+          }}
+          @if (canManage()) {
+            <ng-container aeActions>
+              <button aeButton variant="primary" (click)="open('series')">
+                Ajouter une série de salles
+              </button>
+              <button aeButton (click)="open('room')">Créer une salle</button>
+            </ng-container>
+          }
+        </ae-empty-state>
+      </div>
+    } @else {
+      <search class="flex flex-wrap gap-2.5">
+        <ae-search-field
+          class="min-w-0 flex-[1_1_260px]"
+          label="Chercher une salle"
+          placeholder="Chercher une salle"
+          [value]="search()"
+          (valueChange)="search.set($event ?? '')"
+        />
+        @if (known.sites.length > 1) {
+          <select
+            #siteField
+            aeInput
+            class="gadia-filter"
+            aria-label="Site"
+            (change)="siteId.set(siteField.value)"
+          >
+            <option value="">Tous les sites</option>
+            @for (site of known.sites; track site.id) {
+              <option [value]="site.id" [selected]="site.id === siteId()">
+                {{ site.name }}
+              </option>
+            }
+          </select>
+        }
+        <select
+          #typeField
+          aeInput
+          class="gadia-filter"
+          aria-label="Type de salle"
+          (change)="typeId.set(typeField.value)"
+        >
+          <option value="">Tous les types</option>
+          @for (type of known.types; track type.id) {
+            <option [value]="type.id" [selected]="type.id === typeId()">
+              {{ type.name }}
+            </option>
+          }
+        </select>
+      </search>
+      @for (site of groups(); track site.id) {
+        <section
+          class="flex flex-col gap-2"
+          [attr.aria-label]="'Salles, ' + site.name"
+        >
+          @if (known.sites.length > 1) {
+            <div class="flex items-baseline gap-3">
+              <h2 class="ae-heading">{{ site.name }}</h2>
+              <span class="ae-small ae-muted">{{
+                counted(site.rooms.length, "salle")
+              }}</span>
+            </div>
+          }
+          @if (isWide()) {
+            <ae-data-table
+              [label]="'Salles, ' + site.name"
+              [columns]="columns()"
+              [rows]="site.rooms"
+            >
+              <ng-template aeCell="types" let-room>{{
+                nameTypes(known.types, room.typeIds)
+              }}</ng-template>
+              <ng-template aeCell="capacity" let-room>
+                @if (room.capacity) {
+                  {{ counted(room.capacity, "place") }}
+                } @else {
+                  <span class="ae-small ae-muted"
+                    >À remplir pour le calcul de l’emploi du temps</span
+                  >
+                }
+              </ng-template>
+              <ng-template aeCell="state" let-room>
+                @if (room.isActive) {
+                  <ae-badge tone="success" icon="check-circle"
+                    >En service</ae-badge
+                  >
+                } @else {
+                  <ae-badge icon="archive">Hors service</ae-badge>
+                }
+              </ng-template>
+              <ng-template aeCell="action" let-room>
+                <button
+                  aeButton
+                  variant="quiet"
+                  size="sm"
+                  [attr.aria-label]="'Modifier ' + room.name"
+                  (click)="change(room)"
+                >
+                  Modifier
+                </button>
+              </ng-template>
+            </ae-data-table>
+          } @else {
+            <ul class="ae-card ae-card--flush gap-0">
+              @for (room of site.rooms; track room.id) {
+                <li class="border-b border-border last:border-b-0">
+                  <button
+                    class="gadia-room"
+                    [disabled]="!canManage()"
+                    (click)="change(room)"
+                  >
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="ae-body ae-strong">{{ room.name }}</span>
+                      <span class="ae-small ae-muted">{{
+                        describe(room)
+                      }}</span>
+                      @if (!room.capacity) {
+                        <span class="ae-small ae-muted"
+                          >Capacité à remplir pour l’emploi du temps</span
+                        >
+                      }
+                    </span>
+                    @if (!room.isActive) {
+                      <ae-badge icon="archive">Hors service</ae-badge>
+                    }
+                    @if (canManage()) {
+                      <ae-icon name="caret-right" size="sm" />
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      } @empty {
+        <div class="ae-card">
+          <ae-empty-state
+            icon="magnifying-glass"
+            heading="Aucune salle trouvée"
+          >
+            Vérifiez l’orthographe, ou effacez les filtres.
+            <button aeActions aeButton (click)="showAll()">
+              Effacer la recherche et les filtres
+            </button>
+          </ae-empty-state>
+        </div>
+      }
+      @if (canManage() && !isWide()) {
+        <div class="ae-actionbar gadia-two-actions">
+          <ng-container [ngTemplateOutlet]="actions" />
+        </div>
+      }
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+  <ng-template #actions>
+    <button
+      aeButton
+      [icon]="isWide() ? 'stack' : undefined"
+      (click)="open('series')"
+    >
+      Ajouter une série
+    </button>
+    <button
+      aeButton
+      variant="primary"
+      [icon]="isWide() ? 'plus' : undefined"
+      (click)="open('room')"
+    >
+      Créer une salle
+    </button>
+  </ng-template>
+  @if (plan(); as known) {
+    @switch (task()) {
+      @case ("room") {
+        <gadia-room-panel
+          [plan]="known"
+          [room]="room()"
+          (saved)="finish($event)"
+          (closed)="task.set(null)"
+        />
+      }
+      @case ("series") {
+        <gadia-room-series
+          [plan]="known"
+          (saved)="finish($event)"
+          (closed)="task.set(null)"
+        />
+      }
+      @case ("settings") {
+        <gadia-room-settings
+          [plan]="known"
+          (changed)="load()"
+          (closed)="task.set(null)"
+        />
+      }
+    }
+  }
+</gadia-page-layout>

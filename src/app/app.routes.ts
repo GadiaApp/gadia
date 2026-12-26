@@ -90,6 +90,13 @@ export const routes: Routes = [
       (await import('@features/courses/courses')).Courses,
   },
   {
+    path: 'salles',
+    title: 'Salles',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'structure.view' },
+    loadComponent: async () => (await import('@features/rooms/rooms')).Rooms,
+  },
+  {
     path: 'annee',
     title: 'Année scolaire',
     canActivate: [signedInGuard, abilityGuard],
