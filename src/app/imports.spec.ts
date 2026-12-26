@@ -48,6 +48,7 @@ const OFFICIAL = {
   officialFiles: [],
   schoolCode: null,
   isSchoolKnown: false,
+  waitingAccesses: [],
   missing: MISSING,
 };
 const FIELDS = [

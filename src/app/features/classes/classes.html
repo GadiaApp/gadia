@@ -15,6 +15,15 @@
       @if (year(); as shown) {
         <gadia-year-select [year]="shown" />
       }
+      @if (importYear(); as shown) {
+        <a
+          aeButton
+          icon="upload-simple"
+          routerLink="/classes/importer"
+          [queryParams]="{ annee: shown.id }"
+          >Importer</a
+        >
+      }
       @if (canCreate()) {
         <button
           aeButton

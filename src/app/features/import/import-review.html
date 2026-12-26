@@ -1,0 +1,194 @@
+@if (answers.isOfColleague()) {
+  <ae-banner tone="info" heading="Cet aperçu est celui d’un collègue">
+    Un aperçu ne sert qu’à la personne qui l’a demandé, car il laisse de côté sa
+    propre famille. Les réponses déjà données sont gardées.
+    <button aeActions aeButton size="sm" (click)="compared.emit()">
+      Comparer de nouveau
+    </button>
+  </ae-banner>
+} @else {
+  @if (shown().failure === "SCHOOL_CHANGED") {
+    <ae-banner tone="warning" heading="L’établissement a changé">
+      Quelqu’un a modifié des données depuis votre dernière lecture. Rien n’a
+      été appliqué : relisez cet aperçu, puis appliquez-le.
+    </ae-banner>
+  }
+  <div class="flex flex-col gap-3">
+    <div class="flex items-center gap-2.5">
+      <ae-icon name="shield-check" weight="fill" size="lg" />
+      <h2 class="ae-title">Rien n’est encore enregistré.</h2>
+    </div>
+    <ul class="ae-card ae-card--flush gadia-summary-counts">
+      @for (one of summary(); track one.name) {
+        <li>
+          @if (one.count) {
+            <a [href]="'#' + one.section" (click)="goTo($event, one.section)"
+              ><span class="ae-heading ae-num">{{ one.count }}</span>
+              <span class="ae-ui ae-muted">{{ one.name }}</span></a
+            >
+          } @else {
+            <span
+              ><span class="ae-heading ae-num">0</span>
+              <span class="ae-ui ae-muted">{{ one.name }}</span></span
+            >
+          }
+        </li>
+      }
+    </ul>
+  </div>
+  @if (answers.problem()) {
+    <ae-banner tone="danger">
+      {{ answers.problem() }}
+      @if (answers.isBusy()) {
+        <button aeActions aeButton size="sm" (click)="answers.retry()">
+          Réessayer
+        </button>
+      }
+    </ae-banner>
+  }
+  <div class="flex flex-wrap items-start gap-6">
+    <div class="gadia-review">
+      @if (counts().choice; as total) {
+        <section id="verifier" tabindex="-1" class="flex flex-col gap-2.5">
+          <h2 class="ae-heading">{{ total }} cas à vérifier</h2>
+          <gadia-review-choices [shown]="shown()" [doubts]="doubts" />
+        </section>
+      }
+      @if (counts().link) {
+        <gadia-review-accesses [shown]="shown()" />
+      }
+      @if (counts().absent) {
+        <gadia-review-absents
+          id="absents"
+          tabindex="-1"
+          [shown]="shown()"
+          [year]="year()"
+        />
+      }
+      @if (counts().error) {
+        <gadia-review-errors id="erreurs" tabindex="-1" [shown]="shown()" />
+      }
+      @if (left().length) {
+        <section class="flex flex-col gap-2.5">
+          <h2 class="ae-heading">Laissé de côté</h2>
+          <div class="ae-card ae-card--flush gadia-folds">
+            @for (one of left(); track one.action) {
+              <gadia-review-lines
+                [shown]="shown()"
+                [heading]="one.heading"
+                [action]="one.action"
+              />
+            }
+          </div>
+        </section>
+      }
+      <section id="ajouts" tabindex="-1" class="flex flex-col gap-2.5">
+        <h2 class="ae-heading">Ajouts et changements</h2>
+        @if (written().length) {
+          <div class="ae-card ae-card--flush gadia-folds">
+            @for (one of written(); track one.action + one.subject) {
+              <gadia-review-lines
+                [shown]="shown()"
+                [heading]="one.heading"
+                [action]="one.action"
+                [subject]="one.subject"
+              />
+            }
+          </div>
+        } @else {
+          <p class="ae-ui ae-muted">
+            Gadia a déjà toutes les valeurs de ces fichiers.
+          </p>
+        }
+      </section>
+    </div>
+    <aside class="ae-card gadia-apply" aria-labelledby="apply-heading">
+      <h2 id="apply-heading" class="ae-subheading">Avant d’appliquer</h2>
+      <ul class="ae-ui flex flex-col gap-2.5">
+        <li class="flex items-start gap-2">
+          @if (shown().openDoubts; as open) {
+            <ae-icon name="question" weight="fill" class="text-warning" />
+            <strong>{{ open }} cas à décider</strong>
+          } @else {
+            <ae-icon name="check-circle" weight="fill" class="text-success" />
+            <span>Tous les cas sont réglés</span>
+          }
+        </li>
+        @if (counts().link) {
+          <li class="flex items-start gap-2">
+            @if (waiting(); as total) {
+              <ae-icon name="info" class="ae-muted" />
+              <span
+                >{{
+                  counted(
+                    total,
+                    "niveau d’accès non confirmé",
+                    "niveaux d’accès non confirmés"
+                  )
+                }}.
+                {{
+                  total > 1
+                    ? "Ces responsables ne verront"
+                    : "Ce responsable ne verra"
+                }}
+                rien.</span
+              >
+            } @else {
+              <ae-icon name="check-circle" weight="fill" class="text-success" />
+              <span>Tous les niveaux d’accès sont confirmés</span>
+            }
+          </li>
+        }
+        @if (counts().error; as total) {
+          <li class="flex items-start gap-2">
+            <ae-icon name="info" class="ae-muted" />
+            <span>{{
+              counted(
+                total,
+                "ligne en erreur, laissée de côté",
+                "lignes en erreur, laissées de côté"
+              )
+            }}</span>
+          </li>
+        }
+      </ul>
+      @if (asksCode()) {
+        <label class="flex flex-col gap-1">
+          <span class="ae-label">Code de votre établissement</span>
+          <input
+            aeInput
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="8"
+            aria-describedby="code-help"
+            [value]="schoolCode()"
+            (input)="schoolCode.set($any($event.target).value)"
+          />
+          <span id="code-help" class="ae-small ae-muted"
+            >Ces fichiers portent le code {{ shown().schoolCode }}. Si c’est
+            bien le vôtre, recopiez-le. Gadia le demande une seule fois.</span
+          >
+        </label>
+      }
+      @if (problem()) {
+        <ae-banner tone="danger">{{ problem() }}</ae-banner>
+      }
+      <button
+        aeButton
+        variant="primary"
+        aria-describedby="apply-reason"
+        [disabled]="obstacle() !== ''"
+        [loading]="sending()"
+        (click)="apply()"
+      >
+        {{ applyText() }}
+      </button>
+      <p id="apply-reason" role="status" class="ae-small ae-muted">
+        {{ obstacle() || "Tout est appliqué d’un coup, ou rien ne l’est." }}
+      </p>
+      <button aeButton variant="quiet" (click)="returned.emit()">
+        Changer les fichiers
+      </button>
+    </aside>
+  </div>
+}

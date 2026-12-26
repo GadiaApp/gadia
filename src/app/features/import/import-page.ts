@@ -27,13 +27,20 @@ import { SchoolYears } from '@core/school-years';
 import { ImportColumns } from './import-columns';
 import { ImportFiles } from './import-files';
 import { ImportFrame } from './import-frame';
+import { ImportResult } from './import-result';
+import { ImportReview } from './import-review';
 import { Step } from './import-steps';
 import { describeImportFailure, ShownImport } from './import-texts';
 
 const POLL_MS = 2000;
 
+const REVIEW = 4;
+const RESULT = 5;
+
 /** What the person chose to look at again */
-type Part = 'files' | 'columns';
+type Part = 'files' | 'columns' | 'review';
+
+const STEPS: Record<Part, Step> = { files: 2, columns: 3, review: REVIEW };
 
 /**
  * One import, at the step where it is. Its files stay on the server: anybody who has the right
@@ -50,6 +57,8 @@ type Part = 'files' | 'columns';
     ImportColumns,
     ImportFiles,
     ImportFrame,
+    ImportResult,
+    ImportReview,
     RouterLink,
   ],
   templateUrl: './import-page.html',
@@ -78,11 +87,12 @@ export class ImportPage {
   protected readonly step = computed<Step>(() => {
     const shown = this.shown();
     if (!shown) return 2;
-    if (shown.state === 'applying' || shown.state === 'applied') return 5;
-    if (shown.state === 'checking') return 4;
+    if (shown.state === 'applying' || shown.state === 'applied') return RESULT;
+    if (shown.state === 'checking') return REVIEW;
     const part = this.part();
-    if (part) return part === 'files' ? 2 : 3;
-    if (shown.state === 'ready') return 4;
+    if (part) return STEPS[part];
+    if (shown.state === 'ready')
+      return shown.failure === 'APPLY_FAILED' ? RESULT : REVIEW;
     return shown.source === 'csv' && shown.files.length ? 3 : 2;
   });
 
@@ -126,6 +136,23 @@ export class ImportPage {
   /** Somebody who has just added a file can have others to add */
   protected refresh() {
     this.part.set('files');
+    this.load();
+  }
+
+  /** Back to what the files hold, or to what each column means */
+  protected changeFiles() {
+    this.look(this.shown()?.source === 'csv' ? 'columns' : 'files');
+  }
+
+  /** The preview after new answers, without leaving the page */
+  protected renew(shown: ShownImport) {
+    this.part.set(shown.state === 'ready' ? 'review' : null);
+    this.shown.set(shown);
+  }
+
+  /** The import has begun, or its preview is no longer the right one */
+  protected reload() {
+    this.part.set(null);
     this.load();
   }
 
