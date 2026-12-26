@@ -1,0 +1,193 @@
+<gadia-page-layout compact [preparing]="!!year()">
+  @if (year(); as shown) {
+    <gadia-year-strip gadiaStrip home="/annee" [year]="shown" />
+  }
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <ae-breadcrumbs [items]="path()" />
+      <h1 class="ae-pagehead__title">Placer les élèves</h1>
+      <p class="ae-ui ae-muted min-h-[1lh]">
+        @if (year(); as shown) {
+          Choisissez leur classe de la rentrée {{ shown.startsOn.slice(0, 4) }}
+        }
+      </p>
+    </div>
+    <a
+      aeButton
+      routerLink="/annee/preparer"
+      [queryParams]="{ annee: year()?.id }"
+      >Revenir au suivi</a
+    >
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="retry()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (placements() && year()) {
+    @if (shown(); as current) {
+      <div class="flex flex-wrap items-start gap-6">
+        <section
+          class="flex min-w-0 flex-[999_1_min(600px,100%)] flex-col gap-3"
+          aria-label="Élèves à placer"
+        >
+          <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+            <ae-field label="Classe actuelle" class="w-full md:w-[240px]">
+              <select #from aeInput (change)="show(from.value)">
+                @for (one of classes(); track one.id) {
+                  <option [value]="one.id" [selected]="one.id === current.id">
+                    {{ one.name }}, {{ describeLeft(one) }}
+                  </option>
+                }
+              </select>
+            </ae-field>
+            <p class="ae-ui ae-muted pb-3" role="status">
+              {{ counted(current.pupils.length, "élève") }},
+              {{ describeLeft(current) }}
+            </p>
+            @if (current.toPlace && current.toPlace < current.pupils.length) {
+              <button aeButton class="md:ml-auto" (click)="chooseLeft()">
+                {{
+                  current.toPlace > 1
+                    ? "Cocher les " + current.toPlace + " à placer"
+                    : "Cocher l’élève à placer"
+                }}
+              </button>
+            }
+          </div>
+          @if (isLastLevel()) {
+            <ae-banner
+              tone="info"
+              heading="Ces élèves quittent peut-être l’établissement."
+            >
+              Dans ce cas, ne faites rien : ils ne seront dans aucune classe à
+              la rentrée.
+            </ae-banner>
+          }
+          @if (isWide()) {
+            <ae-data-table
+              label="Élèves de {{ current.name }}"
+              selectable
+              maxHeight="540px"
+              [columns]="columns"
+              [rows]="current.pupils"
+              [rowName]="listedName"
+              [selected]="chosenIds()"
+              (selectedChange)="chosenIds.set($event)"
+            >
+              <ng-template aeCell="name" let-pupil>{{
+                listedName(pupil)
+              }}</ng-template>
+              <ng-template aeCell="next" let-pupil>{{
+                pupil.nextClass?.name ?? "À placer"
+              }}</ng-template>
+            </ae-data-table>
+          } @else {
+            <div class="ae-card gadia-tight-card">
+              <ae-checkbox
+                label="Cocher toute la classe"
+                class="flex min-h-[44px] items-center border-b border-border"
+                [value]="chosen().length === current.pupils.length"
+                (valueChange)="chooseAll(!!$event)"
+              />
+              <ul>
+                @for (pupil of current.pupils; track pupil.id) {
+                  <li>
+                    <ae-checkbox
+                      class="flex min-h-[44px] items-center"
+                      [label]="listedName(pupil)"
+                      [hint]="pupil.nextClass?.name ?? 'À placer'"
+                      [value]="chosenIds().includes(pupil.id)"
+                      (valueChange)="toggle(pupil.id, !!$event)"
+                    />
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </section>
+        <aside
+          class="ae-card gadia-target flex-[1_1_300px]"
+          aria-label="Classe de la rentrée"
+        >
+          <h2 class="ae-heading" role="status">
+            {{
+              chosen().length
+                ? counted(chosen().length, "élève coché", "élèves cochés")
+                : "Aucun élève coché"
+            }}
+          </h2>
+          @if (change.problem()) {
+            <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+          }
+          <ae-field label="Leur classe de la rentrée">
+            <select #to aeInput (change)="targetId.set(to.value)">
+              <option value="">Choisir une classe</option>
+              @for (one of targets(); track one.id) {
+                <option [value]="one.id" [selected]="one.id === targetId()">
+                  {{ one.name }}, {{ counted(one.pupils, "élève") }}
+                </option>
+              }
+            </select>
+          </ae-field>
+          @if (target(); as one) {
+            <div class="gadia-headcount" role="status">
+              <p class="ae-ui ae-strong">Effectif de la {{ one.name }}</p>
+              <p class="flex items-baseline gap-3">
+                <span class="ae-heading ae-num">{{ one.pupils }}</span>
+                <span class="ae-small ae-muted">aujourd’hui</span>
+                <ae-icon name="arrow-right" size="sm" class="self-center" />
+                <span class="ae-heading ae-num">{{ effect()!.after }}</span>
+                <span class="ae-small ae-muted">ensuite</span>
+              </p>
+              @if (effect()!.others) {
+                <p class="ae-ui ae-muted">{{ effect()!.others }}</p>
+              }
+              @if (effect()!.isCrowded) {
+                <p class="gadia-warning ae-ui ae-strong">
+                  <ae-icon name="warning" weight="fill" size="sm" />Cette classe
+                  sera plus remplie.
+                </p>
+              }
+            </div>
+          }
+          <button
+            aeButton
+            block
+            variant="primary"
+            [disabled]="!!reason()"
+            [attr.aria-describedby]="reason() ? 'why-not' : null"
+            [loading]="change.sending()"
+            (click)="place()"
+          >
+            {{
+              target() && moving().length
+                ? "Placer " +
+                  counted(moving().length, "élève") +
+                  " en " +
+                  target()!.name
+                : "Placer les élèves"
+            }}
+          </button>
+          @if (reason()) {
+            <p id="why-not" class="ae-ui ae-muted">{{ reason() }}</p>
+          }
+        </aside>
+      </div>
+    } @else {
+      <ae-empty-state icon="student" heading="Aucun élève à placer">
+        Les élèves de l’année en cours s’afficheront ici, classe par classe.
+      </ae-empty-state>
+    }
+  } @else if (years.all() && !year()) {
+    <ae-empty-state icon="calendar-dots" heading="Aucune année à préparer">
+      Créez d’abord l’année suivante.
+      <a aeActions aeButton variant="primary" routerLink="/annee/preparer"
+        >Préparer l’année suivante</a
+      >
+    </ae-empty-state>
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+</gadia-page-layout>

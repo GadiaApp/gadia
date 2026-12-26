@@ -78,6 +78,8 @@ const TEXTS: Record<string, string> = {
     'Un droit prêté ne permet pas ce changement : vous garderiez l’accès à des élèves après le prêt.',
   E_LAST_ENROLMENT:
     'Cet élève n’aurait plus ni classe ni groupe. Inscrivez-le d’abord ailleurs.',
+  E_DEPARTURE_AHEAD:
+    'Le départ de cet élève est prévu. Annulez-le avant de lui donner une classe.',
   E_WRONG_ORIGIN:
     'Gadia est ouvert à une adresse inhabituelle. Utilisez l’adresse donnée par votre établissement.',
 };

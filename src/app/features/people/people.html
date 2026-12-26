@@ -71,6 +71,15 @@
       }
     </select>
   </search>
+  @if (comingYearId()) {
+    <ae-banner tone="info" heading="Comptes jamais activés pour la rentrée">
+      Les élèves placés en {{ comingYear() || "classe" }} et leurs responsables.
+      Les feuilles sortiront rangées par classe de la rentrée.
+      <button aeActions aeButton size="sm" (click)="filter('rentree', null)">
+        Voir tout le monde
+      </button>
+    </ae-banner>
+  }
   @if (problem()) {
     <ae-banner tone="danger">
       {{ problem() }}

@@ -35,6 +35,9 @@ export class CodeSheets {
   private readonly waiting = signal<Person[]>([]);
   private pending = Subscription.EMPTY;
 
+  /** The year whose classes sort the sheets, when it is not the current one */
+  private yearId: string | null = null;
+
   /** By class, then by name, as they are given out */
   readonly sheets = computed(() => [...this.received()].sort(compare));
 
@@ -57,8 +60,9 @@ export class CodeSheets {
   }
 
   /** The page of the sheets asks for the codes, once it is open */
-  prepare(people: Person[]) {
+  prepare(people: Person[], yearId: string | null = null) {
     this.forget();
+    this.yearId = yearId;
     this.waiting.set(people);
   }
 
@@ -70,7 +74,9 @@ export class CodeSheets {
     if (!batch.length) return;
     this.isSending.set(true);
     const personIds = batch.map(({ id }) => id);
-    const call = this.api.call('accounts.issue_codes', { body: { personIds } });
+    const call = this.api.call('accounts.issue_codes', {
+      body: { personIds, ...(this.yearId && { yearId: this.yearId }) },
+    });
     let isDone = false;
     this.pending = this.proof.before(call).subscribe({
       next: (sheets) => {

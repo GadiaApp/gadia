@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AeActions,
   AeBanner,
@@ -79,6 +79,7 @@ const MODELS: { value: PlanModel; label: string }[] = [
     ClosureList,
     LevelList,
     PageLayout,
+    RouterLink,
     TermPlanCard,
     YearForm,
     YearSelect,
@@ -124,6 +125,20 @@ export class SchoolYearPage {
     if (year)
       return `Du ${formatDay(year.startsOn)} au ${formatDay(year.endsOn)}`;
     return this.years.all() ? 'Aucune année n’est encore créée' : '';
+  });
+
+  /** Follows the year that is being prepared, or begins the next one */
+  protected readonly preparation = computed(() => {
+    const year = this.year();
+    if (!year || !this.abilities.can('class.manage')) return null;
+    if (year.state === 'upcoming')
+      return { label: 'Suivre la préparation', yearId: year.id, isMain: true };
+    const isAlone = this.years
+      .all()
+      ?.every(({ state }) => state !== 'upcoming');
+    return year.state === 'current' && isAlone && this.canManage()
+      ? { label: 'Préparer l’année suivante', yearId: null, isMain: false }
+      : null;
   });
 
   /** Null until the first answer */

@@ -1017,3 +1017,79 @@ html:has(.ae-actionbar) {
 .gadia-delete-question:focus {
   outline: none;
 }
+
+.ae-card.gadia-roomy-card {
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+.gadia-note {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  padding: 0.875rem;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-control);
+}
+
+/**
+ * One thing to do before a year starts: how far it is, then where to go.
+ */
+.gadia-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+  padding: 1.125rem 1.25rem;
+}
+.gadia-step + .gadia-step {
+  border-top: var(--stroke-hairline) solid var(--color-border);
+}
+.gadia-step > ae-icon {
+  align-self: flex-start;
+  padding-top: 2px;
+}
+.gadia-step__text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: min(15rem, 70%);
+}
+.gadia-step__action {
+  display: flex;
+  flex: 0 0 13.25rem;
+  justify-content: flex-end;
+}
+.gadia-step__action:empty {
+  display: none;
+}
+@media (max-width: 47.99rem) {
+  .gadia-step__action {
+    flex: 1 1 100%;
+  }
+  .gadia-step__action > * {
+    flex: 1;
+  }
+}
+
+/**
+ * Where the chosen pupils go. It stays in sight next to a long class.
+ */
+.ae-card.gadia-target {
+  gap: var(--space-4);
+  padding: 1.25rem;
+}
+@media (min-width: 64rem) {
+  .ae-card.gadia-target {
+    position: sticky;
+    top: calc(var(--topbar-height) + var(--space-4));
+  }
+}
+.gadia-headcount {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0.875rem;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-control);
+}
