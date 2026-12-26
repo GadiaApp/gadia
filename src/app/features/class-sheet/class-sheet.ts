@@ -161,15 +161,16 @@ export class ClassSheet {
   });
   protected readonly deleting = signal(false);
   protected readonly deletionProblem = signal('');
+
+  /** Title of the shared window. The form of the class has its own window. */
   protected readonly heading = computed(() => {
     const name = this.sheet()?.name ?? '';
-    const isClass = this.sheet()?.kind === 'class';
     const headings: Record<Task, string> = {
       change: 'Changer de classe',
       join: 'Ajouter à un groupe',
       leave: 'Retirer du groupe',
       enrol: `Inscrire des élèves en ${name}`,
-      edit: isClass ? 'Modifier la classe' : 'Modifier le groupe',
+      edit: '',
       delete: `Supprimer ${name}`,
     };
     const task = this.task();

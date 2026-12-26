@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
+  input,
   model,
   signal,
 } from '@angular/core';
@@ -9,26 +10,29 @@ import { AeAvatar, AeButton, AeIconButton } from '@gadia/aether-ui';
 import { map } from 'rxjs';
 
 import { ApiClient } from '@core/api-client';
-import { describeFound, FoundTeacher } from '@shared/course-texts';
-import { injectFocus } from '@shared/focus';
-import { NameSearch } from '@shared/name-search';
-import { nameOf } from '@shared/person-name';
+
+import { describeFound, FoundTeacher } from './course-texts';
+import { injectFocus } from './focus';
+import { NameSearch } from './name-search';
+import { nameOf } from './person-name';
+
+/** Somebody who is already chosen: only the name counts */
+export type ChosenTeacher = Pick<FoundTeacher, 'id' | 'firstName' | 'lastName'>;
 
 /**
- * Who can teach a subject. They are offered first when a class needs a teacher; being here
- * shows them no pupil.
+ * Chooses several teachers by their names, inside a window. Nothing is sent: the form that
+ * holds it saves the list.
  */
 @Component({
   selector: 'gadia-teacher-choice',
   imports: [AeAvatar, AeButton, AeIconButton, NameSearch],
   template: `
-    <h3 class="ae-subheading">Professeurs</h3>
-    <p class="ae-small ae-muted">
-      Cette liste aide à choisir. Elle ne donne accès à aucun élève : seul un
-      enseignement le fait.
-    </p>
+    <h3 class="ae-subheading">{{ heading() }}</h3>
+    @if (help()) {
+      <p class="ae-small ae-muted">{{ help() }}</p>
+    }
     @if (chosen().length) {
-      <ul class="gadia-picks" aria-label="Professeurs de la matière">
+      <ul class="gadia-picks" [attr.aria-label]="heading()">
         @for (person of chosen(); track person.id) {
           <li>
             <ae-avatar decorative [name]="nameOf(person)" />
@@ -44,12 +48,12 @@ import { nameOf } from '@shared/person-name';
         }
       </ul>
     } @else {
-      <p class="ae-ui ae-muted">Aucun professeur pour l’instant.</p>
+      <p class="ae-ui ae-muted">{{ empty() }}</p>
     }
     @if (isSearching()) {
       <div class="gadia-member gadia-member--search">
         <gadia-name-search
-          label="Ajouter un professeur"
+          [label]="action()"
           [ask]="find"
           [describe]="describeFound"
           (picked)="add($event)"
@@ -74,7 +78,7 @@ import { nameOf } from '@shared/person-name';
         class="self-start"
         (click)="open()"
       >
-        Ajouter un professeur
+        {{ action() }}
       </button>
     }
   `,
@@ -85,7 +89,14 @@ export class TeacherChoice {
   private readonly api = inject(ApiClient);
   private readonly focus = injectFocus();
 
-  readonly chosen = model.required<FoundTeacher[]>();
+  readonly heading = input('Professeurs');
+  readonly help = input('');
+  readonly empty = input('Aucun professeur pour l’instant.');
+  readonly action = input('Ajouter un professeur');
+
+  /** Leaves out those who do not work here yet */
+  readonly staffOnly = input(false);
+  readonly chosen = model.required<ChosenTeacher[]>();
   protected readonly isSearching = signal(false);
   protected readonly nameOf = nameOf;
   protected readonly describeFound = describeFound;
@@ -94,7 +105,13 @@ export class TeacherChoice {
     const known = new Set(this.chosen().map(({ id }) => id));
     return this.api
       .call('teachers.index', { query: { search } })
-      .pipe(map((people) => people.filter(({ id }) => !known.has(id))));
+      .pipe(
+        map((people) =>
+          people.filter(
+            ({ id, isNew }) => !known.has(id) && !(this.staffOnly() && isNew),
+          ),
+        ),
+      );
   };
 
   protected open() {
@@ -107,7 +124,7 @@ export class TeacherChoice {
     this.focus('h3');
   }
 
-  protected add(person: FoundTeacher) {
+  protected add(person: ChosenTeacher) {
     this.chosen.update((people) => [...people, person]);
     this.close();
   }

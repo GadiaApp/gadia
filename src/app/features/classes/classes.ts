@@ -43,7 +43,7 @@ import { YearStrip } from '@shared/year-strip';
 
 import { Done } from '../class-forms/enrolment-texts';
 import { CoursePanel } from '../course-panel/course-panel';
-import { GroupForm } from '../class-forms/group-form';
+import { GroupForm, SavedGroup } from '../class-forms/group-form';
 import { byFormerClass, FormerClass } from '@features/class-forms/former-class';
 import { JoinGroup } from '../class-forms/join-group';
 import {
@@ -198,6 +198,9 @@ export class Classes {
     );
   });
   protected readonly creating = signal(false);
+  protected readonly names = computed(
+    () => this.overview()?.groups.map(({ name }) => name) ?? [],
+  );
   protected readonly edited = signal<Course | null>(null);
   protected readonly placed = signal<Response<'enrolments.unplaced'>>([]);
 
@@ -225,8 +228,9 @@ export class Classes {
     else this.years.load();
   }
 
-  protected openGroup(id: string) {
+  protected openGroup({ id, text }: SavedGroup) {
     this.creating.set(false);
+    this.toaster.show(text, { tone: 'success' });
     this.router.navigate(['/classes', id]);
   }
 

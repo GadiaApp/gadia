@@ -678,11 +678,10 @@ describe('Classes', () => {
       await open();
       await fill();
       await app.click('Créer une classe ou un groupe');
-      await inWindow('Créer');
       expect(windowText()).toContain('Donnez un nom.');
       app.type('Nom', '2de H');
-      await choose('Niveau de la classe', 'l2');
-      await inWindow('Créer');
+      await choose('Niveau, facultatif', 'l2');
+      await inWindow('Créer la classe');
       const body = await accept('/api/years/now/groups', { id: 'g2' });
       expect(body).toEqual({ name: '2de H', kind: 'class', levelId: 'l2' });
       expect(address()).toBe('/classes/g2');
@@ -694,10 +693,16 @@ describe('Classes', () => {
       await open();
       await fill();
       await app.click('Créer une classe ou un groupe');
-      app.type('Nom', '2de A');
-      await inWindow('Créer');
+      app.type('Nom', '2DE a');
+      await app.settle();
+      expect(windowText()).toContain('« 2DE a » existe déjà en 2020–2990.');
+      await inWindow('Créer la classe');
+      app.http.expectNone('/api/years/now/groups');
+      app.type('Nom', '2de Z');
+      await app.settle();
+      await inWindow('Créer la classe');
       await app.refuse('/api/years/now/groups', 409, 'E_NAME_TAKEN');
-      expect(windowText()).toContain('Ce nom est déjà pris.');
+      expect(windowText()).toContain('« 2de Z » existe déjà en 2020–2990.');
     });
 
     it('changes the name, and only what changed', async () => {
@@ -716,6 +721,7 @@ describe('Classes', () => {
       await openSheet();
       await app.click('Modifier');
       await app.answer('/api/levels', LEVELS);
+      await inWindow('Ajouter un professeur principal');
       const typed = app.element.querySelector<HTMLInputElement>(
         'dialog[open] input[role="searchbox"]',
       )!;
@@ -733,7 +739,7 @@ describe('Classes', () => {
       });
       await app.settle();
       expect(windowText()).not.toContain('Faure Hélène');
-      await inWindow('Rey Enzo EPS');
+      await inWindow('Rey Enzo Enseigne EPS');
       app.button('Retirer Claire Martin').click();
       await app.settle();
       await inWindow('Enregistrer');

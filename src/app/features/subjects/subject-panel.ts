@@ -37,7 +37,7 @@ import { describeFailure } from '@core/error-messages';
 import { SchoolYear, yearName } from '@core/school-years';
 import { DeleteQuestion } from '@features/school-year/delete-question';
 import { injectChange } from '@shared/change';
-import { Course, FoundTeacher } from '@shared/course-texts';
+import { Course } from '@shared/course-texts';
 import { injectFocus } from '@shared/focus';
 import {
   durationsOf,
@@ -45,12 +45,12 @@ import {
   LevelOf,
   mapLevels,
 } from '@shared/level-durations';
+import { ChosenTeacher, TeacherChoice } from '@shared/teacher-choice';
 import { counted } from '@shared/texts';
 
 import { ColourChoice } from './colour-choice';
 import { changedLevels, DurationChoice, NewDurations } from './duration-choice';
 import { findTwin, freeColour, Subject, SubjectTeacher } from './subject-list';
-import { TeacherChoice } from './teacher-choice';
 
 /** What the page does once a subject is saved. Without an id, it no longer exists. */
 export interface SavedSubject {
@@ -131,7 +131,7 @@ export class SubjectPanel {
       ({ subjectIds }) => !!id && subjectIds.includes(id),
     );
   });
-  protected readonly chosenTeachers = linkedSignal<FoundTeacher[]>(() =>
+  protected readonly chosenTeachers = linkedSignal<ChosenTeacher[]>(() =>
     this.knownTeachers(),
   );
   protected readonly newDurations = linkedSignal<Subject | null, NewDurations>({

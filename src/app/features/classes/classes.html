@@ -363,16 +363,15 @@
     <ae-skeleton-rows [rows]="8" />
   }
 </gadia-page-layout>
-<ae-modal heading="Créer une classe ou un groupe" [(open)]="creating">
-  @if (creating()) {
-    <gadia-group-form
-      [yearId]="year()!.id"
-      [levels]="levels()"
-      (saved)="openGroup($event)"
-      (closed)="creating.set(false)"
-    />
-  }
-</ae-modal>
+@if (creating()) {
+  <gadia-group-form
+    [year]="year()!"
+    [levels]="levels()"
+    [names]="names()"
+    (saved)="openGroup($event)"
+    (closed)="creating.set(false)"
+  />
+}
 <ae-modal
   heading="Choisir une classe"
   [open]="placed().length > 0"
