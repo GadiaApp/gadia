@@ -36,6 +36,8 @@ const TEXTS: Record<string, string> = {
   E_LINK_SELF: 'Un élève ne peut pas être son propre responsable.',
   E_LINK_DATES: 'Cette date est déjà passée.',
   E_BIRTH_DATE: 'Seul un élève a une date de naissance.',
+  E_NATIONAL_NUMBER_TAKEN:
+    'Un autre élève a déjà cet INE. Vérifiez le numéro, ou cherchez une fiche en double.',
   E_PERSON_CHOICE: 'Choisissez une personne, ou créez-en une nouvelle.',
   E_ROLE_LEVELS: 'Seule la vie scolaire peut être limitée à des niveaux.',
   E_RIGHT_NOT_OWNED:
@@ -88,6 +90,9 @@ const FIELD_NAMES: Record<string, string> = {
   lastName: 'nom de famille',
   usageName: 'nom d’usage',
   birthDate: 'date de naissance',
+  nationalNumber: 'INE, 10 chiffres ou lettres puis une lettre',
+  birthPlace: 'lieu de naissance',
+  staffNumber: 'NUMEN, 13 chiffres ou lettres',
   contactEmail: 'adresse e-mail',
   phone: 'téléphone',
   postalAddress: 'adresse postale',

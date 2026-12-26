@@ -139,6 +139,7 @@ const PARTS: Record<Action, string> = {
   'pupil.enrol': 'les inscriptions',
   'class.manage': 'les classes et les enseignements',
   'structure.view': 'l’année, les matières ou les salles',
+  'import.run': 'les imports',
   'structure.manage': 'l’année, les matières ou les salles',
 };
 
@@ -155,6 +156,7 @@ function describeTarget(access: Access) {
     access;
   const part = PARTS[action];
   if (targetKind === 'alerts') return 'les alertes de l’accueil';
+  if (targetKind === 'import') return 'un import de fichiers';
   if (targetKind === 'list') return LISTS[action] ?? 'une liste';
   if (targetKind === 'course')
     return targetCourse

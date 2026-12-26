@@ -31,12 +31,20 @@ type Person = Response<'people.show'>;
 type PersonRecord = NonNullable<Person['record']>;
 
 const NAMES = ['firstName', 'lastName'] as const;
+const NUMBERS = ['nationalNumber', 'staffNumber'];
+
+/** Official numbers are often copied with spaces, or in small letters */
+const cleanText = (key: string, value: string) =>
+  NUMBERS.includes(key) ? value.replace(/\s/g, '').toUpperCase() : value.trim();
 
 const valuesOf = (record: PersonRecord) => ({
   firstName: record.firstName,
   lastName: record.lastName,
   usageName: record.usageName ?? '',
   birthDate: record.birthDate ?? '',
+  nationalNumber: record.nationalNumber ?? '',
+  birthPlace: record.birthPlace ?? '',
+  staffNumber: record.staffNumber ?? '',
   contactEmail: record.contactEmail ?? '',
   phone: record.phone ?? '',
   postalAddress: record.postalAddress ?? '',
@@ -76,6 +84,9 @@ export class RecordForm {
     lastName: '',
     usageName: '',
     birthDate: '',
+    nationalNumber: '',
+    birthPlace: '',
+    staffNumber: '',
     contactEmail: '',
     phone: '',
     postalAddress: '',
@@ -89,6 +100,10 @@ export class RecordForm {
     if (record === null) return 'people.update' as const;
     return staffRecord === null ? ('people.update_staff' as const) : null;
   });
+  /** The API only opens this route to administrators, who alone read the NUMEN */
+  protected readonly isStaffRecord = computed(
+    () => this.route() === 'people.update_staff',
+  );
   protected readonly block = computed(() =>
     this.route() ? null : describeBlock(this.person().blocked.record),
   );
@@ -162,7 +177,7 @@ export class RecordForm {
     const changes = Object.entries(this.form.getRawValue())
       .map(([key, value]) => [
         key,
-        typeof value === 'string' ? value.trim() : value,
+        typeof value === 'string' ? cleanText(key, value) : value,
       ])
       .filter(([key, value]) => value !== origin[key as keyof Values])
       .map(([key, value]) => [key, value === '' ? null : value]);

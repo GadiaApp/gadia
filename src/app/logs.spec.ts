@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 
+import { Access, describeAccess } from '@features/logs/log-sentences';
+
 import { PAUL, TestApp } from './testing';
 
 const SESSION = '/api/auth/session';
@@ -37,6 +39,23 @@ const access = (id: string, more: object = {}) => ({
   isChange: false,
   createdAt: '2026-12-24T10:00:00.000Z',
   ...more,
+});
+
+describe('Log sentences', () => {
+  it('names the imports', () => {
+    const line = (more: object) =>
+      describeAccess(
+        access('1', {
+          action: 'import.run',
+          targetKind: 'import',
+          targetPerson: null,
+          ...more,
+        }) as Access,
+      );
+    expect(line({ isChange: true })).toBe(
+      'Léa Martin a modifié un import de fichiers',
+    );
+  });
 });
 
 describe('Logs', () => {

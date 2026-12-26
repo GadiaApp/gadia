@@ -43,6 +43,46 @@
         <ae-field label="Date de naissance">
           <input aeInput type="date" formControlName="birthDate" />
         </ae-field>
+        <ae-field
+          label="Lieu de naissance"
+          help="La commune, ou le pays pour une naissance à l’étranger."
+        >
+          <input
+            aeInput
+            type="text"
+            autocomplete="off"
+            maxlength="100"
+            formControlName="birthPlace"
+          />
+        </ae-field>
+        <ae-field
+          label="INE"
+          help="Identifiant national de l’élève, 11 caractères."
+        >
+          <input
+            aeInput
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            formControlName="nationalNumber"
+          />
+        </ae-field>
+      }
+      @if (isStaffRecord()) {
+        <ae-field
+          label="NUMEN"
+          help="13 caractères. Seuls les administrateurs le voient."
+        >
+          <input
+            aeInput
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            formControlName="staffNumber"
+          />
+        </ae-field>
       }
       <ae-field label="Adresse e-mail">
         <input
