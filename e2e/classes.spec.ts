@@ -191,51 +191,6 @@ test('creates a course, gives it to somebody, then deletes it', async ({
   await expect(page.getByText('L’enseignement est supprimé.')).toBeVisible();
 });
 
-test('creates a subject, changes it, then deletes it', async ({
-  page,
-  request,
-}, { project }) => {
-  const name = `Théâtre ${project.name}`;
-  await page.goto('/enseignements');
-  await signIn(page, await activeLogin(request, 'jade.brun'));
-  await setUpSecondStep(page);
-  const panel = page.getByRole('dialog');
-  await page.getByRole('button', { name: 'Créer une matière' }).click();
-  await panel.getByLabel('Nom de la matière').fill(name);
-  await panel.getByRole('radio', { name: 'Magenta' }).check();
-  await checkScreen(page);
-  await panel.getByRole('button', { name: 'Créer', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-  await expect(page.getByText('Aucune classe').first()).toBeVisible();
-  await expect(page.getByText('Personne pour le moment.')).toBeVisible();
-  await page.getByRole('button', { name: 'Choisir les professeurs' }).click();
-  await panel.getByRole('searchbox').fill('hoarau');
-  await panel.getByRole('button', { name: /^Hoarau Adèle Enseigne/ }).click();
-  await checkScreen(page);
-  await panel.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByText('Adèle Hoarau')).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Ajouter une classe ou un groupe' })
-    .click();
-  await panel.getByRole('button', { name: 'Ajouter un professeur' }).click();
-  await panel.getByRole('button', { name: /^Hoarau Adèle/ }).click();
-  await expect(panel.getByText('Titulaire, toute l’année')).toBeVisible();
-  await panel.getByRole('button', { name: 'Annuler' }).click();
-  await page.getByRole('button', { name: 'Modifier la matière' }).click();
-  await expect(panel.getByRole('radio', { name: 'Magenta' })).toBeChecked();
-  await panel.getByLabel('Abréviation').fill('THE');
-  await panel.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(panel).toBeHidden();
-  await page.getByRole('button', { name: 'Modifier la matière' }).click();
-  await expect(panel.getByLabel('Abréviation')).toHaveValue('THE');
-  await panel.getByRole('button', { name: 'Supprimer' }).click();
-  await panel.getByRole('button', { name: 'Supprimer cette matière' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Enseignements',
-  );
-  await expect(page.getByRole('link', { name })).toHaveCount(0);
-});
-
 test('enrols a whole class for the year to come', async ({
   page,
   request,

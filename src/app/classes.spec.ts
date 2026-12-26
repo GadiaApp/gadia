@@ -1037,6 +1037,7 @@ describe('Classes', () => {
           ...SUBJECTS,
         ]);
         await app.answer('/api/years/now/courses', YEAR_COURSES);
+        await app.answer('/api/subject-teachers', []);
       };
 
       it('shows each subject once, with its classes and its teachers', async () => {
@@ -1121,6 +1122,7 @@ describe('Classes', () => {
         });
         await app.answer('/api/subjects', SUBJECTS);
         await app.answer('/api/years/now/courses', YEAR_COURSES);
+        await app.answer('/api/subject-teachers', []);
         expect(app.text()).toContain('2 enseignements ont changé.');
       });
 
@@ -1144,93 +1146,36 @@ describe('Classes', () => {
         expect(cell('Physique-chimie, Seconde')).toBeNull();
       });
 
-      const writeField = async (label: string, value: string) => {
-        const field = app.field(label);
-        field.value = value;
-        field.dispatchEvent(new Event('input'));
-        await app.settle();
-      };
-
-      it('creates a subject with its name only, then opens it', async () => {
-        await openPage();
-        await app.click('Créer une matière');
-        await inWindow('Créer');
-        expect(windowText()).toContain('Donnez un nom.');
-        await writeField('Nom de la matière', ' Latin ancien ');
-        await inWindow('Créer');
-        expect(await accept('/api/subjects', { id: 's-new' })).toEqual({
-          name: 'Latin ancien',
-        });
-        await app.answer('/api/subjects', [
-          ...SUBJECTS,
-          {
-            id: 's-new',
-            name: 'Latin ancien',
-            shortName: 'Latin ancien',
-            colour: 3,
-            code: null,
-            isActive: true,
-          },
-        ]);
-        await app.answer('/api/years/now/courses', YEAR_COURSES);
-        expect(address()).toBe('/enseignements?matiere=s-new');
-        expect(app.title()).toBe('Latin ancien');
-      });
-
-      it('changes only what is different in a subject', async () => {
+      it('changes the subject that is open, then stays on it', async () => {
         await openPage('/enseignements?matiere=s-en');
         await app.click('Modifier la matière');
-        expect(app.field('Nom de la matière').value).toBe('Anglais');
-        await writeField('Abréviation', 'ANG');
-        app.element
-          .querySelector<HTMLElement>('dialog[open] input[value="3"]')!
-          .click();
-        await app.settle();
+        await app.answer('/api/levels', LEVELS);
+        await listGroups();
+        app.type('Nom court', 'ANG');
         await inWindow('Enregistrer');
         expect(await accept('/api/subjects/s-en')).toEqual({
           shortName: 'ANG',
-          colour: 3,
         });
         await app.answer('/api/subjects', SUBJECTS);
         await app.answer('/api/years/now/courses', YEAR_COURSES);
+        await app.answer('/api/subject-teachers', []);
+        expect(address()).toBe('/enseignements?matiere=s-en');
+        expect(app.text()).toContain('Anglais est enregistrée.');
       });
 
-      it('shows the new values in a window opened before they arrive', async () => {
-        await openPage('/enseignements?matiere=s-en');
-        await app.click('Modifier la matière');
-        await writeField('Abréviation', 'ANG');
-        await inWindow('Enregistrer');
-        await accept('/api/subjects/s-en');
-        await app.click('Modifier la matière');
-        await writeField('Nom de la matière', 'Anglais renforcé');
-        await app.answer('/api/subjects', [
-          { ...ENGLISH, shortName: 'ANG', code: null, isActive: true },
-          ...SUBJECTS,
-        ]);
-        await app.answer('/api/years/now/courses', YEAR_COURSES);
-        expect(app.field('Abréviation').value).toBe('ANG');
-        expect(app.field('Nom de la matière').value).toBe('Anglais renforcé');
-        await inWindow('Enregistrer');
-        expect(await accept('/api/subjects/s-en')).toEqual({
-          name: 'Anglais renforcé',
+      it('leaves the name of the subjects to those who manage the structure', async () => {
+        await signIn({
+          ...JADE,
+          actions: JADE.actions.filter((one) => one !== 'structure.manage'),
         });
+        await go('/enseignements?matiere=s-c3');
         await app.answer('/api/subjects', SUBJECTS);
         await app.answer('/api/years/now/courses', YEAR_COURSES);
-      });
-
-      it('deletes a subject once it is confirmed', async () => {
-        await openPage('/enseignements?matiere=s-c3');
+        await app.answer('/api/subject-teachers', []);
         await app.click('Modifier la matière');
-        await inWindow('Supprimer');
-        app.http.expectNone('/api/subjects/s-c3');
-        await inWindow('Supprimer cette matière');
-        await app.refuse('/api/subjects/s-c3', 409, 'E_IN_USE');
-        expect(windowText()).toContain('s’en servent encore');
-        await inWindow('Supprimer cette matière');
-        await accept('/api/subjects/s-c3');
-        await app.answer('/api/subjects', SUBJECTS);
-        await app.answer('/api/years/now/courses', YEAR_COURSES);
-        expect(address()).toBe('/enseignements');
+        expect(windowText()).toContain('Aucun professeur pour l’instant.');
+        expect(windowText()).not.toContain('Nom court');
+        expect(windowText()).not.toContain('Mettre hors service');
       });
 
       it('finds again a subject that is no longer in use', async () => {
@@ -1241,41 +1186,6 @@ describe('Classes', () => {
         await app.click('Latin');
         expect(app.title()).toBe('Latin');
         expect(app.text()).toContain('n’est plus proposée');
-      });
-
-      it('leaves the subjects to those who manage the structure', async () => {
-        await signIn({
-          ...JADE,
-          actions: JADE.actions.filter((one) => one !== 'structure.manage'),
-        });
-        await go('/enseignements?matiere=s-c3');
-        await app.answer('/api/subjects', SUBJECTS);
-        await app.answer('/api/years/now/courses', YEAR_COURSES);
-        expect(() => app.button('Modifier la matière')).toThrow();
-        await go('/enseignements');
-        expect(() => app.button('Créer une matière')).toThrow();
-      });
-
-      it('chooses the teachers of a subject', async () => {
-        await openPage('/enseignements?matiere=s-en');
-        const url = '/api/subjects/s-en/teachers';
-        const row = { subjects: [], isNew: false, origin: null };
-        await app.answer(url, [{ ...FAURE, ...row }]);
-        expect(app.text()).toContain('Professeurs de la matière');
-        expect(app.text()).toContain('Hélène Faure');
-        await app.click('Choisir les professeurs');
-        expect(windowText()).toContain('ne donne accès à aucun élève');
-        await pick(
-          'rey',
-          [{ ...ENZO, ...row }],
-          'Rey Enzo N’enseigne pas encore cette année',
-        );
-        app.button('Retirer Hélène Faure').click();
-        await app.settle();
-        await inWindow('Enregistrer');
-        expect(await accept(url)).toEqual({ teacherIds: ['p3'] });
-        await app.answer(url, [{ ...ENZO, ...row }]);
-        expect(app.text()).toContain('Enzo Rey');
       });
 
       it('goes back to the subjects when the address names none of them', async () => {

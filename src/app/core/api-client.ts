@@ -40,6 +40,7 @@ const ROUTES = {
   'password_reset.reset': ['POST', '/api/auth/password/reset'],
   'activation.check': ['POST', '/api/auth/activation/check'],
   'activation.activate': ['POST', '/api/auth/activation'],
+  'subject_teachers.index': ['GET', '/api/subject-teachers'],
   'subject_teachers.show': ['GET', '/api/subjects/:id/teachers'],
   'subject_teachers.update': ['PUT', '/api/subjects/:id/teachers'],
   'subjects.index': ['GET', '/api/subjects'],

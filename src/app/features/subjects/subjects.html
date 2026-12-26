@@ -1,0 +1,217 @@
+<gadia-page-layout compact>
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Matières</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
+    </div>
+    @if (known()?.subjects?.length && isWide()) {
+      <button
+        aeButton
+        variant="primary"
+        icon="plus"
+        (click)="editing.set({ subject: null })"
+      >
+        Créer une matière
+      </button>
+    }
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="retry()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (known(); as school) {
+    @if (!school.subjects.length) {
+      <div class="ae-card">
+        <ae-empty-state icon="bookmarks-simple" heading="Aucune matière">
+          @if (canImport()) {
+            Créez-les une par une, ou importez-les avec les classes et les
+            professeurs. Un import depuis STS-Web les apporte toutes.
+          } @else {
+            Créez-les une par une.
+          }
+          <ng-container aeActions>
+            @if (canImport()) {
+              <a
+                aeButton
+                variant="primary"
+                icon="upload-simple"
+                routerLink="/classes/importer"
+                >Importer</a
+              >
+            }
+            <button
+              aeButton
+              [variant]="canImport() ? 'secondary' : 'primary'"
+              (click)="editing.set({ subject: null })"
+            >
+              Créer une matière
+            </button>
+          </ng-container>
+        </ae-empty-state>
+      </div>
+    } @else {
+      @if (gaps().length) {
+        <section class="gadia-gaps" aria-label="Ce qui manque">
+          <strong class="ae-ui">À compléter</strong>
+          @for (row of gaps(); track row.id) {
+            <button
+              aeButton
+              size="sm"
+              icon="warning"
+              (click)="editing.set({ subject: row.subject })"
+            >
+              {{ row.name }} : aucun professeur
+            </button>
+          }
+        </section>
+      }
+      <search class="flex flex-wrap gap-2.5">
+        <ae-search-field
+          class="min-w-0 flex-[1_1_260px]"
+          label="Chercher une matière ou un professeur"
+          [placeholder]="
+            canTeach()
+              ? 'Chercher une matière, un professeur'
+              : 'Chercher une matière'
+          "
+          [value]="search()"
+          (valueChange)="search.set($event ?? '')"
+        />
+        <select
+          #stateField
+          aeInput
+          class="gadia-filter"
+          aria-label="État"
+          (change)="state.set(stateField.value)"
+        >
+          <option value="" [selected]="!state()">Tous les états</option>
+          <option value="active" [selected]="state() === 'active'">
+            En service
+          </option>
+          <option value="closed" [selected]="state() === 'closed'">
+            Hors service
+          </option>
+        </select>
+      </search>
+      @if (!shown().length) {
+        <div class="ae-card">
+          <ae-empty-state
+            icon="magnifying-glass"
+            heading="Aucune matière trouvée"
+          >
+            Vérifiez l’orthographe, ou effacez les filtres.
+            <button aeActions aeButton (click)="showAll()">
+              Effacer la recherche et les filtres
+            </button>
+          </ae-empty-state>
+        </div>
+      } @else if (isWide()) {
+        <ae-data-table label="Matières" [columns]="columns()" [rows]="shown()">
+          <ng-template aeCell="name" let-row>
+            <span
+              [class]="
+                'flex items-center gap-2.5 subject-' + row.subject.colour
+              "
+            >
+              <span class="gadia-subject-chip" aria-hidden="true"></span>
+              <strong>{{ row.name }}</strong>
+            </span>
+          </ng-template>
+          <ng-template aeCell="shortName" let-row>{{
+            row.subject.shortName
+          }}</ng-template>
+          <ng-template aeCell="teachers" let-row>
+            @if (row.isAlone) {
+              <span class="gadia-warning"><ae-icon name="warning" />Aucun</span>
+            } @else {
+              {{ shorten(row.teachers) }}
+            }
+          </ng-template>
+          <ng-template aeCell="state" let-row>
+            @if (row.subject.isActive) {
+              <ae-badge tone="success" icon="check-circle">En service</ae-badge>
+            } @else {
+              <ae-badge icon="archive">Hors service</ae-badge>
+            }
+          </ng-template>
+          <ng-template aeCell="action" let-row>
+            <button
+              aeButton
+              variant="quiet"
+              size="sm"
+              [attr.aria-label]="'Modifier ' + row.name"
+              (click)="editing.set({ subject: row.subject })"
+            >
+              Modifier
+            </button>
+          </ng-template>
+        </ae-data-table>
+      } @else {
+        <ul class="ae-card ae-card--flush gap-0" aria-label="Matières">
+          @for (row of shown(); track row.id) {
+            <li class="border-b border-border last:border-b-0">
+              <button
+                [class]="'gadia-room subject-' + row.subject.colour"
+                (click)="editing.set({ subject: row.subject })"
+              >
+                <span class="gadia-subject-chip" aria-hidden="true"></span>
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="ae-body ae-strong">{{ row.name }}</span>
+                  <span class="ae-small ae-muted">{{
+                    row.subject.shortName +
+                    (canTeach()
+                      ? ", " + counted(row.count, "enseignement")
+                      : "")
+                  }}</span>
+                  @if (row.isAlone) {
+                    <span class="gadia-warning ae-small"
+                      ><ae-icon name="warning" size="sm" />Aucun
+                      professeur</span
+                    >
+                  } @else if (row.teachers.length) {
+                    <span class="ae-small ae-muted">{{
+                      shorten(row.teachers)
+                    }}</span>
+                  }
+                </span>
+                @if (!row.subject.isActive) {
+                  <ae-badge icon="archive">Hors service</ae-badge>
+                }
+                <ae-icon name="caret-right" size="sm" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (!isWide()) {
+        <div class="ae-actionbar">
+          <button
+            aeButton
+            variant="primary"
+            icon="plus"
+            class="w-full"
+            (click)="editing.set({ subject: null })"
+          >
+            Créer une matière
+          </button>
+        </div>
+      }
+    }
+    @if (editing(); as task) {
+      <gadia-subject-panel
+        [subject]="task.subject"
+        [subjects]="school.subjects"
+        [courses]="school.courses"
+        [teachers]="school.teachers"
+        [year]="year()"
+        (opened)="editing.set({ subject: $event })"
+        (saved)="finish($event)"
+        (closed)="editing.set(null)"
+      />
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+</gadia-page-layout>
