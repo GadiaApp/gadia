@@ -19,11 +19,17 @@ import {
 } from '@gadia/aether-ui';
 import { forkJoin } from 'rxjs';
 
-import { ApiClient, ApiFailure, Response } from '@core/api-client';
+import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { Course } from '@shared/course-texts';
 import { readHours, writeHours } from '@shared/hours';
+import {
+  durationsOf,
+  Level,
+  LevelOf,
+  mapLevels,
+} from '@shared/level-durations';
 import { counted } from '@shared/texts';
 
 interface Subject {
@@ -36,6 +42,7 @@ interface Cell {
   key: string;
   subjectId: string;
   levelId: string;
+  level: string;
   label: string;
 
   /** The duration that all the classes of the level share, or empty */
@@ -127,8 +134,8 @@ export class LevelHours {
   protected readonly problem = signal('');
   protected readonly sending = signal(false);
   private readonly structure = signal<{
-    levels: Response<'levels.index'>;
-    levelOf: Map<string, string | undefined>;
+    levels: Level[];
+    levelOf: LevelOf;
   } | null>(null);
 
   /** What the person has typed, by cell */
@@ -142,26 +149,17 @@ export class LevelHours {
       .map((subject) => ({
         id: subject.id,
         name: subject.name,
-        cells: levels.flatMap((level) => {
-          const durations = subject.courses
-            .filter(
-              ({ groups }) =>
-                groups.length > 0 &&
-                groups.every(({ id }) => levelOf.get(id) === level.id),
-            )
-            .map(({ weeklyMinutes }) => weeklyMinutes);
-          if (!durations.length) return [];
-          const isMixed = new Set(durations).size > 1;
-          const cell: Cell = {
+        cells: durationsOf(subject.courses, levels, levelOf).map(
+          ({ level, minutes, isMixed }): Cell => ({
             key: `${subject.id} ${level.id}`,
             subjectId: subject.id,
             levelId: level.id,
+            level: level.name,
             label: `${subject.name}, ${level.name}`,
-            hours: isMixed ? '' : writeHours(durations[0]),
+            hours: writeHours(minutes),
             isMixed,
-          };
-          return [{ ...cell, level: level.name }];
-        }),
+          }),
+        ),
       }))
       .filter(({ cells }) => cells.length);
   });
@@ -179,12 +177,7 @@ export class LevelHours {
       overview: this.api.call('groups.overview', { params: { id } }),
     }).subscribe({
       next: ({ levels, overview }) =>
-        this.structure.set({
-          levels,
-          levelOf: new Map(
-            overview.groups.map((group) => [group.id, group.level?.id]),
-          ),
-        }),
+        this.structure.set({ levels, levelOf: mapLevels(overview) }),
       error: (failure: ApiFailure) =>
         this.problem.set(describeFailure(failure)),
     });

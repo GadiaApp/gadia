@@ -1,0 +1,185 @@
+<ae-modal
+  class="gadia-panel"
+  [heading]="subject()?.name ?? 'Créer une matière'"
+  [description]="subtitle()"
+  [open]="true"
+  (openChange)="$event || closed.emit()"
+>
+  <form
+    id="subject"
+    class="flex flex-col gap-4"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+  >
+    @if (change.problem()) {
+      <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+    }
+    @if (canDescribe()) {
+      <div class="flex flex-col gap-1">
+        <ae-field
+          label="Nom"
+          [error]="twin() ? '« ' + twin()!.name + ' » existe déjà.' : ''"
+        >
+          <input
+            #nameField
+            aeInput
+            maxlength="100"
+            autocomplete="off"
+            [value]="name()"
+            (input)="name.set(nameField.value)"
+          />
+        </ae-field>
+        @if (twin(); as other) {
+          <button
+            type="button"
+            class="ae-link ae-small ae-strong min-h-[24px] self-start"
+            (click)="opened.emit(other)"
+          >
+            Ouvrir cette matière
+          </button>
+        }
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <ae-field
+          class="flex-[1_1_180px]"
+          label="Nom court"
+          [help]="
+            shortName()
+              ? counted(shortName().length, 'caractère') + ' sur 20'
+              : 'Sans lui, Gadia reprend le début du nom'
+          "
+        >
+          <input
+            #shortField
+            aeInput
+            maxlength="20"
+            autocomplete="off"
+            [value]="shortName()"
+            (input)="shortName.set(shortField.value)"
+          />
+        </ae-field>
+        <ae-field
+          class="flex-[1_1_180px]"
+          label="Code, facultatif"
+          help="Celui de vos fichiers, par exemple"
+        >
+          <input
+            #codeField
+            aeInput
+            maxlength="20"
+            autocomplete="off"
+            [value]="code()"
+            (input)="code.set(codeField.value)"
+          />
+        </ae-field>
+      </div>
+      <gadia-colour-choice [others]="others()" [(colour)]="colour" />
+      <div [class]="'gadia-subject-preview subject-' + colour()">
+        <strong class="ae-ui">{{ name().trim() || "Nouvelle matière" }}</strong>
+        <span class="ae-small ae-muted"
+          >{{ shortName().trim() || "Nom court" }}. Le nom est toujours écrit à
+          côté de la couleur.</span
+        >
+      </div>
+    }
+    @if (canTeach()) {
+      <gadia-teacher-choice [(chosen)]="chosenTeachers" />
+      @if (durations().length) {
+        <gadia-duration-choice
+          [known]="durations()"
+          [(chosen)]="newDurations"
+        />
+      }
+    }
+  </form>
+  @if (canDescribe() && subject(); as one) {
+    <div class="mt-4 border-t border-border pt-4">
+      @if (!one.isActive) {
+        <ae-banner tone="neutral" heading="Cette matière est hors service.">
+          Elle reste visible dans les années passées.
+          <button
+            aeActions
+            aeButton
+            size="sm"
+            [loading]="change.sending()"
+            (click)="setActive(one, true)"
+          >
+            Remettre en service
+          </button>
+        </ae-banner>
+      } @else if (question() === "close") {
+        <div
+          class="gadia-close-question"
+          role="group"
+          [attr.aria-label]="'Mettre « ' + one.name + ' » hors service ?'"
+        >
+          <p class="ae-ui ae-strong">
+            Mettre « {{ one.name }} » hors service ?
+          </p>
+          <p class="ae-ui">{{ consequence() }}</p>
+          <div class="flex flex-wrap gap-2">
+            <button aeButton size="sm" (click)="question.set(null)">
+              Garder en service
+            </button>
+            <button
+              aeButton
+              size="sm"
+              variant="primary"
+              [loading]="change.sending()"
+              (click)="setActive(one, false)"
+            >
+              Mettre hors service
+            </button>
+          </div>
+        </div>
+      } @else if (question() === "delete") {
+        <gadia-delete-question
+          [name]="one.name"
+          detail="Vous ne pourrez pas revenir en arrière."
+          [sending]="change.sending()"
+          (kept)="question.set(null)"
+          (confirmed)="remove(one)"
+        />
+      } @else {
+        <div class="flex flex-col gap-1.5">
+          @if (own().length) {
+            <p class="ae-small ae-muted">
+              Cette matière est utilisée : elle ne peut pas être supprimée.
+            </p>
+          }
+          <div class="flex flex-wrap gap-2">
+            <button aeButton size="sm" (click)="ask('close')">
+              Mettre hors service
+            </button>
+            @if (!own().length) {
+              <button
+                aeButton
+                size="sm"
+                variant="danger-quiet"
+                (click)="ask('delete')"
+              >
+                Supprimer cette matière
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+  <ng-container aeFooter>
+    @if (missing(); as reason) {
+      <p class="ae-small ae-muted flex-1 self-center">{{ reason }}</p>
+    }
+    <button aeButton (click)="closed.emit()">Annuler</button>
+    <button
+      aeButton
+      variant="primary"
+      type="submit"
+      form="subject"
+      [disabled]="!!missing() || !!question()"
+      [loading]="change.sending()"
+    >
+      {{ saveLabel() }}
+    </button>
+  </ng-container>
+</ae-modal>

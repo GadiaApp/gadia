@@ -28,7 +28,7 @@ import {
 import { forkJoin, Subscription } from 'rxjs';
 
 import { Abilities } from '@core/abilities';
-import { ApiClient, ApiFailure, Response } from '@core/api-client';
+import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYear, SchoolYears } from '@core/school-years';
 import { CourseAction } from '@shared/course-action';
@@ -42,14 +42,12 @@ import { YearSelect } from '@shared/year-select';
 import { YearStrip } from '@shared/year-strip';
 
 import { CoursePanel } from '../course-panel/course-panel';
+import { Subject, SubjectTeacher } from '../subjects/subject-list';
+import { SavedSubject, SubjectPanel } from '../subjects/subject-panel';
 import { LevelHours } from './level-hours';
-import { SavedSubject, SubjectForm } from './subject-form';
-import { SubjectTeachers } from './subject-teachers';
 
 const WITHOUT_TEACHER = 'sans';
 const RETIRED = 'retirees';
-
-type Subject = Response<'subjects.index'>[number];
 
 /** "3 classes et 1 groupe", without what there is none of */
 function describePlaces(groups: Course['groups']) {
@@ -98,8 +96,7 @@ interface TaughtSubject {
     LevelHours,
     PageLayout,
     RouterLink,
-    SubjectForm,
-    SubjectTeachers,
+    SubjectPanel,
     YearSelect,
     YearStrip,
   ],
@@ -147,10 +144,11 @@ export class Courses {
   protected readonly canManage = computed(() =>
     this.abilities.can('structure.manage'),
   );
-  private readonly subjects = signal<Subject[]>([]);
+  protected readonly subjects = signal<Subject[]>([]);
+  protected readonly teachers = signal<SubjectTeacher[]>([]);
 
   /** Null until the first answer */
-  private readonly courses = signal<Course[] | null>(null);
+  protected readonly courses = signal<Course[] | null>(null);
   private readonly refusal = signal<ApiFailure | null>(null);
   protected readonly problem = computed(() => {
     const failure = this.refusal() ?? this.years.failure();
@@ -220,16 +218,13 @@ export class Courses {
   });
   protected readonly isTiming = signal(false);
 
-  /** What the window of a subject is open for */
-  protected readonly describing = signal<{ subject: Subject | null } | null>(
-    null,
-  );
+  /** The subject whose drawer is open */
+  private readonly describedId = signal<string | null>(null);
 
-  /** Follows the list: the window can open before the last change comes back */
-  protected readonly described = computed(() => {
-    const subject = this.describing()?.subject ?? null;
-    return this.subjects().find(({ id }) => id === subject?.id) ?? subject;
-  });
+  /** Follows the list: the drawer can open before the last change comes back */
+  protected readonly described = computed(
+    () => this.subjects().find(({ id }) => id === this.describedId()) ?? null,
+  );
 
   /** What the panel is open for */
   protected readonly editing = signal<{ course: Course | null } | null>(null);
@@ -244,7 +239,7 @@ export class Courses {
         this.courses.set(null);
         this.editing.set(null);
         this.isTiming.set(false);
-        this.describing.set(null);
+        this.describedId.set(null);
         this.load(year);
       });
     });
@@ -309,9 +304,11 @@ export class Courses {
     this.pending = forkJoin({
       subjects: this.api.call('subjects.index'),
       courses: this.api.call('courses.index', { params: { id: year.id } }),
+      teachers: this.api.call('subject_teachers.index'),
     }).subscribe({
-      next: ({ subjects, courses }) => {
+      next: ({ subjects, courses, teachers }) => {
         this.subjects.set(subjects);
+        this.teachers.set(teachers);
         this.courses.set(courses);
       },
       error: (failure: ApiFailure) => this.refusal.set(failure),
@@ -326,12 +323,11 @@ export class Courses {
   }
 
   protected describe(id: string | null) {
-    const subject = this.subjects().find((one) => one.id === id) ?? null;
-    this.describing.set({ subject });
+    this.describedId.set(id);
   }
 
   protected finishSubject({ id, text }: SavedSubject) {
-    this.describing.set(null);
+    this.describedId.set(null);
     this.router.navigate([], {
       queryParams: { matiere: id },
       queryParamsHandling: 'merge',
