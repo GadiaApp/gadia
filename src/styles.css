@@ -126,6 +126,26 @@
 }
 
 /**
+ * Logo of the school. The image takes its own shape inside the mark, and its four corners are cut
+ * in the same way, whether it is square, wide or tall.
+ */
+.ae-school__mark:has(> img) {
+  grid-template: 100% / 100%;
+  border-radius: 0;
+  background: none;
+}
+.ae-school__mark > img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-md);
+}
+.gadia-mark > img {
+  border-radius: var(--radius-card);
+}
+
+/**
  * Right half of the pages outside the application.
  */
 .gadia-visual {
