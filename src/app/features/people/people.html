@@ -1,11 +1,23 @@
 <gadia-page-layout compact>
-  <div class="flex flex-col gap-0.5">
-    <h1 class="ae-pagehead__title">Personnes</h1>
-    <p role="status" class="ae-ui ae-muted min-h-[1lh]">
-      @if (found(); as list) {
-        {{ list.total }} {{ list.total > 1 ? "personnes" : "personne" }}
-      }
-    </p>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Personnes</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">
+        @if (found(); as list) {
+          {{ list.total }} {{ list.total > 1 ? "personnes" : "personne" }}
+        }
+      </p>
+    </div>
+    @if (canAdd) {
+      <button
+        aeButton
+        variant="primary"
+        icon="user-plus"
+        (click)="adding.set(true)"
+      >
+        Ajouter une personne
+      </button>
+    }
   </div>
   <search class="flex flex-wrap items-center gap-2.5">
     <ae-search-field
@@ -171,6 +183,15 @@
     </button>
   </ae-bulk-action-bar>
 </gadia-page-layout>
+<ae-modal
+  heading="Ajouter une personne"
+  [open]="adding()"
+  (openChange)="adding.set($event)"
+>
+  @if (adding()) {
+    <gadia-add-person (saved)="endAdding()" (closed)="adding.set(false)" />
+  }
+</ae-modal>
 <ae-modal heading="Créer des codes d’activation" [(open)]="confirming">
   @if (counts(); as count) {
     <div class="flex flex-col gap-4">

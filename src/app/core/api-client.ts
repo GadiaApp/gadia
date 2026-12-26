@@ -87,6 +87,7 @@ const ROUTES = {
   'courses.show': ['GET', '/api/courses/:id'],
   'courses.update': ['PUT', '/api/courses/:id'],
   'courses.remove': ['DELETE', '/api/courses/:id'],
+  'enrolments.create': ['POST', '/api/groups/:id/new-pupils'],
   'enrolments.enrol': ['POST', '/api/groups/:id/pupils'],
   'enrolments.remove': ['POST', '/api/groups/:id/pupils/remove'],
   'enrolments.change_class': ['POST', '/api/class-changes'],

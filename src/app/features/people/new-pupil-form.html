@@ -1,0 +1,134 @@
+<form
+  class="flex flex-col gap-5"
+  novalidate
+  (submit)="$event.preventDefault(); submit()"
+>
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  <div class="flex flex-col gap-5" [hidden]="namesakes().length">
+    <div class="grid gap-5 sm:grid-cols-2" [formGroup]="form">
+      <ae-field label="Prénom">
+        <input
+          aeInput
+          type="text"
+          autocomplete="off"
+          maxlength="100"
+          formControlName="firstName"
+        />
+      </ae-field>
+      <ae-field label="Nom de famille">
+        <input
+          aeInput
+          type="text"
+          autocomplete="off"
+          maxlength="100"
+          formControlName="lastName"
+        />
+      </ae-field>
+      <ae-field label="Date de naissance">
+        <input
+          aeInput
+          type="date"
+          [max]="lastBirth"
+          formControlName="birthDate"
+        />
+      </ae-field>
+      <ae-field label="Lieu de naissance" help="Facultatif">
+        <input
+          aeInput
+          type="text"
+          autocomplete="off"
+          maxlength="100"
+          formControlName="birthPlace"
+        />
+      </ae-field>
+      <ae-field label="INE" help="Facultatif, 11 caractères">
+        <input
+          aeInput
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          formControlName="nationalNumber"
+        />
+      </ae-field>
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <gadia-group-select
+        label="Classe"
+        kind="class"
+        [yearId]="year().id"
+        [(chosen)]="chosen"
+      />
+      <ae-field label="Premier jour">
+        <input
+          #date
+          aeInput
+          type="date"
+          [min]="year().startsOn"
+          [max]="year().endsOn"
+          [value]="from()"
+          (input)="from.set(date.value)"
+        />
+      </ae-field>
+    </div>
+    <p class="ae-small ae-muted">
+      Vous pourrez ensuite compléter sa fiche et ajouter ses responsables.
+    </p>
+  </div>
+  @if (namesakes().length) {
+    <section class="flex flex-col gap-4" tabindex="-1" data-namesakes>
+      <h3 class="ae-label">Est-ce la même personne ?</h3>
+      <p>
+        {{
+          isNumberKnown()
+            ? "Cet INE est déjà celui d’un élève. Corrigez-le, ou ouvrez la fiche."
+            : "Gadia connaît déjà un nom proche. Rien n’est encore créé."
+        }}
+      </p>
+      <ul class="flex flex-col gap-3" aria-label="Élèves au nom proche">
+        @for (one of namesakes(); track one.id) {
+          <li class="ae-card flex flex-col items-start gap-2">
+            <a
+              aeLink
+              target="_blank"
+              rel="noopener"
+              [href]="'/personnes/' + one.id"
+              >{{ nameOf(one) }}<span class="sr-only"> (nouvel onglet)</span></a
+            >
+            <span class="ae-ui ae-muted">{{ describe(one) }}</span>
+            @if (one.leftOn) {
+              <button
+                aeButton
+                type="button"
+                size="sm"
+                [disabled]="sending()"
+                (click)="enrolAgain(one)"
+              >
+                Réinscrire {{ nameOf(one) }} en {{ chosen()?.name }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  <div class="flex flex-wrap justify-end gap-3">
+    @if (namesakes().length) {
+      <button aeButton type="button" (click)="goBack()">
+        Corriger la saisie
+      </button>
+      @if (!isNumberKnown()) {
+        <button aeButton variant="primary" type="submit" [loading]="sending()">
+          C’est quelqu’un d’autre, créer sa fiche
+        </button>
+      }
+    } @else {
+      <button aeButton type="button" (click)="closed.emit()">Annuler</button>
+      <button aeButton variant="primary" type="submit" [loading]="sending()">
+        Ajouter l’élève
+      </button>
+    }
+  </div>
+</form>
