@@ -37,6 +37,13 @@ test('adds a guardian, changes their record, then removes the access', async ({
   await expect(page.getByText('2de B')).toBeVisible();
   await checkScreen(page);
 
+  const digits = String(project.name.length).padStart(10, '0');
+  await page.getByLabel('INE').fill(`${digits} a`);
+  await page.getByLabel('Lieu de naissance').fill(`Lyon ${project.name}`);
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByLabel('INE')).toHaveValue(`${digits}A`);
+  await checkScreen(page);
+
   await page.getByRole('button', { name: 'Ajouter un responsable' }).click();
   await window.getByLabel('Rechercher une personne').fill('martin');
   await expect(

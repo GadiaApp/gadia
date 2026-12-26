@@ -17,6 +17,9 @@ const RECORD = {
   lastName: 'Martin',
   usageName: null,
   birthDate: '2010-05-04',
+  nationalNumber: null,
+  birthPlace: null,
+  staffNumber: null,
   contactEmail: null,
   phone: '01 02 03 04 05',
   postalAddress: null,
@@ -268,6 +271,55 @@ describe('Person', () => {
       await type('Nom de famille', ' ');
       await app.click('Enregistrer');
       expect(app.text()).toContain('Le prénom et le nom sont nécessaires.');
+    });
+
+    it('changes the national number and the birth place of a pupil', async () => {
+      await open({ record: { ...RECORD, birthPlace: 'Lyon' } });
+      expect(app.field('Lieu de naissance').value).toBe('Lyon');
+      expect(app.text()).not.toContain('NUMEN');
+      await type('INE', ' 123456789 ab ');
+      await type('Lieu de naissance', '');
+      await app.click('Enregistrer');
+      const change = app.http.expectOne(ADDRESS);
+      expect(change.request.body).toEqual({
+        nationalNumber: '123456789AB',
+        birthPlace: null,
+      });
+      const error = {
+        status: 409,
+        code: 'E_NATIONAL_NUMBER_TAKEN',
+        message: 'Taken',
+        fields: [],
+      };
+      change.flush(
+        { success: false, error },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await app.settle();
+      expect(app.text()).toContain('Un autre élève a déjà cet INE');
+    });
+
+    it('shows the staff number of a colleague to an administrator', async () => {
+      const colleague = {
+        roles: ['teacher'],
+        record: { ...RECORD, staffNumber: '12A3456789BCD' },
+        blocked: { ...FREE, record: 'E_STAFF_ACCOUNT' },
+      };
+      await app.answer('/api/auth/session', {
+        ...CLAIRE,
+        actions: [...CLAIRE.actions, 'staff.manage'],
+      });
+      await go('/personnes/lea');
+      await app.answer(ADDRESS, { ...LEA, ...colleague });
+      expect(app.field('NUMEN').value).toBe('12A3456789BCD');
+      expect(app.text()).not.toContain('Lieu de naissance');
+      await type('NUMEN', '99a 3456789bcd');
+      await app.click('Enregistrer');
+      const change = app.http.expectOne('/api/staff/people/lea');
+      expect(change.request.body).toEqual({ staffNumber: '99A3456789BCD' });
+      change.flush({ success: true, data: null });
+      await app.settle();
+      await app.answer(ADDRESS, { ...LEA, ...colleague });
     });
 
     it('uses the route of the staff when it is the only one', async () => {

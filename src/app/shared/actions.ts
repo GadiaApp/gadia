@@ -18,5 +18,6 @@ export const ACTION_NAMES: Record<Action, string> = {
   'pupil.enrol': 'Inscrire les élèves dans les classes et les groupes',
   'class.manage': 'Gérer les classes, les groupes et les enseignements',
   'structure.view': 'Voir l’année, les matières et les salles',
+  'import.run': 'Importer des élèves, des professeurs et des classes',
   'structure.manage': 'Gérer l’année, les matières et les salles',
 };
