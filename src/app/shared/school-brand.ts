@@ -31,6 +31,9 @@ export const initialsOf = (name: string) => {
     .join('');
 };
 
+/** In rem, for the logo of the application, which is the tallest */
+const ROOM = { bar: 2.25, menu: 2.75, menuWithYear: 4.125 };
+
 /**
  * The school, or the logo of the application while the school has no name.
  */
@@ -50,13 +53,16 @@ export const initialsOf = (name: string) => {
         <span class="flex flex-col gap-1">
           <gadia-logo class="h-[2rem]" />
           @if (yearLine(); as line) {
-            <span class="ae-school__sub">{{ line }}</span>
+            <span class="ae-school__sub leading-[1.25rem]">{{ line }}</span>
           }
         </span>
       }
     }
   `,
-  host: { class: 'flex min-h-[2.25rem] min-w-0 items-center' },
+  host: {
+    class: 'flex min-w-0 items-center',
+    '[style.min-height.rem]': 'room()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SchoolBrand {
@@ -67,6 +73,12 @@ export class SchoolBrand {
   protected readonly initialsOf = initialsOf;
   private readonly years = inject(SchoolYears);
   private readonly abilities = inject(Abilities);
+
+  /** The menu below must not move when the name of the school arrives */
+  protected readonly room = computed(() => {
+    if (!this.withYear()) return ROOM.bar;
+    return this.yearLine() === undefined ? ROOM.menu : ROOM.menuWithYear;
+  });
 
   /** Blank until the year is known: the menu below must not move when it arrives */
   protected readonly yearLine = computed(() => {
