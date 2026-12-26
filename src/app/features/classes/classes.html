@@ -353,6 +353,11 @@
   } @else if (years.all()?.length === 0) {
     <ae-empty-state icon="calendar-dots" heading="Aucune année scolaire">
       Les classes s’afficheront ici quand l’année sera créée.
+      @if (canManageYear()) {
+        <a aeActions aeButton variant="primary" routerLink="/annee"
+          >Créer l’année</a
+        >
+      }
     </ae-empty-state>
   } @else if (!problem()) {
     <ae-skeleton-rows [rows]="8" />

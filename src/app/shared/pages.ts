@@ -41,11 +41,20 @@ export const SCHOOL_PAGES: PageEntry[] = [
   {
     address: '/enseignements',
     group: 'Établissement',
-    icon: 'book-open',
+    icon: 'book-open-text',
     label: 'Enseignements',
     detail: 'Choisissez qui enseigne chaque matière, dans chaque classe.',
     button: 'Voir les enseignements',
     isOpen: (abilities) => abilities.can('class.manage'),
+  },
+  {
+    address: '/annee',
+    group: 'Établissement',
+    icon: 'calendar-dots',
+    label: 'Année scolaire',
+    detail: 'Voyez les trimestres, les vacances et les niveaux.',
+    button: 'Voir l’année',
+    isOpen: (abilities) => abilities.can('structure.view'),
   },
   {
     address: '/personnes',

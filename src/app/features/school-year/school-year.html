@@ -1,0 +1,131 @@
+<gadia-page-layout compact [preparing]="year()?.state === 'upcoming'">
+  @if (year(); as shown) {
+    <gadia-year-strip gadiaStrip home="/annee" [year]="shown" />
+  }
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Année scolaire</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
+    </div>
+    @if (canChange() && !isCorrecting()) {
+      <button aeButton icon="pencil-simple" (click)="isCorrecting.set(true)">
+        Modifier l’année
+      </button>
+    }
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="retry()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (year(); as shown) {
+    @if (isWide()) {
+      <div
+        role="group"
+        aria-label="Choisir une année"
+        class="flex flex-wrap gap-3"
+      >
+        @for (one of choices(); track one.id) {
+          <button
+            type="button"
+            class="gadia-year-choice"
+            [attr.aria-pressed]="one.id === shown.id"
+            (click)="choose(one.id)"
+          >
+            <span class="ae-subheading">{{ one.name }}</span>
+            <span class="ae-ui ae-muted">{{ one.state }}</span>
+          </button>
+        }
+      </div>
+    } @else {
+      <gadia-year-select [year]="shown" />
+    }
+    @if (isCorrecting()) {
+      <gadia-year-form
+        [year]="shown"
+        (saved)="finishYear($event)"
+        (closed)="isCorrecting.set(false)"
+      />
+    }
+    @if (details(); as calendar) {
+      <gadia-year-timeline
+        [year]="calendar"
+        [plans]="plans()"
+        [closures]="calendar.closures"
+        [levels]="levels()"
+        [alone]="alone()"
+      />
+      <div class="grid items-start gap-6 lg:grid-cols-[8fr_7fr]">
+        <section class="flex flex-col gap-2.5" aria-labelledby="plans-title">
+          <div class="flex min-h-[44px] items-center">
+            <h2 id="plans-title" class="ae-heading">Découpages</h2>
+          </div>
+          @if (alone().length) {
+            <ae-banner tone="warning" [heading]="aloneTitle()">
+              Sans découpage, pas de moyennes ni de bulletins pour
+              {{ alone().length > 1 ? "ces niveaux" : "ce niveau" }}.
+              @if (canChange() && !draft()) {
+                <div aeActions class="flex flex-wrap gap-2">
+                  @for (model of missingModels(); track model.value) {
+                    <button
+                      aeButton
+                      [size]="isWide() ? 'sm' : 'md'"
+                      (click)="propose(model.value)"
+                    >
+                      {{ model.label }}
+                    </button>
+                  }
+                </div>
+              }
+            </ae-banner>
+          }
+          @for (plan of plans(); track plan.id) {
+            <gadia-term-plan-card
+              [year]="calendar"
+              [plan]="plan"
+              [plans]="calendar.termPlans"
+              [levels]="levels()"
+              [canChange]="canChange() && !draft()"
+              [draft]="draft()?.id === plan.id ? draft() : null"
+              (draftChange)="draft.set($event)"
+              (saved)="finish($event)"
+            />
+          } @empty {
+            @if (!alone().length) {
+              <p class="ae-card ae-ui ae-muted">
+                Ajoutez d’abord un niveau : ses trimestres ou ses semestres
+                viendront ici.
+              </p>
+            }
+          }
+        </section>
+        <div class="flex min-w-0 flex-col gap-6">
+          <gadia-closure-list
+            [year]="calendar"
+            [closures]="calendar.closures"
+            [canChange]="canChange()"
+            (saved)="finish($event)"
+          />
+          <gadia-level-list
+            [levels]="levels()"
+            [canChange]="canChange()"
+            (saved)="finish($event)"
+          />
+        </div>
+      </div>
+    } @else if (!problem()) {
+      <ae-skeleton-rows [rows]="6" />
+    }
+  } @else if (years.all()) {
+    @if (canManage()) {
+      <gadia-year-form (saved)="finishYear($event)" />
+    } @else {
+      <ae-empty-state icon="calendar-dots" heading="Aucune année scolaire">
+        La direction ne l’a pas encore créée.
+      </ae-empty-state>
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="6" />
+  }
+</gadia-page-layout>

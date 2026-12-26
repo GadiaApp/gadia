@@ -1,15 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   output,
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
+  AeActions,
   AeBanner,
+  AeButton,
   AeField,
   AeRadioGroup,
   AeToaster,
@@ -72,13 +75,16 @@ export function kindsToAdd(abilities: Abilities): ChoiceOption<Kind>[] {
 @Component({
   selector: 'gadia-add-person',
   imports: [
+    AeActions,
     AeBanner,
+    AeButton,
     AeField,
     AeRadioGroup,
     GuardianForm,
     NameSearch,
     NewPupilForm,
     RoleForm,
+    RouterLink,
   ],
   template: `
     @if (problem()) {
@@ -105,6 +111,11 @@ export function kindsToAdd(abilities: Abilities): ChoiceOption<Kind>[] {
         } @else {
           <ae-banner tone="info">
             Créez d’abord l’année scolaire et ses classes.
+            @if (canManageYear()) {
+              <a aeActions aeButton size="sm" routerLink="/annee"
+                >Créer l’année</a
+              >
+            }
           </ae-banner>
         }
       }
@@ -149,7 +160,11 @@ export class AddPerson {
   readonly closed = output<void>();
 
   protected readonly nameOf = nameOf;
-  protected readonly options = kindsToAdd(inject(Abilities));
+  private readonly abilities = inject(Abilities);
+  protected readonly options = kindsToAdd(this.abilities);
+  protected readonly canManageYear = computed(() =>
+    this.abilities.can('structure.manage'),
+  );
   protected readonly kind = signal<Kind | null>(
     this.options.length === 1 ? this.options[0].value : null,
   );
