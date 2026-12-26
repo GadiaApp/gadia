@@ -1,0 +1,67 @@
+<gadia-import-frame
+  [step]="step()"
+  [source]="shown()?.source ?? 'official'"
+  [year]="shown() ? year() : null"
+>
+  <ng-container gadiaTools>
+    @if (canGiveUp()) {
+      <button aeButton variant="quiet" (click)="giveUp()">
+        Abandonner l’import
+      </button>
+    }
+  </ng-container>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (shown(); as found) {
+    @if (found.failure === "CHECK_FAILED" && found.state === "draft") {
+      <ae-banner tone="danger" heading="La comparaison n’a pas abouti">
+        Rien n’a été modifié et vos fichiers sont gardés. Relancez la
+        vérification, ou remplacez les fichiers si cela recommence.
+      </ae-banner>
+    }
+    @if (found.state === "cancelled" || found.state === "expired") {
+      <ae-banner tone="info" heading="Cet import est terminé">
+        Il a été abandonné ou a expiré, et ses fichiers sont effacés.
+        <a aeActions aeButton size="sm" routerLink="/classes/importer"
+          >Commencer un autre import</a
+        >
+      </ae-banner>
+    } @else if (step() === 2) {
+      <gadia-import-files
+        [shown]="found"
+        [isLeaving]="sending()"
+        (changed)="refresh()"
+        (finished)="leaveFiles()"
+      />
+    } @else if (step() === 3) {
+      <gadia-import-columns
+        [shown]="found"
+        [isLeaving]="sending()"
+        (finished)="check()"
+        (returned)="look('files')"
+      />
+    } @else if (found.state === "checking") {
+      <div class="flex flex-col gap-5">
+        <div role="status" class="flex flex-col gap-1.5">
+          <h2 class="ae-title">Gadia compare vos fichiers avec ses données.</h2>
+          <p class="ae-body ae-muted">
+            Rien n’est enregistré pendant ce temps. Vous pouvez laisser cette
+            page ouverte.
+          </p>
+        </div>
+        <ae-progress
+          class="max-w-[26rem]"
+          label="Comparaison en cours"
+          indeterminate
+        />
+        <ae-skeleton-rows [rows]="6" />
+      </div>
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="6" />
+  }
+</gadia-import-frame>

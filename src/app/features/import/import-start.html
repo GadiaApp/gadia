@@ -1,0 +1,128 @@
+<gadia-import-frame [step]="1" [source]="source()" [year]="year()">
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="retry()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (unfinished(); as open) {
+    <ae-banner tone="info" heading="Un import n’est pas terminé">
+      {{ describe(open) }} Continuez-le ou abandonnez-le avant d’en commencer un
+      autre.
+      <ng-container aeActions>
+        <a
+          aeButton
+          variant="primary"
+          size="sm"
+          [routerLink]="['/classes/importer', open.id]"
+          >Continuer cet import</a
+        >
+        @if (open.state !== "applying") {
+          <button
+            aeButton
+            size="sm"
+            [loading]="sending()"
+            (click)="giveUp(open)"
+          >
+            Abandonner cet import
+          </button>
+        }
+      </ng-container>
+    </ae-banner>
+  } @else if (isOver()) {
+    <ae-banner tone="warning">
+      Cette année est terminée : plus rien ne peut y changer.
+    </ae-banner>
+  } @else if (imports() && year()) {
+    <fieldset class="flex flex-wrap items-start gap-4">
+      <legend class="ae-sr">D’où viennent les fichiers</legend>
+      <div
+        class="ae-card gadia-source gadia-source--wide"
+        [class.is-chosen]="source() === 'official'"
+      >
+        <label class="ae-check" [class.is-checked]="source() === 'official'">
+          <input
+            type="radio"
+            class="ae-sr"
+            name="source"
+            value="official"
+            [checked]="source() === 'official'"
+            (change)="source.set('official')"
+          />
+          <span class="ae-check__box ae-check__box--round"
+            ><ae-icon name="check" size="sm"
+          /></span>
+          <span class="ae-heading">SIECLE et STS-Web</span>
+          <ae-badge tone="accent">Recommandé</ae-badge>
+        </label>
+        <p class="ae-body ae-muted">
+          Les fichiers de l’Éducation nationale. Gadia y reconnaît seul les
+          classes, les groupes, les élèves, les responsables et les professeurs.
+        </p>
+        <div
+          class="flex flex-col gap-2.5 rounded-control bg-surface-sunken p-3.5"
+        >
+          <h2 class="ae-ui ae-strong">Où trouver ces fichiers</h2>
+          <p class="ae-ui ae-muted">
+            <strong class="block text-content">Dans STS-Web</strong>
+            Menu Exports, puis Emploi du temps. Un seul fichier, dont le nom
+            commence par «&nbsp;sts_emp&nbsp;».
+          </p>
+          <p class="ae-ui ae-muted">
+            <strong class="block text-content">Dans SIECLE, Base élèves</strong>
+            Menu Exportations, puis En XML. Enregistrez Nomenclature,
+            Structures, Élèves avec adresse et Responsables avec adresse.
+          </p>
+        </div>
+      </div>
+      <div class="ae-card gadia-source" [class.is-chosen]="source() === 'csv'">
+        <label class="ae-check" [class.is-checked]="source() === 'csv'">
+          <input
+            type="radio"
+            class="ae-sr"
+            name="source"
+            value="csv"
+            [checked]="source() === 'csv'"
+            (change)="source.set('csv')"
+          />
+          <span class="ae-check__box ae-check__box--round"
+            ><ae-icon name="check" size="sm"
+          /></span>
+          <span class="ae-heading">Fichiers CSV</span>
+        </label>
+        <p class="ae-body ae-muted">
+          Un tableur ou l’export d’un autre logiciel. Vous indiquez à quoi
+          correspond chaque colonne.
+        </p>
+        <div class="flex flex-col">
+          <h2 class="ae-ui ae-strong pb-1">Modèles à télécharger</h2>
+          @for (one of templates; track one.address) {
+            <a
+              class="ae-ui flex min-h-8 items-center gap-2 no-underline"
+              download
+              [href]="one.address"
+              ><ae-icon name="download-simple" /><span class="underline">{{
+                one.name
+              }}</span></a
+            >
+          }
+        </div>
+      </div>
+    </fieldset>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="ae-small ae-muted"
+        >Rien ne sera enregistré avant l’étape 4.</span
+      >
+      <button
+        aeButton
+        variant="primary"
+        [loading]="sending()"
+        (click)="start()"
+      >
+        Déposer les fichiers
+      </button>
+    </div>
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="6" />
+  }
+</gadia-import-frame>

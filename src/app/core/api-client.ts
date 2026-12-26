@@ -17,6 +17,9 @@ import { Answer, Api, ApiError } from './api.types';
 
 const TIMEOUT_MS = 15_000;
 
+/** A file can be long to send, then to read */
+const UPLOAD_TIMEOUT_MS = 180_000;
+
 /**
  * Routes used by the application. An address that the API does not know does not compile.
  */
@@ -54,6 +57,19 @@ const ROUTES = {
   'delegations.revoke': ['DELETE', '/api/delegations/:id'],
   'logs.security': ['GET', '/api/logs/security'],
   'logs.accesses': ['GET', '/api/logs/accesses'],
+  'imports.index': ['GET', '/api/imports'],
+  'imports.create': ['POST', '/api/imports'],
+  'imports.show': ['GET', '/api/imports/:id'],
+  'imports.state': ['GET', '/api/imports/:id/state'],
+  'imports.cancel': ['DELETE', '/api/imports/:id'],
+  'imports.check': ['POST', '/api/imports/:id/check'],
+  'import_files.add': ['POST', '/api/imports/:id/files'],
+  'import_files.add_official': ['POST', '/api/imports/:id/official-files'],
+  'import_files.remove': ['DELETE', '/api/imports/:id/files/:fileId'],
+  'import_files.choose_columns': [
+    'PUT',
+    '/api/imports/:id/files/:fileId/columns',
+  ],
   'school.update': ['PUT', '/api/school'],
   'school.replace_logo': ['PUT', '/api/school/logo'],
   'school.remove_logo': ['DELETE', '/api/school/logo'],
@@ -211,7 +227,7 @@ export class ApiClient {
         observe: 'response',
       })
       .pipe(
-        timeout(TIMEOUT_MS),
+        timeout(body instanceof FormData ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS),
         map((response) => this.readData(response)),
         catchError((error: unknown) => {
           const failure = readFailure(error);

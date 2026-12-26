@@ -1,0 +1,103 @@
+@if (problem()) {
+  <ae-banner tone="danger">{{ problem() }}</ae-banner>
+}
+@for (file of files(); track file.id) {
+  <section class="flex flex-col gap-3" [attr.aria-label]="file.name">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <h2 class="ae-heading">{{ file.name }}</h2>
+      <label class="ae-ui flex items-center gap-2">
+        <span aria-hidden="true">Ce fichier contient</span>
+        <select
+          #kind
+          aeInput
+          class="w-60"
+          [attr.aria-label]="'Contenu de ' + file.name"
+          (change)="changeKind(file, kind.value)"
+        >
+          @for (one of kinds; track one[0]) {
+            <option [value]="one[0]" [selected]="one[0] === file.kind">
+              {{ one[1] }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (describeMistake(file); as mistake) {
+      <ae-banner tone="warning" [heading]="mistake.heading">
+        {{ mistake.body }}
+      </ae-banner>
+    }
+    @if (isUnread(file)) {
+      <p class="ae-ui ae-muted">
+        Seule la personne qui a envoyé ce fichier voit ses premières valeurs et
+        les titres que Gadia ne connaît pas.
+      </p>
+    }
+    <div class="ae-tablewrap">
+      <table class="ae-table gadia-lines">
+        <caption class="ae-sr">
+          Colonnes de
+          {{ file.name }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="w-1/5">Colonne du fichier</th>
+            <th scope="col" class="w-2/5">Trois premières valeurs</th>
+            <th scope="col" class="w-2/5">Champ de Gadia</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (column of file.columns; track $index) {
+            <tr>
+              <th scope="row">{{ nameColumn(column.header, $index) }}</th>
+              <td class="ae-muted">{{ showExamples(column.examples) }}</td>
+              <td>
+                <select
+                  #field
+                  aeInput
+                  [attr.aria-label]="
+                    'Champ de Gadia pour ' + nameColumn(column.header, $index)
+                  "
+                  (change)="choose(file, $index, field.value)"
+                >
+                  <option value="" [selected]="column.field === null">
+                    Ne pas importer
+                  </option>
+                  @for (one of file.fields; track one.field) {
+                    <option
+                      [value]="one.field"
+                      [selected]="one.field === column.field"
+                    >
+                      {{ nameField(file.kind, one.field)
+                      }}{{ one.isRequired ? ", obligatoire" : "" }}
+                    </option>
+                  }
+                </select>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+<div class="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
+  <button aeButton variant="quiet" (click)="returned.emit()">
+    Changer les fichiers
+  </button>
+  <span id="columns-obstacle" class="ae-ui ae-muted ml-auto">
+    @if (isBlocked()) {
+      Associez les colonnes obligatoires pour continuer.
+    }
+  </span>
+  <button
+    aeButton
+    variant="primary"
+    aria-describedby="columns-obstacle"
+    [disabled]="isBlocked() || waiting() > 0"
+    [loading]="isLeaving()"
+    (click)="finished.emit()"
+  >
+    Vérifier les données
+  </button>
+</div>
