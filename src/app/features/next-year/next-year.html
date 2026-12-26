@@ -1,0 +1,79 @@
+<gadia-page-layout compact [preparing]="!!year()">
+  @if (year(); as shown) {
+    <gadia-year-strip gadiaStrip home="/annee" [year]="shown" />
+  }
+  <div class="flex flex-col gap-0.5">
+    <ae-breadcrumbs [items]="path()" />
+    <h1 class="ae-pagehead__title">{{ title() }}</h1>
+    <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="retry()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (year(); as shown) {
+    @if (change.problem()) {
+      <ae-banner tone="danger" heading="La copie n’a pas eu lieu.">
+        {{ change.problem() }}
+      </ae-banner>
+    }
+    @if (copied(); as text) {
+      <ae-banner
+        tone="success"
+        dismissible
+        [heading]="text"
+        (dismissed)="copied.set('')"
+      >
+        Vous pouvez relancer la copie quand vous voulez : elle ajoute seulement
+        ce qui manque.
+      </ae-banner>
+    }
+    @if (state(); as counts) {
+      @if (isReady(counts)) {
+        <ae-banner tone="success" heading="Tout est prêt pour la rentrée.">
+          L’année {{ yearName(shown) }} commencera seule le
+          {{ formatShortDay(shown.startsOn) }}. D’ici là, vous pouvez encore
+          tout corriger.
+        </ae-banner>
+      }
+      <gadia-year-checklist [yearId]="shown.id" [state]="counts" />
+      @if (former(); as one) {
+        <button
+          aeButton
+          variant="quiet"
+          icon="copy"
+          class="self-start"
+          [loading]="change.sending()"
+          (click)="copy(shown.id, true)"
+        >
+          Recopier ce qui manque depuis {{ yearName(one) }}
+        </button>
+      }
+    } @else if (!problem()) {
+      <ae-skeleton-rows [rows]="8" />
+    }
+  } @else if (former(); as one) {
+    @if (canCreate()) {
+      <gadia-new-year-form
+        [former]="one"
+        [content]="state()"
+        (created)="begin($event)"
+      />
+    } @else {
+      <ae-empty-state icon="calendar-dots" heading="Aucune année à préparer">
+        La direction n’a pas encore créé l’année suivante.
+      </ae-empty-state>
+    }
+  } @else if (years.all()) {
+    <ae-empty-state icon="calendar-dots" heading="Aucune année scolaire">
+      Créez d’abord l’année en cours.
+      <a aeActions aeButton variant="primary" routerLink="/annee"
+        >Créer l’année</a
+      >
+    </ae-empty-state>
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+</gadia-page-layout>

@@ -98,6 +98,22 @@ export const routes: Routes = [
       (await import('@features/school-year/school-year')).SchoolYearPage,
   },
   {
+    path: 'annee/preparer',
+    title: 'Préparer l’année suivante',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'class.manage' },
+    loadComponent: async () =>
+      (await import('@features/next-year/next-year')).NextYear,
+  },
+  {
+    path: 'annee/preparer/eleves',
+    title: 'Placer les élèves',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'pupil.enrol' },
+    loadComponent: async () =>
+      (await import('@features/next-year/place-pupils')).PlacePupils,
+  },
+  {
     path: 'classes/importer',
     title: 'Importer',
     canActivate: [signedInGuard, abilityGuard],

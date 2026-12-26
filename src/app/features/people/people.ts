@@ -34,6 +34,7 @@ import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { CodeSheets } from '@core/code-sheets';
 import { describeFailure } from '@core/error-messages';
+import { SchoolYears, yearName } from '@core/school-years';
 import { PageLayout } from '@shared/page-layout';
 import { ACCOUNT_STATES, listedName, stateOf } from '@shared/person-name';
 import { isWideScreen } from '@shared/wide-screen';
@@ -59,7 +60,7 @@ const KINDS = {
 
 type Kind = keyof typeof KINDS;
 type State = keyof typeof ACCOUNT_STATES;
-type Filter = 'classe' | 'type' | 'etat' | 'page';
+type Filter = 'classe' | 'type' | 'etat' | 'rentree' | 'page';
 
 const known = <Key extends string>(
   value: string | undefined,
@@ -106,6 +107,17 @@ export class People {
   readonly state = input<string | undefined>(undefined, { alias: 'etat' });
   readonly page = input<string | undefined>();
 
+  /** Shows those who need a code before the first day of this year */
+  readonly comingYearId = input<string | undefined>(undefined, {
+    alias: 'rentree',
+  });
+  private readonly years = inject(SchoolYears);
+  protected readonly comingYear = computed(() => {
+    const id = this.comingYearId();
+    const year = this.years.all()?.find((one) => one.id === id);
+    return year ? yearName(year) : '';
+  });
+
   protected readonly canAdd = kindsToAdd(inject(Abilities)).length > 0;
   protected readonly adding = signal(false);
   protected readonly isWide = isWideScreen();
@@ -144,6 +156,7 @@ export class People {
     return {
       search: search.length < SHORTEST_SEARCH ? null : search,
       groupId: this.groupId() || null,
+      toActivateFor: this.comingYearId() || null,
       kind: known<Kind>(this.kind(), KINDS),
       status: known<State>(this.state(), ACCOUNT_STATES),
     };
@@ -306,7 +319,10 @@ export class People {
 
   protected createCodes() {
     this.confirming.set(false);
-    this.codes.prepare([...this.chosen().values()]);
+    this.codes.prepare(
+      [...this.chosen().values()],
+      this.comingYearId() || null,
+    );
     this.router.navigateByUrl('/personnes/codes');
   }
 

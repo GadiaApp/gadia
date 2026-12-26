@@ -7,11 +7,22 @@
       <h1 class="ae-pagehead__title">Année scolaire</h1>
       <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
     </div>
-    @if (canChange() && !isCorrecting()) {
-      <button aeButton icon="pencil-simple" (click)="isCorrecting.set(true)">
-        Modifier l’année
-      </button>
-    }
+    <div class="flex w-full flex-wrap gap-2.5 md:w-auto">
+      @if (canChange() && !isCorrecting()) {
+        <button aeButton icon="pencil-simple" (click)="isCorrecting.set(true)">
+          Modifier l’année
+        </button>
+      }
+      @if (preparation(); as link) {
+        <a
+          aeButton
+          routerLink="/annee/preparer"
+          [variant]="link.isMain ? 'primary' : 'secondary'"
+          [queryParams]="{ annee: link.yearId }"
+          >{{ link.label }}</a
+        >
+      }
+    </div>
   </div>
   @if (problem()) {
     <ae-banner tone="danger">
