@@ -277,8 +277,8 @@ export function explainProblem({ reason, values }: Item): Problem {
   ];
   return {
     problem: values.value
-      ? problem.replace('%', () => values.value!)
-      : problem.replace(' « % »', ''),
+      ? problem.replaceAll('%', () => values.value!)
+      : problem.replaceAll(' « % »', ''),
     remedy,
   };
 }
