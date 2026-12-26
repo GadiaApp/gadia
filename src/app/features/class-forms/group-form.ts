@@ -14,37 +14,43 @@ import {
   AeBanner,
   AeButton,
   AeField,
+  AeFooter,
   AeInput,
+  AeModal,
   AeRadioGroup,
-  AeTag,
   ChoiceOption,
 } from '@gadia/aether-ui';
-import { concat, last, map, Observable } from 'rxjs';
+import { concat, last, Observable } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
-import { Proof } from '@core/proof';
-import { NameSearch } from '@shared/name-search';
-import { nameOf } from '@shared/person-name';
-import { listed } from '@shared/texts';
+import { SchoolYear, yearName } from '@core/school-years';
+import { injectChange } from '@shared/change';
+import { formatDay } from '@shared/dates';
+import { ChosenTeacher, TeacherChoice } from '@shared/teacher-choice';
+import { plain } from '@shared/texts';
 
 type Kind = 'class' | 'group';
 type Levels = Response<'levels.index'>;
-type Teacher = Response<'teachers.index'>[number];
-type Head = Pick<Teacher, 'id' | 'firstName' | 'lastName'>;
 
 const KINDS: ChoiceOption<Kind>[] = [
   {
     value: 'class',
     label: 'Une classe',
-    hint: 'Un élève n’en a qu’une à la fois.',
+    hint: 'Un élève n’en a qu’une à la fois',
   },
   {
     value: 'group',
     label: 'Un groupe',
-    hint: 'Pour une langue, une option ou un demi-groupe.',
+    hint: 'Langue, option ou demi-groupe',
   },
 ];
+
+/** What the page does once a class or a group is saved */
+export interface SavedGroup {
+  id: string;
+  text: string;
+}
 
 /**
  * Creates a class or a group, or changes one. The kind never changes afterwards.
@@ -55,104 +61,128 @@ const KINDS: ChoiceOption<Kind>[] = [
     AeBanner,
     AeButton,
     AeField,
+    AeFooter,
     AeInput,
+    AeModal,
     AeRadioGroup,
-    AeTag,
-    NameSearch,
+    TeacherChoice,
   ],
   template: `
-    <form
-      class="flex flex-col gap-4"
-      novalidate
-      (submit)="$event.preventDefault(); submit()"
+    <ae-modal
+      [heading]="heading()"
+      width="35rem"
+      [open]="true"
+      (openChange)="$event || closed.emit()"
     >
-      @if (problem()) {
-        <ae-banner tone="danger">{{ problem() }}</ae-banner>
-      }
-      @if (!group()) {
-        <ae-field label="Que voulez-vous créer ?">
-          <ae-radio-group
-            label="Que voulez-vous créer ?"
-            [options]="kinds"
-            [value]="kind()"
-            (valueChange)="kind.set($event ?? 'class')"
-          />
-        </ae-field>
-      }
-      <ae-field
-        label="Nom"
-        [help]="
-          kind() === 'class'
-            ? 'Par exemple 2de A'
-            : 'Par exemple Espagnol 2de 1'
-        "
+      <form
+        id="group"
+        class="flex flex-col gap-4"
+        novalidate
+        (submit)="$event.preventDefault(); submit()"
       >
-        <input
-          #text
-          aeInput
-          maxlength="50"
-          autocomplete="off"
-          [value]="name()"
-          (input)="name.set(text.value)"
-        />
-      </ae-field>
-      <ae-field
-        [label]="
-          kind() === 'class' ? 'Niveau de la classe' : 'Niveau du groupe'
-        "
-      >
-        <select #level aeInput (change)="levelId.set(level.value)">
-          <option value="">Sans niveau</option>
-          @for (one of known(); track one.id) {
-            <option [value]="one.id" [selected]="one.id === levelId()">
-              {{ one.name }}
-            </option>
-          }
-        </select>
-      </ae-field>
-      @if (group() && kind() === 'class') {
-        <fieldset class="flex flex-col gap-3">
-          <legend class="ae-label mb-1">Professeur principal</legend>
-          @if (heads().length) {
-            <ul
-              class="flex flex-wrap gap-2"
-              aria-label="Professeurs principaux"
-            >
-              @for (head of heads(); track head.id) {
-                <li>
-                  <ae-tag
-                    removable
-                    [removeLabel]="'Retirer ' + nameOf(head)"
-                    (removed)="removeHead(head.id)"
-                    >{{ nameOf(head) }}</ae-tag
-                  >
-                </li>
+        @if (!group() && year().state === 'upcoming') {
+          <ae-banner
+            tone="info"
+            icon="pencil-simple"
+            [heading]="
+              'Vous créez dans ' + yearName(year()) + ', en préparation.'
+            "
+          >
+            Rien ne change pour les élèves et les professeurs avant le
+            {{ formatDay(year().startsOn) }}.
+          </ae-banner>
+        }
+        @if (change.problem()) {
+          <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+        }
+        @if (!group()) {
+          <div class="flex flex-col gap-2">
+            <ae-radio-group
+              class="gadia-cards"
+              label="Que voulez-vous créer ?"
+              [options]="kinds"
+              [value]="kind()"
+              (valueChange)="kind.set($event ?? 'class')"
+            />
+            <p class="ae-small ae-muted">
+              Ce choix ne change plus après la création.
+            </p>
+          </div>
+        }
+        <div class="flex flex-wrap gap-3">
+          <ae-field
+            class="flex-[1_1_200px]"
+            label="Nom"
+            [error]="twin()"
+            [help]="
+              group()
+                ? ''
+                : kind() === 'class'
+                  ? 'Exemple : 2de H'
+                  : 'Exemple : Italien 2de 1'
+            "
+          >
+            <input
+              #text
+              aeInput
+              maxlength="50"
+              autocomplete="off"
+              [value]="name()"
+              (input)="name.set(text.value)"
+            />
+          </ae-field>
+          <ae-field class="flex-[1_1_200px]" label="Niveau, facultatif">
+            <select #level aeInput (change)="levelId.set(level.value)">
+              <option value="">Aucun niveau</option>
+              @for (one of known(); track one.id) {
+                <option [value]="one.id" [selected]="one.id === levelId()">
+                  {{ one.name }}
+                </option>
               }
-            </ul>
-          }
-          <gadia-name-search
-            label="Chercher un professeur"
-            [ask]="findTeachers"
-            [describe]="describeTeacher"
-            (picked)="addHead($event)"
+            </select>
+          </ae-field>
+        </div>
+        @if (group() && kind() === 'class') {
+          <gadia-teacher-choice
+            heading="Professeurs principaux"
+            empty="Aucun professeur principal."
+            action="Ajouter un professeur principal"
+            [staffOnly]="true"
+            [(chosen)]="heads"
           />
-        </fieldset>
-      }
-      <div class="flex flex-wrap justify-end gap-3">
-        <button aeButton type="button" (click)="closed.emit()">Annuler</button>
-        <button aeButton variant="primary" type="submit" [loading]="sending()">
-          {{ group() ? 'Enregistrer' : 'Créer' }}
+        }
+      </form>
+      <ng-container aeFooter>
+        @if (missing(); as reason) {
+          <p class="ae-small ae-muted flex-1 self-center">{{ reason }}</p>
+        }
+        <button aeButton (click)="closed.emit()">Annuler</button>
+        <button
+          aeButton
+          variant="primary"
+          type="submit"
+          form="group"
+          [disabled]="!!missing()"
+          [loading]="change.sending()"
+        >
+          {{
+            group()
+              ? 'Enregistrer'
+              : kind() === 'class'
+                ? 'Créer la classe'
+                : 'Créer le groupe'
+          }}
         </button>
-      </div>
-    </form>
+      </ng-container>
+    </ae-modal>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupForm {
   private readonly api = inject(ApiClient);
-  private readonly proof = inject(Proof);
+  protected readonly change = injectChange();
 
-  readonly yearId = input.required<string>();
+  readonly year = input.required<SchoolYear>();
 
   /** Null to create one */
   readonly group = input<Response<'groups.show'> | null>(null);
@@ -160,12 +190,15 @@ export class GroupForm {
   /** Read here when the page does not know them */
   readonly levels = input<Levels | null>(null);
 
-  /** Gives the class or the group, new or not */
-  readonly saved = output<string>();
+  /** Names of the classes and groups of the year, when the page knows them */
+  readonly names = input<string[]>([]);
+
+  readonly saved = output<SavedGroup>();
   readonly closed = output<void>();
 
   protected readonly kinds = KINDS;
-  protected readonly nameOf = nameOf;
+  protected readonly yearName = yearName;
+  protected readonly formatDay = formatDay;
   protected readonly kind = linkedSignal<Kind>(
     () => this.group()?.kind ?? 'class',
   );
@@ -173,13 +206,35 @@ export class GroupForm {
   protected readonly levelId = linkedSignal(
     () => this.group()?.level?.id ?? '',
   );
-  protected readonly heads = linkedSignal<Head[]>(
+  protected readonly heads = linkedSignal<ChosenTeacher[]>(
     () => this.group()?.headTeachers ?? [],
   );
   private readonly read = signal<Levels>([]);
   protected readonly known = computed(() => this.levels() ?? this.read());
-  protected readonly sending = signal(false);
-  protected readonly problem = signal('');
+
+  /** The name that the API has just refused */
+  private readonly refused = signal<string | null>(null);
+
+  protected readonly heading = computed(() => {
+    if (!this.group()) return 'Créer une classe ou un groupe';
+    return this.kind() === 'class'
+      ? 'Modifier la classe'
+      : 'Modifier le groupe';
+  });
+  protected readonly twin = computed(() => {
+    const name = this.name().trim();
+    const own = this.group()?.name;
+    const taken = [...this.names(), this.refused() ?? '']
+      .filter((one) => one && one !== own)
+      .map(plain);
+    return name && taken.includes(plain(name))
+      ? `« ${name} » existe déjà en ${yearName(this.year())}.`
+      : '';
+  });
+  protected readonly missing = computed(() => {
+    if (!this.name().trim()) return 'Donnez un nom.';
+    return this.twin() ? 'Ce nom est déjà pris.' : '';
+  });
 
   constructor() {
     effect(() => {
@@ -192,46 +247,31 @@ export class GroupForm {
     this.api.call('levels.index').subscribe({
       next: (levels) => this.read.set(levels),
       error: (failure: ApiFailure) =>
-        this.problem.set(describeFailure(failure)),
+        this.change.problem.set(describeFailure(failure)),
     });
   }
 
-  /** Only those who already work here: the others must first be given a course */
-  protected readonly findTeachers = (search: string) =>
-    this.api
-      .call('teachers.index', { query: { search } })
-      .pipe(map((teachers) => teachers.filter(({ isNew }) => !isNew)));
-
-  protected readonly describeTeacher = ({ subjects }: Teacher) =>
-    listed(subjects);
-
-  protected addHead(teacher: Head) {
-    this.removeHead(teacher.id);
-    this.heads.update((heads) => [...heads, teacher]);
-  }
-
-  protected removeHead(id: string) {
-    this.heads.update((heads) => heads.filter((head) => head.id !== id));
-  }
-
   protected submit() {
-    if (this.sending()) return;
-    if (!this.name().trim()) return this.problem.set('Donnez un nom.');
-    const group = this.group();
-    if (group) return this.send(this.change(group), () => group.id);
+    if (this.missing()) return;
+    const [group, name] = [this.group(), this.name().trim()];
+    const ending = this.kind() === 'class' ? 'e' : '';
+    if (group)
+      return this.send(name, this.update(group), () => ({
+        id: group.id,
+        text: `${name} est enregistré${ending}.`,
+      }));
     const request = {
-      params: { id: this.yearId() },
-      body: {
-        name: this.name().trim(),
-        kind: this.kind(),
-        levelId: this.levelId() || null,
-      },
+      params: { id: this.year().id },
+      body: { name, kind: this.kind(), levelId: this.levelId() || null },
     };
-    this.send(this.api.call('groups.create', request), ({ id }) => id);
+    this.send(name, this.api.call('groups.create', request), ({ id }) => ({
+      id,
+      text: `${name} est créé${ending} en ${yearName(this.year())}. Inscrivez maintenant ses élèves.`,
+    }));
   }
 
   /** Only sends what is different: a colleague can be changing the rest */
-  private change(group: Response<'groups.show'>) {
+  private update(group: Response<'groups.show'>) {
     const params = { id: group.id };
     const [name, levelId] = [this.name().trim(), this.levelId()];
     const teacherIds = this.heads().map(({ id }) => id);
@@ -253,18 +293,18 @@ export class GroupForm {
   }
 
   private send<Result>(
-    change: Observable<Result>,
-    idOf: (result: Result) => string,
+    name: string,
+    call: Observable<Result>,
+    describe: (result: Result) => SavedGroup,
   ) {
-    this.problem.set('');
-    this.sending.set(true);
-    this.proof.before(change).subscribe({
-      next: (result) => this.saved.emit(idOf(result)),
-      error: (failure: ApiFailure) => {
-        this.sending.set(false);
-        this.problem.set(describeFailure(failure));
+    this.change.send(
+      call,
+      (result) => this.saved.emit(describe(result)),
+      (failure) => {
+        if (failure.code !== 'E_NAME_TAKEN') return describeFailure(failure);
+        this.refused.set(name);
+        return '';
       },
-      complete: () => this.sending.set(false),
-    });
+    );
   }
 }

@@ -97,10 +97,10 @@ test('creates a group, fills it, and moves a pupil to another class', async ({
     .getByRole('button', { name: 'Créer une classe ou un groupe' })
     .click();
   await dialog.getByLabel('Un groupe').press('Space');
-  await dialog.getByLabel('Nom').fill(name);
-  await dialog.getByLabel('Niveau du groupe').selectOption('Seconde');
+  await dialog.getByLabel('Nom', { exact: true }).fill(name);
+  await dialog.getByLabel('Niveau, facultatif').selectOption('Seconde');
   await checkScreen(page);
-  await dialog.getByRole('button', { name: 'Créer', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Créer le groupe' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 
   await page.getByRole('button', { name: 'Inscrire des élèves' }).click();

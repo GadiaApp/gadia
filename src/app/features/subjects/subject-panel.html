@@ -83,7 +83,10 @@
       </div>
     }
     @if (canTeach()) {
-      <gadia-teacher-choice [(chosen)]="chosenTeachers" />
+      <gadia-teacher-choice
+        help="Cette liste aide à choisir. Elle ne donne accès à aucun élève : seul un enseignement le fait."
+        [(chosen)]="chosenTeachers"
+      />
       @if (durations().length) {
         <gadia-duration-choice
           [known]="durations()"

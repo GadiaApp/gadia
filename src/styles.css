@@ -731,6 +731,29 @@ html:has(.ae-actionbar) {
 }
 
 /**
+ * Choices drawn as cards, side by side when there is room.
+ */
+.gadia-cards {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 10px;
+}
+.gadia-cards .ae-check {
+  flex: 1 1 200px;
+  align-items: flex-start;
+  min-height: 60px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+.gadia-cards .ae-check.is-checked {
+  border-color: var(--color-accent);
+}
+.gadia-cards .ae-check__label {
+  font-weight: var(--weight-semibold);
+}
+
+/**
  * People chosen in a drawer, one per line, each with a button to take them away.
  */
 .gadia-picks {

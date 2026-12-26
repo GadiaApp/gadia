@@ -234,7 +234,7 @@
 </gadia-page-layout>
 <ae-modal
   [heading]="heading()"
-  [open]="task() !== null"
+  [open]="!!heading()"
   (openChange)="$event || task.set(null)"
 >
   @if (sheet(); as shown) {
@@ -276,14 +276,6 @@
             (closed)="task.set(null)"
           />
         }
-        @case ("edit") {
-          <gadia-group-form
-            [yearId]="year.id"
-            [group]="shown"
-            (saved)="finish()"
-            (closed)="task.set(null)"
-          />
-        }
         @case ("delete") {
           <div class="flex flex-col gap-4">
             @if (deletionProblem()) {
@@ -307,6 +299,14 @@
     }
   }
 </ae-modal>
+@if (task() === "edit" && openYear()) {
+  <gadia-group-form
+    [year]="openYear()!"
+    [group]="sheet()"
+    (saved)="finish($event)"
+    (closed)="task.set(null)"
+  />
+}
 @if (editing(); as open) {
   <gadia-course-panel
     [year]="year()!"
