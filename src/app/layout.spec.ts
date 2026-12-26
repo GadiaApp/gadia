@@ -64,6 +64,28 @@ describe('Layout', () => {
     expect(mark?.textContent?.trim()).toBe('JF');
   });
 
+  for (const name of [null, 'Lycée Jules-Ferry'])
+    for (const actions of [[], ['structure.view']])
+      it(`keeps the menu still when the school arrives: ${name}, ${actions}`, async () => {
+        app.school = { ...SCHOOL, name, logo: null };
+        const height = () => {
+          const column =
+            app.element.querySelector<HTMLElement>('.gadia-column')!;
+          column.style.display = 'block';
+          return column.querySelector('gadia-school-brand')!.clientHeight;
+        };
+        const session = { ...PAUL, actions };
+        app.http.expectOne(SESSION).flush({ success: true, data: session });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const empty = height();
+        expect(empty).toBeGreaterThan(0);
+        await app.settle();
+        expect(app.element.querySelector('.gadia-column')?.textContent).toMatch(
+          name ?? 'Accueil',
+        );
+        expect(height()).toBe(empty);
+      });
+
   it('gives each logo its own gradients', async () => {
     await app.answer(SESSION, PAUL);
     const ids = [...app.element.querySelectorAll('linearGradient')].map(

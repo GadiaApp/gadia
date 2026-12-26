@@ -1,0 +1,101 @@
+@if (problem()) {
+  <ae-banner tone="danger">{{ problem() }}</ae-banner>
+}
+<ae-file-drop
+  multiple
+  label="Déposez tous vos fichiers ici, ou choisissez-les"
+  [hint]="
+    isCsv()
+      ? 'Format CSV, 5 Mo au plus par fichier.'
+      : 'Gadia les reconnaît, peu importe leur nom. XML ou ZIP.'
+  "
+  [accept]="accepted()"
+  [disabled]="sending() !== null"
+  (picked)="send($event)"
+  (refused)="refuse($event)"
+/>
+<p role="status" class="ae-ui ae-muted" [class.ae-sr]="!sending()">
+  @if (sending(); as name) {
+    Envoi de {{ name }}…
+  }
+</p>
+@if (refusals().length; as total) {
+  <section class="flex flex-col gap-2">
+    <h2 class="ae-heading">
+      {{ counted(total, "fichier refusé", "fichiers refusés") }}
+    </h2>
+    <ul class="ae-card ae-card--flush gadia-rows gadia-rows--refused">
+      @for (one of refusals(); track one.file) {
+        <li>
+          <ae-icon
+            name="x-circle"
+            weight="fill"
+            size="lg"
+            class="text-danger"
+          />
+          <div class="gadia-rows__text">
+            <span class="ae-ui ae-strong">{{ one.heading }}</span>
+            <span class="ae-ui ae-muted">{{ one.advice }}</span>
+            <span class="ae-small ae-muted">{{ one.file }}</span>
+          </div>
+          <button
+            aeButton
+            size="sm"
+            [attr.aria-label]="'Ignorer ' + one.file"
+            (click)="ignore(one.file)"
+          >
+            Ignorer
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+@if (lines().length) {
+  <section class="flex flex-col gap-2">
+    <h2 class="ae-heading">Fichiers reçus</h2>
+    <ul class="ae-card ae-card--flush gadia-rows" aria-label="Fichiers reçus">
+      @for (one of lines(); track one.id ?? one.name) {
+        <li>
+          <ae-icon
+            size="lg"
+            [name]="one.id ? 'check-circle' : 'warning-circle'"
+            [weight]="one.id ? 'fill' : 'regular'"
+            [class]="one.id ? 'text-success' : 'text-warning-content'"
+          />
+          <div class="gadia-rows__text">
+            <span class="ae-ui ae-strong">{{ one.name }}</span>
+            <span class="ae-small ae-muted">{{ one.detail }}</span>
+          </div>
+          @if (one.id; as id) {
+            <ae-badge tone="success">Reconnu</ae-badge>
+            <button
+              aeButton
+              size="sm"
+              [disabled]="sending() !== null"
+              [attr.aria-label]="'Retirer ' + one.file"
+              (click)="remove(id)"
+            >
+              Retirer
+            </button>
+          } @else {
+            <ae-badge tone="warning">Manquant</ae-badge>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+<div class="flex flex-wrap items-center justify-end gap-x-3.5 gap-y-2.5">
+  <span id="files-obstacle" class="ae-ui ae-muted">{{ obstacle() }}</span>
+  <button
+    aeButton
+    variant="primary"
+    aria-describedby="files-obstacle"
+    [disabled]="obstacle() !== '' || sending() !== null"
+    [loading]="isLeaving()"
+    (click)="finished.emit()"
+  >
+    {{ nextStep() }}
+  </button>
+</div>

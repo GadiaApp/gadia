@@ -687,3 +687,82 @@ html:has(.ae-actionbar) {
 .gadia-colour:checked {
   box-shadow: inset 0 0 0 3px var(--color-content);
 }
+
+/**
+ * Steps of an import
+ */
+.gadia-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.gadia-steps > li {
+  display: flex;
+  flex: 1 1 170px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--color-content-muted);
+}
+.gadia-steps > .is-current {
+  color: var(--color-content);
+  font-weight: 700;
+}
+.gadia-steps .ae-small {
+  font-weight: 400;
+}
+.gadia-steps__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 9999px;
+  font: 700 14px/1 var(--font-display);
+}
+.is-current > .gadia-steps__mark {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-content-on-accent);
+}
+.is-done > .gadia-steps__mark {
+  border-color: var(--color-success-border);
+  background: var(--color-success-subtle);
+  color: var(--color-success-content);
+}
+
+.ae-card.gadia-source {
+  flex: 1 1 340px;
+  gap: 14px;
+  padding: 20px;
+}
+.ae-card.gadia-source--wide {
+  flex: 999 1 480px;
+}
+.ae-card.gadia-source.is-chosen {
+  border-color: var(--color-accent);
+}
+.gadia-source > .ae-check {
+  align-items: center;
+}
+.gadia-source > .ae-check:has(:focus-visible) {
+  border-radius: 6px;
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.ae-card.gadia-rows--refused {
+  border-color: var(--color-danger-border);
+}
+
+/**
+ * A table whose lines are named: the names look like the other cells
+ */
+.ae-table.gadia-lines tbody th {
+  position: static;
+  background: transparent;
+  color: var(--color-content);
+  font-size: var(--text-ui-size);
+  font-weight: 600;
+  letter-spacing: 0;
+}

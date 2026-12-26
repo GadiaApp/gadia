@@ -90,6 +90,22 @@ export const routes: Routes = [
       (await import('@features/courses/courses')).Courses,
   },
   {
+    path: 'classes/importer',
+    title: 'Importer',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'import.run' },
+    loadComponent: async () =>
+      (await import('@features/import/import-start')).ImportStart,
+  },
+  {
+    path: 'classes/importer/:id',
+    title: 'Importer',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'import.run' },
+    loadComponent: async () =>
+      (await import('@features/import/import-page')).ImportPage,
+  },
+  {
     path: 'classes/:id',
     title: 'Classe ou groupe',
     canActivate: [signedInGuard, abilityGuard],
