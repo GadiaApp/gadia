@@ -201,7 +201,7 @@
     }
     @if (editing(); as task) {
       <gadia-subject-panel
-        [subject]="task.subject"
+        [subject]="edited()"
         [subjects]="school.subjects"
         [courses]="school.courses"
         [teachers]="school.teachers"

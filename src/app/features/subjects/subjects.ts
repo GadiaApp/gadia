@@ -168,6 +168,13 @@ export class Subjects {
   /** What the drawer is open for: null inside is a new subject */
   protected readonly editing = signal<{ subject: Subject | null } | null>(null);
 
+  /** As the last answer describes it: the list can still be reading what was just saved */
+  protected readonly edited = computed(() => {
+    const subject = this.editing()?.subject ?? null;
+    const known = this.known()?.subjects.find(({ id }) => id === subject?.id);
+    return known ?? subject;
+  });
+
   private pending = Subscription.EMPTY;
 
   constructor() {

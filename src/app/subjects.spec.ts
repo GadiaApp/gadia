@@ -244,6 +244,22 @@ describe('Subjects', () => {
     expect(app.text()).toContain('Anglais est enregistrée.');
   });
 
+  it('shows what was just saved, even opened again at once', async () => {
+    await open();
+    await edit('Théâtre');
+    app.type('Nom court', 'THE');
+    await app.settle();
+    await app.click('Enregistrer');
+    await accept('/api/subjects/th');
+    await edit('Théâtre');
+    await answerAll(
+      SUBJECTS.map((one) =>
+        one.id === 'th' ? { ...one, shortName: 'THE' } : one,
+      ),
+    );
+    expect(app.field('Nom court').value).toBe('THE');
+  });
+
   it('takes a used subject out of service, and never offers to delete it', async () => {
     await open();
     await edit('Anglais');
