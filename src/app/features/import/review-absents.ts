@@ -30,7 +30,10 @@ const MANY = 10;
   template: `
     <div class="flex flex-col gap-0.5">
       <h2 class="ae-heading">{{ heading() }}</h2>
-      <p class="ae-ui ae-muted">Rien ne sera supprimé.</p>
+      <p class="ae-ui ae-muted">
+        Les dossiers sont gardés. Un élève qui sort perd aussi sa place dans
+        l’année suivante, s’il en a déjà une.
+      </p>
     </div>
     <gadia-review-list [list]="absents" [lines]="lines" [folded]="isFolded()" />
     @if (isFolded()) {

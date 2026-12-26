@@ -131,6 +131,69 @@ describe('Person', () => {
     localStorage.clear();
   });
 
+  describe('departure', () => {
+    const YEAR = {
+      id: 'now',
+      name: '2020-2990',
+      startsOn: '2020-09-01',
+      endsOn: '2990-07-03',
+      state: 'current',
+    };
+    const openManaged = async (pupil: object) => {
+      await app.answer('/api/auth/session', {
+        ...CLAIRE,
+        actions: [...CLAIRE.actions, 'structure.view', 'pupil.enrol'],
+      });
+      await app.answer('/api/years', [YEAR]);
+      await go('/personnes/lea');
+      await reload({}, pupil);
+    };
+    const accept = async (url: string) => {
+      const call = app.http.expectOne(url);
+      call.flush({ success: true, data: null });
+      await app.settle();
+      return call.request.body;
+    };
+
+    it('says what follows, then ends the schooling', async () => {
+      await openManaged({ departure: null });
+      await app.click('Quitte l’établissement');
+      expect(app.text()).toContain('Ses professeurs ne voient plus');
+      expect(app.text()).toContain('jusqu’au 3 juillet 2990');
+      app.http.expectNone('/api/departures');
+      await inWindow('Enregistrer le départ');
+      expect(await accept('/api/departures')).toEqual({
+        pupilIds: ['lea'],
+        lastDay: today(),
+      });
+      await reload({}, { departure: today() });
+      expect(app.text()).toContain('Cet élève va quitter l’établissement.');
+    });
+
+    it('corrects the last day, or forgets a mistake', async () => {
+      await openManaged({ departure: '2021-01-15', groups: [] });
+      expect(app.text()).toContain('Cet élève a quitté l’établissement.');
+      expect(app.text()).toContain('Le dernier jour est le 15 janvier 2021.');
+      await app.click('Changer le dernier jour');
+      expect(app.field('Dernier jour dans l’établissement').value).toBe(
+        '2021-01-15',
+      );
+      await inWindow('Annuler');
+      await app.click('Annuler le départ');
+      expect(await accept('/api/departures/cancel')).toEqual({
+        pupilIds: ['lea'],
+      });
+      await reload({}, { departure: null });
+      expect(app.text()).toContain('Le départ est annulé.');
+      expect(app.text()).not.toContain('a quitté');
+    });
+
+    it('is left to those who enrol pupils', async () => {
+      await open({}, { departure: null });
+      expect(app.text()).not.toContain('Quitte l’établissement');
+    });
+  });
+
   it('shows the classes, the guardians and what is planned', async () => {
     await open(
       {},

@@ -95,6 +95,8 @@ const ROUTES = {
   'enrolments.create': ['POST', '/api/groups/:id/new-pupils'],
   'enrolments.enrol': ['POST', '/api/groups/:id/pupils'],
   'enrolments.remove': ['POST', '/api/groups/:id/pupils/remove'],
+  'enrolments.depart': ['POST', '/api/departures'],
+  'enrolments.cancel_departure': ['POST', '/api/departures/cancel'],
   'enrolments.change_class': ['POST', '/api/class-changes'],
   'groups.create': ['POST', '/api/years/:id/groups'],
   'groups.update': ['PATCH', '/api/groups/:id'],
