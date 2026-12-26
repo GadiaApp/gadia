@@ -30,6 +30,7 @@ import {
 } from '@gadia/aether-ui';
 import { EMPTY, expand, map, reduce, Subscription } from 'rxjs';
 
+import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { CodeSheets } from '@core/code-sheets';
 import { describeFailure } from '@core/error-messages';
@@ -37,6 +38,7 @@ import { PageLayout } from '@shared/page-layout';
 import { ACCOUNT_STATES, listedName, stateOf } from '@shared/person-name';
 import { isWideScreen } from '@shared/wide-screen';
 
+import { AddPerson, kindsToAdd } from './add-person';
 import { NameKept } from './name-kept';
 import {
   describeFunction,
@@ -71,6 +73,7 @@ const known = <Key extends string>(
 @Component({
   selector: 'gadia-people',
   imports: [
+    AddPerson,
     AeActions,
     AeBadge,
     AeBanner,
@@ -103,6 +106,8 @@ export class People {
   readonly state = input<string | undefined>(undefined, { alias: 'etat' });
   readonly page = input<string | undefined>();
 
+  protected readonly canAdd = kindsToAdd(inject(Abilities)).length > 0;
+  protected readonly adding = signal(false);
   protected readonly isWide = isWideScreen();
   protected readonly kinds = Object.entries(KINDS);
   protected readonly states = Object.entries(ACCOUNT_STATES);
@@ -236,6 +241,11 @@ export class People {
       queryParams,
       queryParamsHandling: 'merge',
     });
+  }
+
+  protected endAdding() {
+    this.adding.set(false);
+    this.load();
   }
 
   /** On a phone, the same details on one line */

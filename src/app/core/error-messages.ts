@@ -38,6 +38,9 @@ const TEXTS: Record<string, string> = {
   E_BIRTH_DATE: 'Seul un élève a une date de naissance.',
   E_NATIONAL_NUMBER_TAKEN:
     'Un autre élève a déjà cet INE. Vérifiez le numéro, ou cherchez une fiche en double.',
+  E_BIRTH_DATE_INVALID: 'La date de naissance doit être passée.',
+  E_PUPIL_ELSEWHERE:
+    'Un élève que vous ne suivez pas porte déjà ce nom. Demandez à la direction de vérifier, puis de l’ajouter.',
   E_PERSON_CHOICE: 'Choisissez une personne, ou créez-en une nouvelle.',
   E_ROLE_LEVELS: 'Seule la vie scolaire peut être limitée à des niveaux.',
   E_RIGHT_NOT_OWNED:
