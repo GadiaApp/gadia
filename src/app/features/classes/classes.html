@@ -87,6 +87,13 @@
         <h2 class="ae-heading">
           {{ counted(gaps().pupils.length, "élève") }} sans classe
         </h2>
+        @if (waiting.names().length) {
+          <gadia-former-class
+            class="max-w-[24rem]"
+            [names]="waiting.names()"
+            [(chosen)]="waiting.chosen"
+          />
+        }
         @for (name of namesakes(); track name) {
           <p class="ae-ui ae-muted">
             Plusieurs élèves s’appellent {{ name }} : vérifiez la date de
@@ -97,7 +104,7 @@
           <ae-data-table
             label="Élèves sans classe"
             [columns]="pupilColumns"
-            [rows]="gaps().pupils"
+            [rows]="waiting.shown()"
           >
             <ng-template aeCell="name" let-pupil
               ><strong>{{ listedName(pupil) }}</strong></ng-template
@@ -106,7 +113,7 @@
               pupil.birthDate ? formatDay(pupil.birthDate) : ""
             }}</ng-template>
             <ng-template aeCell="groups" let-pupil>{{
-              listed(pupil.groups) || "Aucun"
+              listed(pupil.groups) || pupil.formerClass || "Aucun"
             }}</ng-template>
             <ng-template aeCell="place" let-pupil
               ><button
@@ -126,7 +133,7 @@
             class="ae-card ae-card--flush gadia-lines"
             aria-label="Élèves sans classe"
           >
-            @for (pupil of gaps().pupils; track pupil.id) {
+            @for (pupil of waiting.shown(); track pupil.id) {
               <li class="gadia-line">
                 <span class="gadia-line__text">
                   <strong>{{ listedName(pupil) }}</strong>
@@ -136,7 +143,7 @@
                     >
                   }
                   <span class="ae-small ae-muted">{{
-                    listed(pupil.groups)
+                    listed(pupil.groups) || pupil.formerClass
                   }}</span>
                 </span>
                 <button

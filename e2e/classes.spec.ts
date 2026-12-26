@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
   activeLogin,
   checkScreen,
@@ -6,6 +7,42 @@ import {
   signIn,
   test,
 } from './school';
+
+/** Calls the API from the page, with the session of the person signed in */
+const callApi = (page: Page, method: string, url: string, body?: object) =>
+  page.evaluate(
+    async (call) => {
+      const answer = await fetch(call.url, {
+        method: call.method,
+        headers: { 'content-type': 'application/json' },
+        body: call.body && JSON.stringify(call.body),
+      });
+      const text = await answer.text();
+      if (!answer.ok) throw new Error(`${call.url}: ${text}`);
+      return JSON.parse(text).data;
+    },
+    { method, url, body },
+  );
+
+/** Another browser may have created the year to come before */
+async function prepareNextYear(page: Page) {
+  const years: {
+    id: string;
+    startsOn: string;
+    endsOn: string;
+    state: string;
+  }[] = await callApi(page, 'GET', '/api/years');
+  const current = years.find(({ state }) => state === 'current')!;
+  const known = years.find(({ state }) => state === 'upcoming');
+  if (known) return { fromId: current.id, nextId: known.id };
+  const first = Number(current.endsOn.slice(0, 4));
+  const { id } = await callApi(page, 'POST', '/api/years', {
+    name: `${first}-${first + 1}`,
+    startsOn: `${first}-09-01`,
+    endsOn: `${first + 1}-08-31`,
+  });
+  return { fromId: current.id, nextId: id };
+}
 
 test('goes from the classes to the pupils and the courses of one', async ({
   page,
@@ -197,4 +234,40 @@ test('creates a subject, changes it, then deletes it', async ({
     'Enseignements',
   );
   await expect(page.getByRole('link', { name })).toHaveCount(0);
+});
+
+test('enrols a whole class for the year to come', async ({
+  page,
+  request,
+}, info) => {
+  await page.goto('/classes');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  const { fromId, nextId } = await prepareNextYear(page);
+  const name = `Rentrée ${info.project.name} ${info.retry}`;
+  const { id } = await callApi(page, 'POST', `/api/years/${nextId}/groups`, {
+    kind: 'class',
+    name,
+    levelId: null,
+  });
+  const copied = await callApi(page, 'POST', `/api/years/${nextId}/copy`, {
+    fromId,
+    withCourses: true,
+  });
+  expect(Object.keys(copied).sort()).toEqual(['courses', 'groups']);
+
+  await page.goto(`/classes?annee=${nextId}&voir=eleves`);
+  await expect(page.getByLabel('Classe actuelle')).toBeVisible();
+  await checkScreen(page);
+
+  await page.goto(`/classes/${id}`);
+  await page.getByRole('button', { name: 'Inscrire des élèves' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Classe actuelle').selectOption({ index: 1 });
+  await dialog.getByRole('button', { name: /^Cocher les \d+ élèves$/ }).click();
+  await checkScreen(page);
+  await dialog.getByRole('button', { name: /^Inscrire \d+ élèves$/ }).click();
+  await expect(
+    page.getByText(new RegExp(`élèves passeront en ${name} le 1er septembre`)),
+  ).toBeVisible();
 });
