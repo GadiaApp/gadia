@@ -23,6 +23,7 @@ import { isWideScreen } from '@shared/wide-screen';
 
 import { Closure, CLOSURE_KINDS, describeDays } from './calendar';
 import { DeleteQuestion } from './delete-question';
+import { OfficialClosures } from './official-closures';
 
 type ClosureDraft = Omit<Closure, 'id'> & { id: string | null };
 
@@ -34,22 +35,51 @@ const kindName = (kind: Closure['kind']) =>
  */
 @Component({
   selector: 'gadia-closure-list',
-  imports: [AeBanner, AeButton, AeField, AeIconButton, AeInput, DeleteQuestion],
+  imports: [
+    AeBanner,
+    AeButton,
+    AeField,
+    AeIconButton,
+    AeInput,
+    DeleteQuestion,
+    OfficialClosures,
+  ],
   template: `
-    <div class="flex min-h-[44px] items-center justify-between gap-3">
+    <div
+      class="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-2"
+    >
       <h2 class="ae-heading">Fermetures</h2>
       @if (canChange() && !draft()) {
-        <button
-          aeButton
-          icon="plus"
-          class="flex-none"
-          [size]="isWide() ? 'sm' : 'md'"
-          (click)="write(null)"
-        >
-          Ajouter une fermeture
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button
+            aeButton
+            icon="download-simple"
+            class="flex-none"
+            [size]="isWide() ? 'sm' : 'md'"
+            (click)="importing.set(true)"
+          >
+            Importer le calendrier officiel
+          </button>
+          <button
+            aeButton
+            icon="plus"
+            class="flex-none"
+            [size]="isWide() ? 'sm' : 'md'"
+            (click)="write(null)"
+          >
+            Ajouter une fermeture
+          </button>
+        </div>
       }
     </div>
+    @if (importing()) {
+      <gadia-official-closures
+        [yearId]="year().id"
+        [closures]="closures()"
+        (saved)="importing.set(false); saved.emit($event)"
+        (closed)="importing.set(false)"
+      />
+    }
     @if (change.problem()) {
       <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
     }
@@ -175,8 +205,8 @@ const kindName = (kind: Closure['kind']) =>
         } @empty {
           <li class="ae-ui ae-muted px-4 py-5">
             @if (canChange()) {
-              Aucune fermeture. Ajoutez les vacances, les jours fériés et les
-              ponts pour qu’aucun cours n’y soit placé.
+              Aucune fermeture. Importez le calendrier officiel, ou ajoutez les
+              dates vous-même, pour qu’aucun cours n’y soit placé.
             } @else {
               Aucune fermeture.
             }
@@ -204,6 +234,7 @@ export class ClosureList {
   /** Gives what to tell the person */
   readonly saved = output<string>();
 
+  protected readonly importing = signal(false);
   protected readonly draft = signal<ClosureDraft | null>(null);
   protected readonly deletingId = signal<string | null>(null);
   protected readonly sorted = computed(() =>

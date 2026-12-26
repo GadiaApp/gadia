@@ -239,6 +239,62 @@ describe('School year', () => {
     expect(app.text()).not.toContain('redeviendront des jours de cours.');
   });
 
+  it('adds the official calendar, without what the year already has', async () => {
+    const official = (name: string, kind: string, day: string, more = {}) => ({
+      name,
+      kind,
+      startsOn: day,
+      endsOn: day,
+      isLocal: false,
+      isKnown: false,
+      ...more,
+    });
+    const url = '/api/years/now/official-closures?academy=lyon';
+    const choose = async (academy: string) => {
+      const select = app.field('Académie');
+      select.value = academy;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await app.settle();
+    };
+    await open();
+    await show();
+    await app.click('Importer le calendrier officiel');
+    await choose('lyon');
+    await app.refuse(url, 503, 'E_OFFICIAL_CALENDAR_UNREACHABLE');
+    expect(app.text()).toContain('Le calendrier officiel ne répond pas.');
+    await app.click('Réessayer');
+    await app.answer(url, [
+      official('Vacances de la Toussaint', 'holidays', '2026-10-17', {
+        isKnown: true,
+      }),
+      official('Vacances d’automne', 'holidays', '2026-10-31'),
+      official('11 novembre', 'public_holiday', '2026-11-11'),
+      official('Mi-carême', 'holidays', '2027-03-04', { isLocal: true }),
+      official('Pont de l’Ascension', 'bridge', '2027-05-07'),
+    ]);
+    expect(app.text()).toContain('1 fermeture déjà dans votre année.');
+    expect(app.text()).toContain('L’année a déjà « Toussaint » sur ces dates.');
+    expect(app.text()).toContain('Seulement une partie de l’académie.');
+    await app.click('Ajouter 2 fermetures');
+    const { request } = app.http.expectOne('/api/years/now/closures/batch');
+    expect(request.body).toEqual({
+      closures: [
+        {
+          name: '11 novembre',
+          kind: 'public_holiday',
+          startsOn: '2026-11-11',
+          endsOn: '2026-11-11',
+        },
+        {
+          name: 'Pont de l’Ascension',
+          kind: 'bridge',
+          startsOn: '2027-05-07',
+          endsOn: '2027-05-07',
+        },
+      ],
+    });
+  });
+
   it('moves, renames and adds a level', async () => {
     await open();
     await show();

@@ -45,6 +45,41 @@ test('changes the calendar of the year', async ({ page, request }, info) => {
   await expect(page.getByText(`${name} : fermeture supprimée.`)).toBeVisible();
 });
 
+test('adds the official calendar', async ({ page, request }, info) => {
+  const day = `2027-06-${info.project.name === 'phone' ? 14 : 15}`;
+  const name = `Journée ${info.project.name}`;
+  await page.route('**/official-closures?*', (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        data: [
+          {
+            name,
+            kind: 'bridge',
+            startsOn: day,
+            endsOn: day,
+            isLocal: false,
+            isKnown: false,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/annee');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await page
+    .getByRole('button', { name: 'Importer le calendrier officiel' })
+    .click();
+  await page.getByLabel('Académie').selectOption('Lyon');
+  const add = page.getByRole('button', { name: 'Ajouter 1 fermeture' });
+  await expect(add).toBeEnabled();
+  await checkScreen(page);
+  await add.click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByText(name)).not.toHaveCount(0);
+});
+
 test('adds, moves and deletes a level', async ({ page, request }, info) => {
   await page.goto('/annee');
   await signIn(page, await activeLogin(request, 'jade.brun'));

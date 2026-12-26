@@ -109,6 +109,8 @@ const ROUTES = {
   'term_plans.update': ['PUT', '/api/term-plans/:id'],
   'term_plans.remove': ['DELETE', '/api/term-plans/:id'],
   'closures.create': ['POST', '/api/years/:id/closures'],
+  'closures.read_official': ['GET', '/api/years/:id/official-closures'],
+  'closures.create_many': ['POST', '/api/years/:id/closures/batch'],
   'closures.update': ['PATCH', '/api/closures/:id'],
   'closures.remove': ['DELETE', '/api/closures/:id'],
   'people.index': ['GET', '/api/people'],
