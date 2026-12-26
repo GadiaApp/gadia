@@ -204,6 +204,9 @@
         Ajouter à un groupe
       </button>
       @if (shown.kind === "class") {
+        <button aeButton size="sm" icon="sign-out" (click)="start('depart')">
+          Quitte l’établissement
+        </button>
         <button
           aeButton
           variant="primary"
@@ -299,6 +302,14 @@
     }
   }
 </ae-modal>
+@if (task() === "depart" && year(); as year) {
+  <gadia-leave-school
+    [pupils]="chosen()"
+    [year]="year"
+    [finish]="finishDeparture"
+    (closed)="task.set(null)"
+  />
+}
 @if (task() === "edit" && openYear()) {
   <gadia-group-form
     [year]="openYear()!"

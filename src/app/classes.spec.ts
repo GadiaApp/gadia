@@ -529,6 +529,31 @@ describe('Classes', () => {
       expect(app.text()).toContain('Noé Petit n’est plus dans le groupe');
     });
 
+    it('ends the schooling of several pupils, and undoes it', async () => {
+      await openSheet();
+      await select('Martin Léa');
+      await select('Petit Noé');
+      await app.click('Quitte l’établissement');
+      expect(windowText()).toContain('Ces élèves quittent l’établissement');
+      app.type('Dernier jour dans l’établissement', '');
+      await inWindow('Enregistrer le départ');
+      expect(windowText()).toContain('Choisissez le dernier jour.');
+      app.type('Dernier jour dans l’établissement', '2021-01-15');
+      await inWindow('Enregistrer le départ');
+      expect(await accept('/api/departures')).toEqual({
+        pupilIds: ['e1', 'e2'],
+        lastDay: '2021-01-15',
+      });
+      await app.answer('/api/groups/g2', { ...SHEET, pupils: [] });
+      expect(app.text()).toContain('2 élèves ont quitté l’établissement');
+      await app.click('Annuler');
+      expect(await accept('/api/departures/cancel')).toEqual({
+        pupilIds: ['e1', 'e2'],
+      });
+      await app.answer('/api/groups/g2', SHEET);
+      expect(app.text()).toContain('Le départ est annulé.');
+    });
+
     it('lets nobody else choose', async () => {
       await openSheet(SHEET, CLAIRE);
       expect(app.element.querySelector('main input[type=checkbox]')).toBeNull();

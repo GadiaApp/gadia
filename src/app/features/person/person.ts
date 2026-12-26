@@ -25,6 +25,7 @@ import { AccountPanel } from './account-panel';
 import { ACCESS_NAMES } from './guardian-access';
 import { GuardiansPanel } from './guardians-panel';
 import { RecordForm } from './record-form';
+import { SchoolingPanel } from './schooling-panel';
 
 interface File {
   person: Response<'people.show'>;
@@ -47,6 +48,7 @@ interface File {
     PageSection,
     RecordForm,
     RouterLink,
+    SchoolingPanel,
   ],
   templateUrl: './person.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +59,9 @@ export class PersonPage {
 
   readonly id = input.required<string>();
 
+  protected readonly canEnrol = computed(() =>
+    this.abilities.can('pupil.enrol'),
+  );
   protected readonly names = ROLE_NAMES;
   protected readonly accessNames = ACCESS_NAMES;
   protected readonly nameOf = nameOf;

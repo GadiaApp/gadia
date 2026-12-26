@@ -20,6 +20,9 @@
   }
   @if (file(); as shown) {
     @if (shown.pupil; as pupil) {
+      @if (canEnrol()) {
+        <gadia-schooling-panel [pupil]="pupil" (changed)="load()" />
+      }
       @if (pupil.guardians) {
         <gadia-guardians-panel
           [pupil]="pupil"

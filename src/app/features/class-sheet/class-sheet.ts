@@ -51,6 +51,7 @@ import { Done } from '../class-forms/enrolment-texts';
 import { GroupForm } from '../class-forms/group-form';
 import { JoinGroup } from '../class-forms/join-group';
 import { LeaveGroup } from '../class-forms/leave-group';
+import { LeaveSchool } from '../class-forms/leave-school';
 import { CoursePanel } from '../course-panel/course-panel';
 
 type Sheet = Response<'groups.show'>;
@@ -66,7 +67,14 @@ interface ClassChange {
 }
 
 /** What a window of the page is open for */
-type Task = 'change' | 'join' | 'leave' | 'enrol' | 'edit' | 'delete';
+type Task =
+  | 'change'
+  | 'join'
+  | 'leave'
+  | 'depart'
+  | 'enrol'
+  | 'edit'
+  | 'delete';
 
 /**
  * One class or one group: its pupils, and what they are taught.
@@ -95,6 +103,7 @@ type Task = 'change' | 'join' | 'leave' | 'enrol' | 'edit' | 'delete';
     GroupForm,
     JoinGroup,
     LeaveGroup,
+    LeaveSchool,
     PageLayout,
     RouterLink,
     YearStrip,
@@ -162,7 +171,7 @@ export class ClassSheet {
   protected readonly deleting = signal(false);
   protected readonly deletionProblem = signal('');
 
-  /** Title of the shared window. The form of the class has its own window. */
+  /** Title of the shared window. The class and the departure have their own. */
   protected readonly heading = computed(() => {
     const name = this.sheet()?.name ?? '';
     const headings: Record<Task, string> = {
@@ -171,6 +180,7 @@ export class ClassSheet {
       leave: 'Retirer du groupe',
       enrol: `Inscrire des élèves en ${name}`,
       edit: '',
+      depart: '',
       delete: `Supprimer ${name}`,
     };
     const task = this.task();
@@ -281,6 +291,8 @@ export class ClassSheet {
     this.selected.set([]);
     this.load();
   }
+
+  protected readonly finishDeparture = (done: Done) => this.finish(done);
 
   protected finishChange({
     done,
