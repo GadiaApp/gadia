@@ -44,6 +44,7 @@ import { YearStrip } from '@shared/year-strip';
 import { Done } from '../class-forms/enrolment-texts';
 import { CoursePanel } from '../course-panel/course-panel';
 import { GroupForm } from '../class-forms/group-form';
+import { byFormerClass, FormerClass } from '@features/class-forms/former-class';
 import { JoinGroup } from '../class-forms/join-group';
 import {
   countKinds,
@@ -80,6 +81,7 @@ type Filter = 'annee' | 'niveau' | 'type' | 'voir';
     CourseAction,
     CoursePanel,
     GroupForm,
+    FormerClass,
     JoinGroup,
     PageLayout,
     RouterLink,
@@ -112,7 +114,7 @@ export class Classes {
   protected readonly pupilColumns: TableColumn[] = [
     { key: 'name', label: 'Élève' },
     { key: 'birthDate', label: 'Né le' },
-    { key: 'groups', label: 'Groupes suivis' },
+    { key: 'groups', label: 'Groupes ou classe actuelle' },
     { key: 'place', label: 'Action' },
   ];
   protected readonly courseColumns: TableColumn[] = [
@@ -175,7 +177,10 @@ export class Classes {
       .filter((section) => section.groups.length);
   });
 
-  protected readonly namesakes = computed(() => findNamesakes(this.unplaced()));
+  protected readonly waiting = byFormerClass(this.unplaced);
+  protected readonly namesakes = computed(() =>
+    findNamesakes(this.waiting.shown()),
+  );
 
   protected readonly importYear = computed(() => {
     const year = this.year();

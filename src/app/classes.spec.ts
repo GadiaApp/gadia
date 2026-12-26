@@ -168,8 +168,13 @@ describe('Classes', () => {
   };
   const fill = async (year = 'now') => {
     await app.answer(`/api/years/${year}/unplaced-pupils`, [
-      { ...LEA, birthDate: '2011-03-14', groups: ['Espagnol 2de 1'] },
-      { ...NOE, birthDate: null, groups: [] },
+      {
+        ...LEA,
+        birthDate: '2011-03-14',
+        groups: ['Espagnol 2de 1'],
+        formerClass: null,
+      },
+      { ...NOE, birthDate: null, groups: [], formerClass: null },
     ]);
     await app.answer(`/api/years/${year}/courses`, COURSES);
   };
@@ -545,8 +550,14 @@ describe('Classes', () => {
     it('warns about two pupils of the same name', async () => {
       await open('/classes?voir=eleves');
       await app.answer('/api/years/now/unplaced-pupils', [
-        { ...LEA, birthDate: '2011-03-14', groups: [] },
-        { ...LEA, id: 'e9', birthDate: '2011-07-02', groups: [] },
+        { ...LEA, birthDate: '2011-03-14', groups: [], formerClass: null },
+        {
+          ...LEA,
+          id: 'e9',
+          birthDate: '2011-07-02',
+          groups: [],
+          formerClass: null,
+        },
       ]);
       await app.answer('/api/years/now/courses', COURSES);
       expect(app.text()).toContain(
@@ -572,12 +583,51 @@ describe('Classes', () => {
       expect(app.text()).toContain('Léa Martin est maintenant en 2de A');
     });
 
+    const COMING = [
+      { ...LEA, birthDate: null, groups: [], formerClass: '2de B' },
+      { ...NOE, birthDate: null, groups: [], formerClass: '2de A' },
+      { ...NOE, id: 'e8', birthDate: null, groups: [], formerClass: '2de B' },
+    ];
+
+    it('places the pupils of next year one present class at a time', async () => {
+      await open('/classes?annee=next&voir=eleves', { year: 'next' });
+      await app.answer('/api/years/next/unplaced-pupils', COMING);
+      await app.answer('/api/years/next/courses', []);
+      const rows = () =>
+        app.element.querySelectorAll('[aria-label^="Choisir une classe pour"]')
+          .length;
+      expect(app.text()).toContain('3 élèves sans classe');
+      expect(rows()).toBe(1);
+      await choose('Classe actuelle', '2de B');
+      expect(rows()).toBe(2);
+      await choose('Classe actuelle', '');
+      expect(rows()).toBe(3);
+    });
+
+    it('enrols a whole class for next year', async () => {
+      await openSheet({
+        ...SHEET,
+        year: { id: 'next', name: '2997-2998', state: 'upcoming' },
+        pupils: [],
+      });
+      await app.click('Inscrire des élèves');
+      await app.answer('/api/years/next/unplaced-pupils', COMING);
+      await choose('Classe actuelle', '2de B');
+      await inWindow('Cocher les 2 élèves');
+      await inWindow('Inscrire 2 élèves');
+      const { pupilIds } = (await accept('/api/groups/g2/pupils')) as {
+        pupilIds: string[];
+      };
+      expect(pupilIds).toEqual(['e1', 'e8']);
+      await app.answer('/api/groups/g2', SHEET);
+    });
+
     it('enrols several pupils in a class', async () => {
       await openSheet({ ...SHEET, pupils: [] });
       await app.click('Inscrire des élèves');
       await app.answer('/api/years/now/unplaced-pupils', [
-        { ...LEA, birthDate: '2011-03-14', groups: [] },
-        { ...NOE, birthDate: null, groups: [] },
+        { ...LEA, birthDate: '2011-03-14', groups: [], formerClass: null },
+        { ...NOE, birthDate: null, groups: [], formerClass: null },
       ]);
       await inWindow('Inscrire');
       expect(windowText()).toContain('Choisissez au moins un élève.');

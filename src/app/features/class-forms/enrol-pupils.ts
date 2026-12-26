@@ -35,10 +35,12 @@ import {
   Done,
   NamedPupil,
 } from './enrolment-texts';
+import { byFormerClass, FormerClass } from './former-class';
 import { GroupChoice, GroupSelect } from './group-select';
 
 interface Candidate extends NamedPupil {
   detail: string;
+  formerClass: string | null;
 }
 
 /**
@@ -54,6 +56,7 @@ interface Candidate extends NamedPupil {
     AeField,
     AeInput,
     AeTag,
+    FormerClass,
     GroupSelect,
     NameSearch,
   ],
@@ -89,6 +92,23 @@ interface Candidate extends NamedPupil {
           [(chosen)]="source"
         />
       }
+      @if (waiting.names().length) {
+        <gadia-former-class
+          [names]="waiting.names()"
+          [(chosen)]="waiting.chosen"
+        />
+        @if (waiting.chosen() && offered().length > 1) {
+          <button
+            aeButton
+            type="button"
+            size="sm"
+            class="self-start"
+            (click)="chooseAll()"
+          >
+            Cocher les {{ offered().length }} élèves
+          </button>
+        }
+      }
       @if (offered().length) {
         <fieldset class="flex flex-col">
           <legend class="ae-label mb-1">
@@ -117,7 +137,7 @@ interface Candidate extends NamedPupil {
           (picked)="choose($event, true)"
         />
       }
-      @if (group().kind === 'class') {
+      @if (group().kind === 'class' && !waiting.names().length) {
         <p class="ae-small ae-muted">
           Pour un élève qui a déjà une classe, ouvrez sa classe actuelle et
           choisissez « Changer de classe ».
@@ -174,10 +194,13 @@ export class EnrolPupils {
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
 
-  protected readonly offered = computed(() => {
-    const here = new Set(this.group().pupils.map(({ id }) => id));
-    return this.candidates().filter(({ id }) => !here.has(id));
-  });
+  protected readonly waiting = byFormerClass(
+    computed(() => {
+      const here = new Set(this.group().pupils.map(({ id }) => id));
+      return this.candidates().filter(({ id }) => !here.has(id));
+    }),
+  );
+  protected readonly offered = this.waiting.shown;
 
   /** Chosen, but not in the list that is shown */
   protected readonly searched = computed(() => {
@@ -208,10 +231,8 @@ export class EnrolPupils {
         .call('enrolments.unplaced', { params: { id: this.year().id } })
         .pipe(
           map((pupils) =>
-            pupils.map(({ id, firstName, lastName, birthDate, groups }) => ({
-              id,
-              firstName,
-              lastName,
+            pupils.map(({ birthDate, groups, ...pupil }) => ({
+              ...pupil,
               detail: [
                 birthDate && `Né le ${formatDay(birthDate)}`,
                 listed(groups),
@@ -230,6 +251,7 @@ export class EnrolPupils {
           firstName,
           lastName,
           detail: '',
+          formerClass: null,
         })),
       ),
     );
@@ -245,6 +267,7 @@ export class EnrolPupils {
           firstName,
           lastName,
           detail: listed(classes) || 'Sans classe',
+          formerClass: null,
         })),
       ),
     );
@@ -254,6 +277,10 @@ export class EnrolPupils {
     if (isChosen) chosen.set(pupil.id, pupil);
     else chosen.delete(pupil.id);
     this.chosen.set(chosen);
+  }
+
+  protected chooseAll() {
+    for (const pupil of this.offered()) this.choose(pupil, true);
   }
 
   protected submit() {
