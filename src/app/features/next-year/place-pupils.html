@@ -87,7 +87,7 @@
             <div class="ae-card gadia-tight-card">
               <ae-checkbox
                 label="Cocher toute la classe"
-                class="flex min-h-[44px] items-center border-b border-border"
+                class="gadia-tall-check border-b border-border"
                 [value]="chosen().length === current.pupils.length"
                 (valueChange)="chooseAll(!!$event)"
               />
@@ -95,7 +95,7 @@
                 @for (pupil of current.pupils; track pupil.id) {
                   <li>
                     <ae-checkbox
-                      class="flex min-h-[44px] items-center"
+                      class="gadia-tall-check"
                       [label]="listedName(pupil)"
                       [hint]="pupil.nextClass?.name ?? 'À placer'"
                       [value]="chosenIds().includes(pupil.id)"
