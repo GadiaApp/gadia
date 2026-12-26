@@ -177,6 +177,12 @@ export class Classes {
 
   protected readonly namesakes = computed(() => findNamesakes(this.unplaced()));
 
+  protected readonly importYear = computed(() => {
+    const year = this.year();
+    return year && year.state !== 'over' && this.abilities.can('import.run')
+      ? year
+      : null;
+  });
   protected readonly canCreate = computed(() => {
     const year = this.year();
     return (

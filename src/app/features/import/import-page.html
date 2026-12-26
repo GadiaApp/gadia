@@ -60,6 +60,19 @@
         />
         <ae-skeleton-rows [rows]="6" />
       </div>
+    } @else if (step() === 4) {
+      @if (year(); as current) {
+        <gadia-import-review
+          [shown]="found"
+          [year]="current"
+          (refreshed)="renew($event)"
+          (changed)="reload()"
+          (compared)="check()"
+          (returned)="changeFiles()"
+        />
+      }
+    } @else {
+      <gadia-import-result [shown]="found" (returned)="look('review')" />
     }
   } @else if (!problem()) {
     <ae-skeleton-rows [rows]="6" />

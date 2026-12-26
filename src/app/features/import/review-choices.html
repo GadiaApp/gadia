@@ -1,0 +1,151 @@
+@if (doubtCount()) {
+  <gadia-review-list [list]="doubts()" [lines]="persons" />
+}
+@if (conflictCount()) {
+  <gadia-review-list [list]="conflicts" [lines]="values" />
+}
+
+<ng-template #persons let-items>
+  @for (item of items; track item.key) {
+    @let choice = choiceOf(item);
+    <article class="ae-card gadia-choice" [class.is-open]="!choice">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="ae-subheading">
+          {{ item.label }} : est-ce la même personne ?
+        </h3>
+        @if (choice) {
+          <ae-badge tone="success" icon="check-circle">Réglé</ae-badge>
+        } @else {
+          <ae-badge tone="warning" icon="question">À décider</ae-badge>
+        }
+      </div>
+      <p class="ae-ui ae-muted">{{ explain(item) }}</p>
+      <div class="ae-tablewrap">
+        <table class="ae-table gadia-lines">
+          <thead>
+            <tr>
+              <th scope="col"><span class="ae-sr">Information</span></th>
+              @for (one of item.values.candidates; track one.ref) {
+                <th scope="col">
+                  Fiche
+                  {{ item.values.candidates.length > 1 ? $index + 1 : "" }}
+                  de Gadia
+                </th>
+              }
+              <th scope="col">{{ locate(item, shown()) }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Nom</th>
+              @for (one of item.values.candidates; track one.ref) {
+                <td>{{ one.name }}</td>
+              }
+              <td>{{ item.label }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Né le</th>
+              @for (one of item.values.candidates; track one.ref) {
+                <td>
+                  {{ showBirth(one.birthDate) }}
+                  @if (
+                    one.birthDate &&
+                    item.values.birthDate &&
+                    one.birthDate !== item.values.birthDate
+                  ) {
+                    <span class="ae-small ae-muted">différent</span>
+                  }
+                </td>
+              }
+              <td>{{ showBirth(item.values.birthDate) }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Situation</th>
+              @for (one of item.values.candidates; track one.ref) {
+                <td>{{ describeCandidate(one) }}</td>
+              }
+              <td>{{ describeRole(item) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <fieldset class="flex flex-wrap gap-x-6 gap-y-1">
+        <legend class="ae-sr">Votre décision pour {{ item.label }}</legend>
+        @for (one of choicesFor(item); track one.value) {
+          <label class="ae-check" [class.is-checked]="choice === one.value">
+            <input
+              type="radio"
+              class="ae-sr"
+              [name]="item.key"
+              [value]="one.value"
+              [checked]="choice === one.value"
+              (change)="answers.answer(item, one.value)"
+            />
+            <span class="ae-check__box ae-check__box--round"
+              ><ae-icon name="check" size="sm"
+            /></span>
+            <span class="ae-ui">{{ one.label }}</span>
+          </label>
+        }
+      </fieldset>
+      @if (choice) {
+        <p class="ae-ui ae-muted">{{ describeChoice(choice, item) }}</p>
+      }
+    </article>
+  }
+</ng-template>
+
+<ng-template #values let-items>
+  @for (item of items; track item.key) {
+    @let field = item.values.field ?? "";
+    @let isFile = choiceOf(item) === "file";
+    <article class="ae-card gadia-choice">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="ae-subheading">
+          {{ item.label }}, {{ nameChanged(field) }} : quelle valeur garder ?
+        </h3>
+        <ae-badge tone="success" icon="check-circle">Réglé</ae-badge>
+      </div>
+      <p class="ae-ui ae-muted">
+        La valeur a été changée dans Gadia, et le fichier en donne une autre.
+      </p>
+      <fieldset class="flex flex-col gap-0.5">
+        <legend class="ae-sr">
+          Valeur à garder pour {{ item.label }}, {{ nameChanged(field) }}
+        </legend>
+        <label class="ae-check" [class.is-checked]="!isFile">
+          <input
+            type="radio"
+            class="ae-sr"
+            [name]="item.key"
+            [checked]="!isFile"
+            (change)="answers.answer(item, 'school')"
+          />
+          <span class="ae-check__box ae-check__box--round"
+            ><ae-icon name="check" size="sm"
+          /></span>
+          <span class="ae-ui"
+            >Garder celle de Gadia :
+            {{ showValue(field, item.values.from) }}</span
+          >
+        </label>
+        <label class="ae-check" [class.is-checked]="isFile">
+          <input
+            type="radio"
+            class="ae-sr"
+            [name]="item.key"
+            [checked]="isFile"
+            (change)="answers.answer(item, 'file')"
+          />
+          <span class="ae-check__box ae-check__box--round"
+            ><ae-icon name="check" size="sm"
+          /></span>
+          <span class="ae-ui"
+            >Prendre celle du fichier :
+            {{ showValue(field, item.values.to) }}</span
+          >
+        </label>
+      </fieldset>
+    </article>
+  }
+</ng-template>

@@ -132,7 +132,7 @@ const REFUSALS: Record<string, Reason> = {
   },
   E_FILE_EMPTY: {
     heading: 'Ce fichier est vide',
-    advice: 'Il doit avoir une ligne de titres, puis une ligne au moins.',
+    advice: 'Il ne contient rien à importer. Exportez-le de nouveau.',
   },
   E_FILE_TOO_LONG: {
     heading: 'Ce fichier a trop de lignes ou de colonnes',
@@ -172,6 +172,14 @@ const FAILURES: Record<string, string> = {
   E_IMPORT_BUSY: 'Gadia travaille sur cet import. Réessayez dans un moment.',
   E_FILES_NOT_READY:
     'Un fichier a changé ou une colonne manque. Rechargez la page.',
+  E_PREVIEW_CHANGED: 'L’aperçu a changé. Relisez-le avant de continuer.',
+  E_DECISION_UNKNOWN:
+    'Cette réponse ne correspond plus à l’aperçu. Relisez-le.',
+  E_DOUBTS_LEFT: 'Il reste des personnes à vérifier.',
+  E_SCHOOL_TO_CONFIRM:
+    'Ce code n’est pas celui des fichiers. Vérifiez qu’ils viennent bien de votre établissement.',
+  E_FILE_OTHER_SCHOOL:
+    'Ces fichiers viennent d’un autre établissement. Changez-les.',
   E_COLUMN_UNKNOWN: 'Ce fichier a changé. Rechargez la page.',
   E_IMPORT_SOURCE: 'Cet import attend une autre sorte de fichiers.',
   E_STRUCTURE_NOT_FOUND:
