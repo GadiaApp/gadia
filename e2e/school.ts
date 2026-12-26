@@ -133,6 +133,9 @@ export function phoneCode(secret: string, gap: -1 | 0 | 1) {
 const PERIOD = 30_000;
 const SHORTEST_REST = 3_000;
 
+/** A timer can end a little before the clock changes period */
+const TIMER_MARGIN = 200;
+
 /**
  * The code before the present one, with enough time left to be sent: once the present one
  * changes, it is too old.
@@ -140,7 +143,7 @@ const SHORTEST_REST = 3_000;
 async function previousPhoneCode(secret: string) {
   const rest = PERIOD - (Date.now() % PERIOD);
   if (rest < SHORTEST_REST)
-    await new Promise((resolve) => setTimeout(resolve, rest));
+    await new Promise((resolve) => setTimeout(resolve, rest + TIMER_MARGIN));
   return phoneCode(secret, -1);
 }
 
